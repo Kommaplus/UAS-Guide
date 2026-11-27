@@ -28,8 +28,8 @@ Page {
                 MenuItem {
                     text: "Delete"
                     onClicked: Remorse.promptAction(delegate, "Deleting", function () {
-                        Storage.remove(model.dt)
-                        historyModel.remove(model.index)
+                        Storage.remove(dt)
+                        historyModel.remove(index)
                     })
                 }
             }
@@ -37,8 +37,8 @@ Page {
                 x: Theme.paddingLarge
                 width: parent.width - 2 * Theme.paddingLarge
                 wrapMode: Text.Wrap
-                text: new Date(model.dt).toLocaleString(Qt.locale(), "dd MMM yyyy hh:mm") +
-                       "  -  " + (model.category === 'none' ? 'Specific (SORA)' : 'Open ' + model.category)
+                text: new Date(dt).toLocaleString(Qt.locale(), "dd MMM yyyy hh:mm") +
+                       "  -  " + (category === 'none' ? 'Specific (SORA)' : 'Open ' + category)
                 color: delegate.highlighted ? Theme.highlightColor : Theme.primaryColor
             }
         }
@@ -51,7 +51,7 @@ Page {
 
         Component.onCompleted: {
             var rows = Storage.load()
-            for (var i = 0; i < rows.length; ++i)
+            for (var i = rows.length - 1; i >= 0; --i)
                 historyModel.append(rows[i])
         }
     }

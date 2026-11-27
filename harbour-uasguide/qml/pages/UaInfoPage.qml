@@ -8,6 +8,10 @@ Dialog {
     property int massGrams: 0
     property real maxSpeedMs: 0
 
+    // Bemærk: Formålet er, at UA-oplysningerne (vægt/hastighed) skal
+    // huskes på tværs af check - PageStack genbruger denne side-forekomst,
+    // så tekstfelterne bevarer automatisk deres indhold.
+
     onAccepted: {
         answers.massGrams = massGrams
         answers.maxSpeedMs = maxSpeedMs
@@ -30,26 +34,34 @@ Dialog {
 
             SectionHeader { text: "Unmanned aircraft" }
 
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                text: "Maximum take-off mass (grams)"
+                color: Theme.highlightColor
+            }
+
             TextField {
                 id: massField
                 width: parent.width
                 inputMethodHints: Qt.ImhDigitsOnly
-                label: "Maximum take-off mass (grams)"
                 placeholderText: "e.g. 899"
                 onTextChanged: massGrams = parseInt(text) || 0
-                EnterKey.iconSource: "image://theme/icon-m-enter-next"
-                EnterKey.onActivated: speedField.focus = true
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                text: "Maximum speed (m/s)"
+                color: Theme.highlightColor
             }
 
             TextField {
                 id: speedField
                 width: parent.width
                 inputMethodHints: Qt.ImhDigitsOnly
-                label: "Maximum speed (m/s)"
                 placeholderText: "e.g. 16"
                 onTextChanged: maxSpeedMs = parseFloat(text) || 0
-                EnterKey.iconSource: "image://theme/icon-m-enter-accept"
-                EnterKey.onActivated: page.accept()
             }
 
             Text {
