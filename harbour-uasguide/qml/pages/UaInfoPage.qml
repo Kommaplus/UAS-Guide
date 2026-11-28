@@ -70,7 +70,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeExtraSmall
-                text: "Use the worst-case values of the intended UA and operation."
+                text: "Use the worst-case values of the intended UA and operation. Speed: enter the UA maximum speed - not the speed limit you plan to fly with. Exception: a C5 UA with a selectable speed limit may enter the configured limit (e.g. 4 m/s for STS-01), because the class marking guarantees it. Mass: include payload, batteries and any fixed equipment."
             }
         }
     }

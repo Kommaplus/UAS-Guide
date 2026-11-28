@@ -7,6 +7,12 @@ Dialog {
 
     property var answers: ({})
     property var result: null
+    property var stsResult: null
+
+    onResultChanged: {
+        if (result && result.category === 'none')
+            stsResult = Logic.stsCheck(answers)
+    }
 
     // -- Regulation (EU) 2019/947, Annex Part A: operating rules per subcategory --
     function conditionsFor(category, sub) {
@@ -47,28 +53,65 @@ Dialog {
     function classLabelFor(sub) {
         if (sub === 'A3-fallback') sub = 'A3'
         if (sub === 'A1-250g')
-            return [ 'C0: MTOM < 250 g, max speed 19 m/s, max height 120 m by design, no sharp edges, geo-awareness (zone warning), predictable lost-link behaviour, safe control (Annex V)',
+            return [ 'C0: MTOM < 250 g (incl. payload), max speed 19 m/s, height max 120 m by design, electric power only, no sharp edges, safe control (Annex V)',
+                     'Reliability and link: predictable lost-link behaviour; no remote ID, geo-awareness or lighting required for C0',
                      'Documentation: CE marking, EU declaration of conformity, C0 class label affixed, user manual + EASA consumer information (Art. 5, 13, 16)',
-                     'Means of compliance: harmonised standard EN 4709-001:2026 series (test thresholds for mass, speed, height, edges)',
+                     'Means of compliance: harmonised standards EN 4709-001:2026 / -002:2023 / -003:2026 (test thresholds for mass, speed, height, edges, remote ID, geo-awareness) - cited for C0-C4',
                      'Privately built max 250 g: no class requirements - exempt (Annex V)' ]
         if (sub === 'A1')
-            return [ 'C1: MTOM < 900 g (alternatively: < 80 J head-impact energy at terminal velocity), max speed 19 m/s, direct remote ID, geo-awareness, height warning, noise limit (Annex VI)',
+            return [ 'C1: MTOM < 900 g (alternatively: < 80 J head-impact energy at terminal velocity), max speed 19 m/s (Annex VI)',
+                     'Reliability and link: mechanical strength, predictable behaviour on loss of the C2 link, low-battery warning; direct remote ID, geo-awareness, green flashing light, sound power max 81 dB(A)',
                      'C0 also satisfies A1; C2/C3 may be used in A1 (Annex I)',
                      'Documentation: CE marking, EU declaration of conformity, class label, manual + consumer info (Art. 13, 16)',
-                     'Means of compliance: EN 4709-001:2026 series (incl. 80 J impact-energy test protocol)',
+                     'Means of compliance: EN 4709-001:2026 (incl. 80 J impact-energy test protocol); C1-C3 conformity assessment needs a notified body',
                      'Privately built max 250 g: no class requirements' ]
         if (sub === 'A2')
-            return [ 'C2: MTOM < 4 kg, selectable low-speed mode max 5 m/s, direct remote ID, geo-awareness, mechanical strength (propeller/system resilience), noise limit (Annex VII)',
+            return [ 'C2: MTOM < 4 kg, max speed 19 m/s, selectable low-speed mode (class mode max 3 m/s; the A2 operational rule uses max 5 m/s) (Annex VII)',
+                     'Reliability and link: C2 link protected against unauthorised access, mechanical strength (propeller/system resilience), direct remote ID, geo-awareness, noise limit',
                      'Documentation: CE marking, EU declaration of conformity, class label, manual + consumer info (Art. 13, 16)',
-                     'Means of compliance: EN 4709-001:2026 series',
+                     'Means of compliance: EN 4709-001:2026; C5/C6 (used for STS) are covered by Parts 16/17 and assessed via conformity assessment (Module A with standards, or a notified body)',
                      'Privately built max 4 kg: no class label, but pilot then needs the A2 certificate of competency to fly in A2 (UAS.open.060(1)(b))' ]
         if (sub === 'A3')
-            return [ 'C3: MTOM < 25 kg, dimension < 3 m, direct remote ID, geo-awareness, lost-link procedure, controllable in wind/modes (Annex VIII)',
-                     'C4: MTOM < 25 kg, direct manual control - no automatic control modes beyond stabilisation, no remote ID/geo-awareness needed (Annex IX)',
+            return [ 'C3: MTOM < 25 kg, dimension < 3 m, no class speed cap, controllable in wind/modes (Annex VIII)',
+                     'Reliability and link: lost-link procedure, C2 link protected against unauthorised access (unless tethered), direct remote ID (unless tethered), geo-awareness, sound power level indicated',
+                     'C4: MTOM < 25 kg, no class speed cap, direct manual control only - no automatic control modes beyond stabilisation and lost-link assistance, no remote ID/geo-awareness needed (Annex IX)',
                      'Documentation: CE marking, EU declaration of conformity, class label, manual + consumer info (Art. 13, 16)',
-                     'Means of compliance: EN 4709-001:2026 series',
+                     'Means of compliance: EN 4709-001:2026; C5/C6 (used for STS) are covered by Parts 16/17 and assessed via conformity assessment (Module A with standards, or a notified body)',
                      'Privately built max 25 kg: no class requirements (UAS.open.060(2))' ]
         return []
+    }
+
+    // -- Specific category: STS conditions per scenario (Art. 5, Annex IX) --
+    function stsConditionsFor(scenario) {
+        if (scenario === 'STS-01')
+            return [ 'VLOS at all times, max height 120 m, ground speed max 5 m/s for an untethered UA (UAS.sts.01.010)',
+                     'Flight over a controlled ground area: flight geography + contingency area (min 10 m) + ground risk buffer sized per the fixed table, 10-60 m (UAS.sts.01.020)',
+                     'No uninvolved persons in the operational volume - only involved persons inside the controlled area (UAS.sts.01.030)',
+                     'UA class C5 marked: MTOM max 25 kg, max dimension 3 m, flight termination system (reliable, predictable, independent of the autopilot), selectable speed/height limits, C2 link quality monitoring (Del. Reg. (EU) 2019/945, Part 16)',
+                     'Remote pilot: A1/A3 certificate + STS theoretical exam + STS-01 practical skill training (UAS.sts.01.040)',
+                     'Operator: operations manual with emergency and contingency procedures, insurance, operational declaration to the competent authority (Art. 5)',
+                     'Declaration goes to the NAA of the state of registration; a copy to the NAA of the state of operation - the operation may start once the confirmation of receipt and completeness is issued (Art. 5)',
+                     'No C5 UA? The same operation may be run under PDRA-S01 (no class label required, but an operational authorisation instead of a declaration)' ]
+        if (scenario === 'STS-02')
+            return [ 'BVLOS, but the UA is in the pilot\'s sight at launch and recovery; max 1 km from the remote pilot, 2 km with airspace observers (UAS.sts.02.010)',
+                     'Sparsely populated environment; controlled ground area with contingency area and ground risk buffer (UAS.sts.02.020)',
+                     'Max height 120 m; flight visibility above 5 km; pre-programmed contingency procedure when beyond 1 km (UAS.sts.02.030)',
+                     'UA class C6 marked: MTOM max 25 kg, max ground speed 50 m/s, programmable operational volume containment, independent flight termination forcing descent, programmable trajectory, continuous C2 link monitoring with alerts for degradation and loss (Del. Reg. (EU) 2019/945, Part 17)',
+                     'Remote pilot: STS theoretical exam + STS-02 practical training; airspace observers trained and briefed (UAS.sts.02.040)',
+                     'Operator: operations manual with emergency and contingency procedures, insurance, operational declaration to the competent authority (Art. 5)',
+                     'Declaration goes to the NAA of the state of registration; a copy to the NAA of the state of operation - the operation may start once the confirmation of receipt and completeness is issued (Art. 5)',
+                     'No C6 UA? The same operation may be run under PDRA-S02 (no class label required, but an operational authorisation instead of a declaration)' ]
+        return []
+    }
+
+    // -- Declaration checklist (Appendix 2 + 5, Reg. 2019/947) --
+    function declarationChecklist() {
+        return [ 'Fill in the operational declaration form (Appendix 2): operator registration number, operator name, UAS manufacturer, model and serial number',
+                 'Tick the scenario you declare under: STS-01 or STS-02, and confirm insurance cover for every flight',
+                 'One declaration can cover several UAS - not used at the same time in the same location, all bearing the correct class label (GM1 Appendix 2)',
+                 'Prepare the operations manual per the Appendix 5 template, including emergency and contingency procedures',
+                 'Submit the declaration to the NAA of your state of registration (in Denmark: Trafikstyrelsen); keep the confirmation of receipt',
+                 'Remote pilot: STS theoretical exam + practical skill training from a recognised entity before operating' ]
     }
 
     // -- Reg. (EU) 2019/947: operator / remote pilot requirements --
@@ -96,18 +139,24 @@ Dialog {
     // -- The user's own input, echoed back for a complete overview --
     function inputSummary(a) {
         var yn = function (b) { return b ? "Yes" : "No" }
+        var row = function (label, active) { return { isRow: true, label: label, active: !!active } }
         var m = a.massGrams !== undefined ? a.massGrams : 0
         var s = a.maxSpeedMs !== undefined ? a.maxSpeedMs : 0
-        return [ 'UA mass: ' + m + ' g',
-                 'Max speed: ' + s + ' m/s',
-                 'VLOS: ' + yn(a.vlos),
-                 'Max height 120 m: ' + yn(a.maxHeightOk),
-                 'Overflies assemblies of people: ' + yn(a.overAssemblies),
-                 'Drops objects: ' + yn(a.dropObjects),
-                 '30 m from uninvolved persons: ' + yn(a.uninvolved30m),
-                 'Low-speed mode (max 5 m/s): ' + yn(a.lowSpeed5ms),
-                 '150 m from assemblies/built-up areas: ' + yn(a.nearAssemblies150m),
-                 'BVLOS: ' + yn(a.bvlos) ]
+        return [ row('UA mass: ' + m + ' g', true),
+                 row('Max speed: ' + s + ' m/s', true),
+                 row('VLOS: ' + yn(a.vlos), a.vlos),
+                 row('Max height 120 m: ' + yn(a.maxHeightOk), a.maxHeightOk),
+                 row('Overflies assemblies of people: ' + yn(a.overAssemblies), a.overAssemblies),
+                 row('Drops objects: ' + yn(a.dropObjects), a.dropObjects),
+                 row('30 m from uninvolved persons: ' + yn(a.uninvolved30m), a.uninvolved30m),
+                 row('Low-speed mode (max 5 m/s): ' + yn(a.lowSpeed5ms), a.lowSpeed5ms),
+                 row('150 m from assemblies/built-up areas: ' + yn(a.nearAssemblies150m), a.nearAssemblies150m),
+                 row('BVLOS: ' + yn(a.bvlos), a.bvlos),
+                 row('C5 class marking: ' + yn(a.classC5), a.classC5),
+                 row('C6 class marking: ' + yn(a.classC6), a.classC6),
+                 row('Controlled ground area: ' + yn(a.controlledArea), a.controlledArea),
+                 row('Sparsely populated environment: ' + yn(a.sparselyPopulated), a.sparselyPopulated),
+                 row('Within 1 km of remote pilot: ' + yn(a.within1km), a.within1km) ]
     }
 
     SilicaFlickable {
@@ -145,10 +194,11 @@ Dialog {
                     x: Theme.paddingLarge
                     width: parent.width - 2 * Theme.paddingLarge
                     wrapMode: Text.Wrap
-                    color: Theme.secondaryColor
+                    color: modelData.active ? Theme.primaryColor : Theme.secondaryColor
                     font.pixelSize: Theme.fontSizeExtraSmall
+                    font.bold: modelData.active
                     visible: inputHeader.expanded
-                    text: "• " + modelData
+                    text: "• " + modelData.label
                 }
             }
 
@@ -182,6 +232,62 @@ Dialog {
                     color: Theme.secondaryColor
                     font.pixelSize: Theme.fontSizeSmall
                     text: modelData
+                }
+            }
+
+            SectionHeader {
+                visible: result && result.category === 'none'
+                text: "Specific category - STS and PDRA standard scenarios"
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                visible: result && result.category === 'none' && stsResult && !stsResult.scenario
+                color: Theme.errorColor
+                font.pixelSize: Theme.fontSizeSmall
+                text: "None of STS-01, STS-02, PDRA-S01 or PDRA-S02 fits on these answers - the missing requirements are listed below. Full SORA authorisation remains."
+            }
+
+            Repeater {
+                model: result && result.category === 'none' && stsResult ? stsResult.reasons : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    color: stsResult && stsResult.scenario ? Theme.highlightColor : Theme.secondaryColor
+                    font.pixelSize: Theme.fontSizeSmall
+                    text: modelData
+                }
+            }
+
+            Repeater {
+                model: result && result.category === 'none' && stsResult && stsResult.scenario ? stsConditionsFor(stsResult.scenario) : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    color: Theme.primaryColor
+                    font.pixelSize: Theme.fontSizeSmall
+                    text: "\u2726 " + modelData
+                }
+            }
+
+            SectionHeader {
+                visible: result && result.category === 'none' && stsResult && stsResult.scenario && stsResult.scenario.indexOf('STS') === 0
+                text: "Declaration checklist (Appendix 2 and 5)"
+            }
+
+            Repeater {
+                model: result && result.category === 'none' && stsResult && stsResult.scenario && stsResult.scenario.indexOf('STS') === 0 ? declarationChecklist() : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    color: Theme.primaryColor
+                    font.pixelSize: Theme.fontSizeSmall
+                    text: "\u2726 " + modelData
                 }
             }
 

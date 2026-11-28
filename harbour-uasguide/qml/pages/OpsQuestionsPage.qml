@@ -19,6 +19,11 @@ Dialog {
             lowSpeedSwitch.checked = false
             distance150Switch.checked = false
             bvlosSwitch.checked = false
+            c5Switch.checked = false
+            c6Switch.checked = false
+            controlledSwitch.checked = false
+            sparseSwitch.checked = false
+            within1kmSwitch.checked = false
             answers.vlos = true
             answers.maxHeightOk = true
             answers.dropObjects = false
@@ -27,6 +32,11 @@ Dialog {
             answers.lowSpeed5ms = false
             answers.nearAssemblies150m = false
             answers.bvlos = false
+            answers.classC5 = false
+            answers.classC6 = false
+            answers.controlledArea = false
+            answers.sparselyPopulated = false
+            answers.within1km = false
         }
     }
 
@@ -109,6 +119,43 @@ Dialog {
                 text: "Operation requires BVLOS"
                 description: "Beyond visual line of sight sends the operation to the Specific category"
                 onCheckedChanged: answers.bvlos = checked
+            }
+
+            SectionHeader { text: "Specific category - STS standard scenarios" }
+
+            TextSwitch {
+                id: c5Switch
+                text: "UA is C5 class-marked"
+                description: "Class marking per Del. Reg. (EU) 2019/945 - required for STS-01"
+                onCheckedChanged: answers.classC5 = checked
+            }
+
+            TextSwitch {
+                id: c6Switch
+                text: "UA is C6 class-marked"
+                description: "Required for STS-02"
+                onCheckedChanged: answers.classC6 = checked
+            }
+
+            TextSwitch {
+                id: controlledSwitch
+                text: "Flight over a controlled ground area"
+                description: "Only involved persons present; area cordoned and controlled - required for both STS"
+                onCheckedChanged: answers.controlledArea = checked
+            }
+
+            TextSwitch {
+                id: sparseSwitch
+                text: "Sparsely populated environment"
+                description: "Required for STS-02"
+                onCheckedChanged: answers.sparselyPopulated = checked
+            }
+
+            TextSwitch {
+                id: within1kmSwitch
+                text: "UA stays within 1 km of the remote pilot"
+                description: "2 km is allowed with airspace observers - STS-02"
+                onCheckedChanged: answers.within1km = checked
             }
         }
     }
