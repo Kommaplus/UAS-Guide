@@ -92,3 +92,59 @@ function classify(answers) {
     }
     return { category: 'none', sub: sub, reasons: reasons }
 }
+
+
+// -- Specific category: standard scenarios (STS) og PDRA --
+// STS-01: VLOS over a controlled ground area (populated environment allowed),
+//         C5 UA, ground speed max 5 m/s (Reg. (EU) 2019/947 Appendix 1,
+//         UAS.STS-01.010-.040; declared per Art. 5).
+// STS-02: BVLOS over a controlled ground area in a sparsely populated
+//         environment, C6 UA, max 1 km from the pilot (2 km with airspace
+//         observers) (UAS.STS-02.010-.050).
+// PDRA-S01/S02 (EASA): same operations without the C5/C6 class label,
+//         via an operational authorisation instead of a declaration.
+function stsCheck(answers) {
+    var mass = answers.massGrams || 0
+    if (mass > 25000)
+        return { scenario: null,
+                 reasons: ['UA mass above 25 kg is outside both STS-01 and STS-02 - full SORA operational authorisation needed'] }
+
+    // STS-01 / PDRA-S01
+    var r01 = []
+    if (!answers.vlos) r01.push('STS-01 requires VLOS throughout the operation')
+    if (answers.bvlos) r01.push('STS-01 requires VLOS throughout the operation - the operation requires BVLOS (worst case), so STS-01/PDRA-S01 does not apply')
+    if (!answers.maxHeightOk) r01.push('STS-01 requires max height 120 m')
+    if ((answers.maxSpeedMs || 0) > 5) r01.push('STS-01 requires ground speed max 5 m/s for an untethered UA')
+    if (!answers.controlledArea) r01.push('STS-01 requires flight over a controlled ground area (only involved persons)')
+    var ok01 = r01.length === 0
+    if (ok01 && answers.classC5)
+        return { scenario: 'STS-01',
+                 reasons: ['Fits STS-01: VLOS over a controlled ground area on a C5 UA - Specific category via declaration (Art. 5)'] }
+    if (ok01)
+        return { scenario: 'PDRA-S01',
+                 reasons: ['Fits PDRA-S01: same operation as STS-01 without the C5 class label - Specific category via operational authorisation (not a declaration)'] }
+
+    // STS-02 / PDRA-S02
+    var r02 = []
+    if (!answers.maxHeightOk) r02.push('STS-02 requires max height 120 m')
+    if (!answers.controlledArea) r02.push('STS-02 requires a controlled ground area')
+    if (!answers.sparselyPopulated) r02.push('STS-02 requires a sparsely populated environment')
+    if (!answers.within1km) r02.push('STS-02 requires max 1 km from the remote pilot (2 km with airspace observers)')
+    var ok02 = r02.length === 0
+    if (ok02 && answers.classC6)
+        return { scenario: 'STS-02',
+                 reasons: ['Fits STS-02: BVLOS over a controlled ground area in a sparsely populated environment on a C6 UA - Specific category via declaration (Art. 5)'] }
+    if (ok02)
+        return { scenario: 'PDRA-S02',
+                 reasons: ['Fits PDRA-S02: same operation as STS-02 without the C6 class label - Specific category via operational authorisation (not a declaration)'] }
+
+    // Ingen af scenarierne passer - forklar hvilke krav der mangler
+    var reasons = r01.slice()
+    if (ok01 && !answers.classC5)
+        reasons = ['All STS-01 conditions met except the C5 class marking - PDRA-S01 covers this (authorisation instead of declaration)',
+                   'Tick "UA is C5 class-marked" only if the UA actually bears the label']
+    reasons = reasons.concat(r02)
+    if (ok02 && !answers.classC6)
+        reasons.push('All STS-02 conditions met except the C6 class marking - PDRA-S02 covers this')
+    return { scenario: null, reasons: reasons }
+}
