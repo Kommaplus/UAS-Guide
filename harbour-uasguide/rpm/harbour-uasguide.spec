@@ -2,7 +2,7 @@ Name:       harbour-uasguide
 
 Summary:    My Sailfish OS Application
 Version:    0.1
-Release:    2
+Release:    4
 License:    LICENSE
 URL:        http://example.org/
 Source0:    %{name}-%{version}.tar.bz2
@@ -35,8 +35,7 @@ desktop-file-install --delete-original         --dir %{buildroot}%{_datadir}/app
 
 %files
 %defattr(-,root,root,-)
-%defattr(0644,root,root,-)
-%{_bindir}/%{name}
+%attr(0755,root,root) %{_bindir}/%{name}
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png

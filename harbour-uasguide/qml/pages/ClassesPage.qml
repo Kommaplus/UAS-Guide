@@ -26,6 +26,7 @@ Page {
             }
 
             SectionHeader { text: "C0 (Part 1) - enables A1" }
+            ClassIllustration { klass: "C0" }
             Repeater {
                 model: [ 'MTOM < 250 g including payload; max speed 19 m/s in level flight',
                          'Height max 120 m above the take-off point by design; electric power only; follow-me max 50 m',
@@ -42,6 +43,7 @@ Page {
             }
 
             SectionHeader { text: "C1 (Part 2) - enables A1" }
+            ClassIllustration { klass: "C1" }
             Repeater {
                 model: [ 'MTOM < 900 g, alternatively < 80 J head-impact energy at terminal velocity; max speed 19 m/s',
                          'Reliability: mechanical strength, predictable behaviour on loss of the C2 link, low-battery warning',
@@ -58,6 +60,7 @@ Page {
             }
 
             SectionHeader { text: "C2 (Part 3) - enables A2" }
+            ClassIllustration { klass: "C2" }
             Repeater {
                 model: [ 'MTOM < 4 kg; max speed 19 m/s',
                          'Selectable low-speed mode: the class mode limits to max 3 m/s (the A2 operational rule uses max 5 m/s)',
@@ -74,6 +77,7 @@ Page {
             }
 
             SectionHeader { text: "C3 (Part 4) - enables A2 (under 4 kg) and A3" }
+            ClassIllustration { klass: "C3" }
             Repeater {
                 model: [ 'MTOM < 25 kg; characteristic dimension < 3 m; no class speed cap',
                          'Reliability and link: lost-link procedure, C2 link protected against unauthorised access (unless tethered)',
@@ -90,6 +94,7 @@ Page {
             }
 
             SectionHeader { text: "C4 (Part 5) - enables A3" }
+            ClassIllustration { klass: "C4" }
             Repeater {
                 model: [ 'MTOM < 25 kg; no class speed cap',
                          'Direct manual control only - no automatic control modes beyond stabilisation and lost-link assistance',
@@ -105,6 +110,7 @@ Page {
             }
 
             SectionHeader { text: "C5 (Part 16, Reg. 2020/1058) - enables STS-01" }
+            ClassIllustration { klass: "C5" }
             Repeater {
                 model: [ 'Part 4 limits (MTOM < 25 kg, dimension < 3 m); not fixed-wing unless tethered',
                          'Flight termination system: reliable, predictable, independent of the automatic flight control system',
@@ -121,6 +127,7 @@ Page {
             }
 
             SectionHeader { text: "C6 (Part 17, Reg. 2020/1058) - enables STS-02" }
+            ClassIllustration { klass: "C6" }
             Repeater {
                 model: [ 'Part 4 limits (MTOM < 25 kg, dimension < 3 m); max ground speed 50 m/s',
                          'Containment: means to prevent breaching the horizontal and vertical limits of a programmable operational volume',
