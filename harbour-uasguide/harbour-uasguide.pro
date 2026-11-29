@@ -12,7 +12,11 @@
 # The name of your application
 TARGET = harbour-uasguide
 
-CONFIG += sailfishapp_qml
+CONFIG += sailfishapp sailfishapp_no_booster
+
+SOURCES += src/harbour-uasguide.cpp \
+    src/fileio.cpp
+HEADERS += src/fileio.h
 
 DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/MainPage.qml \

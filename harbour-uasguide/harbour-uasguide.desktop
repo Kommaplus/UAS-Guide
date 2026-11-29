@@ -1,8 +1,7 @@
 [Desktop Entry]
 Type=Application
-X-Nemo-Application-Type=silica-qt5
 Icon=harbour-uasguide
-Exec=sailfish-qml harbour-uasguide
+Exec=harbour-uasguide
 Name=UASGuide
 # translation example:
 # your app name in German locale (de)
@@ -17,4 +16,4 @@ OrganizationName=io.github.kommaplus
 # ApplicationName does not have to be identical to Name
 ApplicationName=UASGuide
 # Add the required permissions here
-Permissions=
+Permissions=Documents;Downloads;

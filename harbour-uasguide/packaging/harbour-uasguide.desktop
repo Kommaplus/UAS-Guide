@@ -1,9 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=UAS Guide
-Exec=sailfish-qml harbour-uasguide
+Exec=harbour-uasguide
 Icon=/usr/share/harbour-uasguide/86.png
-X-Nemo-Application-Type=silica-qt5
 
 [X-Sailjail]
 OrganizationName=io.github.kommaplus

@@ -48,7 +48,7 @@ function classify(answers) {
 
     // Speed sanity note: C-class UAs are limited around 19 m/s.
     if (answers.maxSpeedMs > 19)
-        reasons.push('Note: UA maximum speed above 19 m/s - check the UA class marking')
+        reasons.push('Note: UA maximum speed above 19 m/s - it cannot be C0/C1/C2 class marked (those classes are limited to 19 m/s). Check if it is C3/C4 - then only A3 applies.')
 
     // Determine best-fit subcategory. A2-failure falls through to A3,
     // because A3 permits UA up to 25 kg and has no 30 m person rule

@@ -35,6 +35,13 @@ Page {
             }
 
             Button {
+                text: "UA classes C0-C6"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("ClassesPage.qml")
+            }
+
+            Button {
                 text: "About"
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge
