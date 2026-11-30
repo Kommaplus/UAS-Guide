@@ -1,0 +1,164 @@
+// Machine test of sora.js - SORA 2.5 Phase 1 logic.
+// Run: node test-sora.js
+load = function () {}
+var fs = require('fs')
+var src = fs.readFileSync(__dirname + '/qml/sora.js', 'utf8')
+src = src.replace('.pragma library', '')
+eval(src)
+
+var pass = 0, fail = 0
+function eq(name, got, want) {
+    var g = JSON.stringify(got), w = JSON.stringify(want)
+    if (g === w) { ++pass; console.log('PASS ' + name) }
+    else { ++fail; console.log('FAIL ' + name + ': got ' + g + ' want ' + w) }
+}
+
+// --- Step 2: iGRC (Table 2) ---
+eq('iGRC 1m rural', computeIgrc({dimM:0.9, speedMs:15, mtomG:900, popIdx:1}).igrc, 2)
+eq('iGRC 1m suburban', computeIgrc({dimM:1, speedMs:20, mtomG:2000, popIdx:4}).igrc, 5)
+eq('iGRC 3m populated', computeIgrc({dimM:2.5, speedMs:30, mtomG:12000, popIdx:3}).igrc, 5)  // Table 2 row <500, col 3m
+eq('iGRC 8m controlled', computeIgrc({dimM:6, speedMs:60, mtomG:30000, popIdx:0}).igrc, 2)
+eq('iGRC 20m dense', computeIgrc({dimM:15, speedMs:100, mtomG:90000, popIdx:5}).igrc, 9)
+eq('iGRC 40m assemblies out of SORA', computeIgrc({dimM:35, speedMs:180, mtomG:200000, popIdx:6}).igrc, -1)
+eq('iGRC 250g rule', computeIgrc({dimM:0.8, speedMs:16, mtomG:240, popIdx:5}).igrc, 1)
+eq('iGRC speed pushes column', computeIgrc({dimM:2.0, speedMs:50, mtomG:5000, popIdx:1}).col, 2) // 3m col speed 35 < 50 -> 8m col
+eq('iGRC above 40m out', computeIgrc({dimM:42, speedMs:150, mtomG:100000, popIdx:1}).outOfScope, true)
+
+// --- Step 3: mitigations ---
+var m0 = { m1a:'none', m1b:'none', m1c:'none', m2:'none' }
+eq('finalGrc no mitigation', finalGrc(6, 2, m0).grc, 6)
+eq('finalGrc M1A low', finalGrc(6, 2, {m1a:'low',m1b:'none',m1c:'none',m2:'none'}).grc, 5)
+eq('finalGrc M1A med + M2 med', finalGrc(6, 2, {m1a:'medium',m1b:'none',m1c:'none',m2:'medium'}).grc, 3)
+eq('finalGrc floor at controlled area (1m)', finalGrc(5, 0, {m1a:'medium',m1b:'high',m1c:'low',m2:'none'}).grc, 1) // igrc 5 -> floor 1
+eq('finalGrc floor 3m col', finalGrc(7, 1, {m1a:'medium',m1b:'high',m1c:'low',m2:'none'}).grc, 2) // 7-5=2, floor for 3m col is 1
+eq('finalGrc >7 out of scope', finalGrc(8, 3, m0).outOfScope, true)
+eq('M1A-med + M1B warning', mitigationWarnings({m1a:'medium',m1b:'medium',m1c:'none',m2:'none'}).length, 1)
+eq('M1C only low valid', mitigationWarnings({m1a:'none',m1b:'none',m1c:'high',m2:'none'}).length, 1)
+
+// --- Steps 4-6: air risk ---
+eq('ARC atypical', initialArc({atypical:true,airportEnv:false,controlled:false,tmz:false,urban:false,above150m:false,aboveFL600:false}), 'a')
+eq('ARC rural low', initialArc({atypical:false,airportEnv:false,controlled:false,tmz:false,urban:false,above150m:false,aboveFL600:false}), 'b')
+eq('ARC urban low', initialArc({atypical:false,airportEnv:false,controlled:false,tmz:false,urban:true,above150m:false,aboveFL600:false}), 'c')
+eq('ARC airport controlled', initialArc({atypical:false,airportEnv:true,controlled:true,tmz:false,urban:false,above150m:false,aboveFL600:false}), 'd')
+eq('ARC airport uncontrolled', initialArc({atypical:false,airportEnv:true,controlled:false,tmz:false,urban:false,above150m:false,aboveFL600:false}), 'c')
+eq('ARC TMZ low', initialArc({atypical:false,airportEnv:false,controlled:false,tmz:true,urban:false,above150m:false,aboveFL600:false}), 'c')
+eq('ARC controlled above 150', initialArc({atypical:false,airportEnv:false,controlled:true,tmz:false,urban:false,above150m:true,aboveFL600:false}), 'd')
+eq('ARC uncontrolled rural above 150', initialArc({atypical:false,airportEnv:false,controlled:false,tmz:false,urban:false,above150m:true,aboveFL600:false}), 'c')
+eq('ARC above FL600', initialArc({atypical:false,airportEnv:false,controlled:false,tmz:false,urban:false,above150m:true,aboveFL600:true}), 'b')
+eq('residual VLOS b->a blocked', residualArc('b', {vlosCrew:true, other:false}), 'b')
+eq('residual VLOS c->b', residualArc('c', {vlosCrew:true, other:false}), 'b')
+eq('residual double d->b', residualArc('d', {vlosCrew:true, other:true}), 'b')
+eq('note empty c->b VLOS', residualArcNote('c', {vlosCrew:true, other:false}) === '', true)
+eq('note set b VLOS capped', residualArcNote('b', {vlosCrew:true, other:false}) !== '', true)
+eq('note set c double capped', residualArcNote('c', {vlosCrew:true, other:true}) !== '', true)
+eq('note empty a VLOS', residualArcNote('a', {vlosCrew:true, other:false}) === '', true)
+eq('TMPR VLOS', tmpr('d', 'VLOS').robustness.indexOf('VLOS') >= 0, true)
+eq('TMPR BVLOS c', tmpr('c', 'BVLOS').req, 'Medium')
+eq('TMPR BVLOS a', tmpr('a', 'BVLOS').req, 'No requirement')
+
+// --- Step 7: SAIL (Table 7) ---
+eq('SAIL grc2 arc a', sailFor(2, 'a').sail, 'I')
+eq('SAIL grc2 arc c', sailFor(2, 'c').sail, 'IV')
+eq('SAIL grc4 arc b', sailFor(4, 'b').sail, 'III')
+eq('SAIL grc5 arc c', sailFor(5, 'c').sail, 'IV')
+eq('SAIL grc6 arc a', sailFor(6, 'a').sail, 'V')
+eq('SAIL grc6 arc d', sailFor(6, 'd').sail, 'VI')
+eq('SAIL grc7 arc b', sailFor(7, 'b').sail, 'VI')
+eq('SAIL grc8 out', sailFor(8, 'a').sail, null)
+eq('SAIL grc1 treated as 2', sailFor(1, 'a').sail, 'I')
+
+// --- Step 8: containment ---
+eq('adjacent 10 m/s -> 5 km', adjacentAreaKm(10), 5)
+eq('adjacent 30 m/s -> 5.4 km', adjacentAreaKm(30), 5.4)
+eq('adjacent 200 m/s -> 35 km', adjacentAreaKm(200), 35)
+eq('table for 1m', containmentTable(0.8, false).id, 8)
+eq('table for 3m shelter', containmentTable(2.5, true).id, 9)
+eq('table for 3m no shelter', containmentTable(2.5, false).id, 10)
+eq('table for 8m', containmentTable(5, false).id, 11)
+eq('table for 20m', containmentTable(15, false).id, 12)
+eq('table for 40m', containmentTable(30, false).id, 13)
+// Main Body example: SAIL III, 3 m UA, shelter, density 1k-4k, assemblies <40k -> Low
+var t9 = containmentTable(2.5, true)
+eq('MB example SAIL III col3 (<50k,<40k)', containmentLevel(t9, 2, 2).level, 'Low')
+eq('T9 SAIL I col2', containmentLevel(t9, 0, 1).level, 'High')
+eq('T9 SAIL I col1 OoS', containmentLevel(t9, 0, 0).outOfScope, true)
+eq('T11 SAIL I col5 (<50)', containmentLevel(containmentTable(6,false), 0, 4).level, 'Low')
+eq('T13 SAIL VI col2 (<50k,40-400k)', containmentLevel(containmentTable(30,false), 5, 1).level, 'Medium')
+eq('T13 SAIL I col1 OoS', containmentLevel(containmentTable(30,false), 0, 0).outOfScope, true)
+eq('T13 SAIL III col5 Medium', containmentLevel(containmentTable(30,false), 2, 4).level, 'Medium')
+
+// --- Step 9: OSO ---
+eq('OSO count', OSOS.length, 17)
+eq('OSO08 SAIL III', OSOS[7].levels[2], 'H')
+eq('OSO04 SAIL I', OSOS[3].levels[0], 'NR')
+eq('OSO24 SAIL VI', OSOS[16].levels[5], 'H')
+eq('OSO05 SAIL II NR (Table 14 fn c)', OSOS[4].levels[1], 'NR')
+eq('OSO05 SAIL III L', OSOS[4].levels[2], 'L')
+eq('OSO_DESC count', Object.keys(OSO_DESC).length, 17)
+eq('OSO_DESC covers all OSOs', OSOS.every(function(o){ return OSO_DESC[o.id] && OSO_DESC[o.id].length > 40 }), true)
+
+// --- Full pipeline: inspection flight, 900 g quad, VLOS, suburban ---
+var a1 = {
+    operator: 'TestOps', manufacturer: 'ACME', model: 'X1', config: 'Multirotor',
+    tethered: false, dimM: 0.9, mtomKg: 0.9, mtomG: 900, speedMs: 15,
+    propulsion: 'Electric', opType: 'VLOS', multiUa: false, dangerousGoods: false,
+    desc: 'Building inspection', hFg: 100, hCv: 120, sCv: 30, sGrb: 30,
+    popIdx: 4, mitigations: {m1a:'low',m1b:'none',m1c:'none',m2:'none'},
+    air: {atypical:false,airportEnv:false,controlled:false,tmz:false,urban:true,above150m:false,aboveFL600:false},
+    strategic: {vlosCrew:true, other:false},
+    shelterAdjacent: false, limitCol: 2
+}
+var r1 = analyse(a1)
+eq('P1 iGRC', r1.igrc.igrc, 5)
+eq('P1 final GRC', r1.grc.grc, 4)
+eq('P1 residual ARC', r1.residualArc, 'b')
+eq('P1 SAIL', r1.sail.sail, 'III')
+eq('P1 small UA containment', r1.smallUa, false)
+eq('P1 containment', r1.containment.level, 'Low')
+var app1 = buildApplication(a1, r1)
+eq('P1 app has all steps', ['STEP #2','STEP #3','STEP #4','STEP #5','STEP #6','STEP #7','STEP #8','STEP #9','STEP #10'].every(function(s){return app1.indexOf(s) >= 0}), true)
+eq('P1 app signature block', app1.indexOf('Name and signature') >= 0, true)
+eq('P1 app A.2 numbering 0.13-0.15', ['0.13 Transport of dangerous goods?', '0.14 Type of operation:', '0.15 Does the remote pilot'].every(function(s){return app1.indexOf(s) >= 0}), true)
+eq('P1 app old numbering gone', app1.indexOf('0.10 Type of operation') < 0, true)
+eq('P1 app adjacent volume fields', app1.indexOf('Width of the adjacent volume (S_AV)') >= 0, true)
+
+// --- Full pipeline: small 240 g drone -> iGRC 1, low containment auto ---
+var a2 = JSON.parse(JSON.stringify(a1)); a2.mtomG = 240; a2.mtomKg = 0.24; a2.popIdx = 5
+var r2 = analyse(a2)
+eq('P2 iGRC 1', r2.igrc.igrc, 1)
+eq('P2 SAIL II (grc1, arc b)', r2.sail.sail, 'II')
+eq('P2 small UA low containment', r2.containment.level, 'Low')
+
+// --- Full pipeline: BVLOS mapping mission, 3.5 kg fixed wing, rural ---
+var a3 = JSON.parse(JSON.stringify(a1))
+a3.dimM = 2.2; a3.speedMs = 30; a3.mtomG = 3500; a3.mtomKg = 3.5; a3.opType = 'BVLOS'; a3.config = 'Conventional airplane'
+a3.popIdx = 1; a3.mitigations = {m1a:'medium',m1b:'none',m1c:'none',m2:'medium'}
+a3.air = {atypical:false,airportEnv:false,controlled:false,tmz:false,urban:false,above150m:false,aboveFL600:false}
+a3.strategic = {vlosCrew:false, other:true}
+a3.shelterAdjacent = true; a3.limitCol = 2
+var r3 = analyse(a3)
+eq('P3 iGRC', r3.igrc.igrc, 3)
+eq('P3 GRC', r3.grc.grc, 1) // 3 -2 (M1A med) -1 (M2 med) = 0 -> floor col1 = 1
+eq('P3 residual ARC b', r3.residualArc, 'b') // other strategic b->a blocked stays b
+eq('P3 SAIL', r3.sail.sail, 'II')
+eq('P3 TMPR low', r3.tmpr.req, 'Low')
+eq('P3 containment table 9', r3.contTable.id, 9)
+eq('P3 containment (SAIL II, col2)', r3.containment.level, 'Medium')
+
+// --- Full pipeline: 500 g BVLOS over city near airport -> certified/GRC path ---
+var a4 = JSON.parse(JSON.stringify(a1))
+a4.dimM = 1.2; a4.mtomG = 500; a4.mtomKg = 0.5; a4.opType = 'BVLOS'; a4.popIdx = 5
+a4.mitigations = {m1a:'none',m1b:'none',m1c:'none',m2:'none'}
+a4.air = {atypical:false,airportEnv:true,controlled:true,tmz:false,urban:true,above150m:false,aboveFL600:false}
+a4.strategic = {vlosCrew:false, other:false}
+a4.shelterAdjacent = false; a4.limitCol = 1
+var r4 = analyse(a4)
+eq('P4 iGRC (1.2m -> 3m col)', r4.igrc.igrc, 7)
+eq('P4 GRC', r4.grc.grc, 7)
+eq('P4 ARC d', r4.residualArc, 'd')
+eq('P4 SAIL VI', r4.sail.sail, 'VI')
+eq('P4 TMPR high', r4.tmpr.req, 'High')
+
+console.log('')
+console.log(pass + ' passed, ' + fail + ' failed')
+process.exit(fail ? 1 : 0)

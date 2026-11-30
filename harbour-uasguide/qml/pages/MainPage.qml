@@ -28,6 +28,13 @@ Page {
             }
 
             Button {
+                text: "SORA 2.5 analysis (Specific)"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("SoraOpPage.qml")
+            }
+
+            Button {
                 text: "Previous assessments"
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge
@@ -50,3 +57,4 @@ Page {
         }
     }
 }
+

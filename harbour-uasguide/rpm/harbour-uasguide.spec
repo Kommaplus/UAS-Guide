@@ -2,7 +2,7 @@ Name:       harbour-uasguide
 
 Summary:    My Sailfish OS Application
 Version:    0.1
-Release:    4
+Release:    10
 License:    LICENSE
 URL:        http://example.org/
 Source0:    %{name}-%{version}.tar.bz2
@@ -14,7 +14,7 @@ BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  desktop-file-utils
 
 %description
-Short description of my Sailfish OS Application
+Short description of My Sailfish OS Application
 
 
 %prep
@@ -23,7 +23,6 @@ Short description of my Sailfish OS Application
 %build
 
 %qmake5 
-
 %make_build
 
 
@@ -39,3 +38,4 @@ desktop-file-install --delete-original         --dir %{buildroot}%{_datadir}/app
 %{_datadir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
+

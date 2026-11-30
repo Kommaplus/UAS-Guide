@@ -25,7 +25,12 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/ResultPage.qml \
     qml/pages/HistoryPage.qml \
     qml/pages/AboutPage.qml \
+    qml/pages/SoraOpPage.qml \
+    qml/pages/SoraGroundPage.qml \
+    qml/pages/SoraAirPage.qml \
+    qml/pages/SoraResultPage.qml \
     qml/logic.js \
+    qml/sora.js \
     qml/storage.js \
     rpm/harbour-uasguide.yaml \
     harbour-uasguide.desktop
@@ -41,3 +46,4 @@ CONFIG += sailfishapp_i18n
 # following TRANSLATIONS line. And also do not forget to
 # modify the localized app name in the the .desktop file.
 TRANSLATIONS += translations/harbour-uasguide-de.ts
+
