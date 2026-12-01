@@ -159,6 +159,75 @@ eq('P4 ARC d', r4.residualArc, 'd')
 eq('P4 SAIL VI', r4.sail.sail, 'VI')
 eq('P4 TMPR high', r4.tmpr.req, 'High')
 
+// --- SAIL quick check (v0.2.6) ---
+var qcM = {m1a:'none',m1b:'none',m1c:'none',m2:'none'}
+var qcS = {vlosCrew:false, other:false}
+
+// fully known: 0.9 m / 900 g / 15 m/s over suburban, urban-low airspace
+var qc1 = quickCheck({ dimM: 0.9, speedMs: 15, mtomG: 900, opType: 'VLOS',
+                       popIdx: 4, airIdx: 2, m: qcM, strat: qcS })
+eq('QC1 ready', qc1.ready, true)
+eq('QC1 SAIL IV', qc1.sail, 'IV')
+eq('QC1 final GRC 5', qc1.grc, 5)
+eq('QC1 residual ARC c', qc1.arc, 'c')
+
+// unknown ground area: one option per valid band, range across bands
+var qc2 = quickCheck({ dimM: 0.9, speedMs: 15, mtomG: 900, opType: 'VLOS',
+                       popIdx: -1, airIdx: 2, m: qcM, strat: qcS })
+eq('QC2 not ready', qc2.ready, false)
+eq('QC2 ground options 7', qc2.groundOptions.length, 7)
+eq('QC2 range IV-VI', qc2.range, { min: 'IV', max: 'VI' })
+
+// GRC 5 stays >= SAIL IV for ARC a-c, so only combinations reach III
+var qc3 = qc1
+eq('QC3 reach non-empty', qc3.reach.length > 0, true)
+var qc3ok = true
+for (var i3 = 0; i3 < qc3.reach.length; ++i3)
+    if (['I','II','III'].indexOf(qc3.reach[i3].sail) < 0)
+        qc3ok = false
+eq('QC3 all reach at most III', qc3ok, true)
+eq('QC3 all combos (no single change works)', qc3.reach[0].combo, true)
+
+// 3 m UA: sheltering alone drops GRC 6 -> 5, a single change reaching SAIL IV
+var qc4 = quickCheck({ dimM: 3, speedMs: 25, mtomG: 3000, opType: 'VLOS',
+                       popIdx: 4, airIdx: 2, m: qcM, strat: qcS })
+eq('QC4 SAIL V', qc4.sail, 'V')
+eq('QC4 first reach is a single change', qc4.reach.length > 0 && qc4.reach[0].combo, false)
+eq('QC4 first reach SAIL IV', qc4.reach.length > 0 ? qc4.reach[0].sail : '', 'IV')
+
+// 250 g footnote: iGRC 1; atypical airspace gives SAIL I
+var qc5 = quickCheck({ dimM: 0.25, speedMs: 20, mtomG: 250, opType: 'VLOS',
+                       popIdx: 4, airIdx: 0, m: qcM, strat: qcS })
+eq('QC5 250 g atypical SAIL I', qc5.sail, 'I')
+
+// grey Table 2 cell -> error, not a silent SAIL
+var qc6 = quickCheck({ dimM: 25, speedMs: 60, mtomG: 25000, opType: 'VLOS',
+                       popIdx: 6, airIdx: 2, m: qcM, strat: qcS })
+eq('QC6 grey cell gives error', qc6.error !== '', true)
+
+// both unknown: full range I to VI
+var qc7 = quickCheck({ dimM: 0.9, speedMs: 15, mtomG: 900, opType: 'VLOS',
+                       popIdx: -1, airIdx: -1, m: qcM, strat: qcS })
+eq('QC7 range I-VI', qc7.range, { min: 'I', max: 'VI' })
+eq('QC7 air options 7', qc7.airOptions.length, 7)
+
+// 8 m UA: assemblies band is grey and metropolitan goes above GRC 7, both
+// stay listed but flagged out of scope; the baseline uses the worst in-scope band
+var qc8 = quickCheck({ dimM: 8, speedMs: 30, mtomG: 8000, opType: 'VLOS',
+                       popIdx: -1, airIdx: 2, m: qcM, strat: qcS })
+eq('QC8 all 7 bands listed', qc8.groundOptions.length, 7)
+var qc8ok = 0
+for (var i8 = 0; i8 < qc8.groundOptions.length; ++i8)
+    if (qc8.groundOptions[i8].ok)
+        ++qc8ok
+eq('QC8 five bands in scope', qc8ok, 5)
+eq('QC8 baseline SAIL VI', qc8.baseSail, 'VI')
+
+// regression for the residual ARC clamp: atypical airspace stays ARC a
+eq('residualArc atypical stays a', residualArc('a', {vlosCrew:false, other:false}), 'a')
+eq('residualArc atypical with mitigation stays a', residualArc('a', {vlosCrew:true, other:false}), 'a')
+eq('residualArc b with VLOS stays b', residualArc('b', {vlosCrew:true, other:false}), 'b')
+
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')
 process.exit(fail ? 1 : 0)

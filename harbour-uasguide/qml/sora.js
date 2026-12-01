@@ -172,8 +172,12 @@ function residualArc(initial, strat) {
     if (strat.other)
         ++reductions
     var r = i - reductions
-    if (r < 1)
-        r = 1                       // cannot be reduced to ARC a
+    if (r < 1) {
+        // A strategic mitigation can never reduce the residual ARC to a,
+        // but an operation in atypical/segregated airspace already starts
+        // at ARC a and stays there (Annex C).
+        r = (i === 0) ? 0 : 1
+    }
     return order[r]
 }
 
@@ -522,4 +526,283 @@ function buildApplication(a, r) {
     L.push('and not a means of compliance. The competent authority validates all Phase 1')
     L.push('results; coordinate before submitting the operational authorisation application.')
     return L.join('\n')
+}
+
+// ------------------------------------------ SAIL quick check (v0.2.6)
+//
+// Advisory tool for the common situation where only part of the data is
+// known: "which SAIL do I end up in with what I have, and what would it
+// take to reach a lower one?" Uses exactly the Step 2-7 logic of the
+// wizard (Tables 2, 5, 6, 7 and Figure 6 / Annex C.1); no new rules.
+
+var SAIL_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI']
+
+function qcArcIdx(a) {
+    return ['a', 'b', 'c', 'd'].indexOf(a)
+}
+
+// Representative airspace environments (Figure 6 / Annex C.1 categories),
+// simplified for quick selection. q matches the SoraAirPage question object.
+var QC_AIR = [
+    { key: 'atypical',     label: 'Atypical/segregated airspace',          q: { atypical: true } },
+    { key: 'rural-low',    label: 'Rural, uncontrolled, below 150 m',      q: { urban: false } },
+    { key: 'urban-low',    label: 'Urban / TMZ / controlled, below 150 m',  q: { urban: true } },
+    { key: 'rural-high',   label: 'Rural, uncontrolled, above 150 m',       q: { above150m: true } },
+    { key: 'tmz-high',     label: 'TMZ or controlled, above 150 m',        q: { above150m: true, tmz: true } },
+    { key: 'airport-ctl',  label: 'Airport environment, controlled',        q: { airportEnv: true, controlled: true } },
+    { key: 'airport-unctl',label: 'Airport environment, uncontrolled',      q: { airportEnv: true, controlled: false } }
+]
+
+// One full Step 2-7 pass from a concrete state.
+// state = { dimM, speedMs, mtomG, popIdx, airIdx, opType, m, strat }
+function qcPass(state) {
+    var i = computeIgrc({ dimM: state.dimM, speedMs: state.speedMs,
+                          mtomG: state.mtomG, popIdx: state.popIdx })
+    if (i.outOfScope)
+        return { ok: false, note: i.note }
+    var f = finalGrc(i.igrc, i.col, state.m)
+    if (f.outOfScope)
+        return { ok: false, note: 'Final GRC above 7 - outside the scope of SORA. Discuss the certified category with the competent authority.' }
+    var arcI = initialArc(QC_AIR[state.airIdx].q)
+    var arcR = residualArc(arcI, state.strat)
+    var s = sailFor(f.grc, arcR)
+    if (s.sail === null)
+        return { ok: false, note: s.note }
+    return { ok: true, sail: s.sail, grc: f.grc,
+             arcInitial: arcI, arcResidual: arcR,
+             tmpr: tmpr(arcR, state.opType).req }
+}
+
+function qcClone(s) {
+    return { dimM: s.dimM, speedMs: s.speedMs, mtomG: s.mtomG,
+             popIdx: s.popIdx, airIdx: s.airIdx, opType: s.opType,
+             m: { m1a: s.m.m1a, m1b: s.m.m1b, m1c: s.m.m1c, m2: s.m.m2 },
+             strat: { vlosCrew: s.strat.vlosCrew, other: s.strat.other } }
+}
+
+// Most conservative valid ground band for this UA (highest iGRC that stays
+// within the SORA scope, -1 if none). Bands above GRC 7 (certified) and grey
+// cells are skipped - they are still shown in groundOptions as out of scope.
+function qcWorstGround(dimM, speedMs, mtomG) {
+    var worst = -1, worstI = -1
+    for (var g = 0; g < POP_BANDS.length; ++g) {
+        var i = computeIgrc({ dimM: dimM, speedMs: speedMs, mtomG: mtomG, popIdx: g })
+        if (i.outOfScope || i.igrc > 7)
+            continue
+        if (i.igrc > worstI) { worstI = i.igrc; worst = g }
+    }
+    return worst
+}
+
+// Most conservative airspace environment (highest initial ARC).
+function qcWorstAir() {
+    var worst = 0
+    for (var e = 1; e < QC_AIR.length; ++e) {
+        if (qcArcIdx(initialArc(QC_AIR[e].q)) > qcArcIdx(initialArc(QC_AIR[worst].q)))
+            worst = e
+    }
+    return worst
+}
+
+// All single-change candidates that could plausibly lower the SAIL.
+// Each candidate is { slot, label, apply(state) -> state }; a pair is only
+// combined when the two slots differ.
+function qcCandidates(state) {
+    var cand = []
+    var names = { m1a: 'sheltering M1(A)', m1b: 'operational restrictions M1(B)',
+                  m1c: 'ground observation M1(C)', m2: 'reduced impact dynamics M2' }
+    var levels = { m1a: ['low', 'medium'], m1b: ['medium', 'high'],
+                   m1c: ['low'], m2: ['medium', 'high'] }
+    for (var k in levels) {
+        for (var li = 0; li < levels[k].length; ++li) {
+            (function (key, lvl) {
+                if (MIT_CREDIT[key][lvl] >= level(state.m, key))
+                    return
+                cand.push({ slot: key,
+                            label: 'Claim ' + names[key] + ' at ' + lvl +
+                                   ' (' + MIT_CREDIT[key][lvl] + ')',
+                            apply: function (s) {
+                                var c = qcClone(s)
+                                c.m[key] = lvl
+                                return c
+                            } })
+            })(k, levels[k][li])
+        }
+    }
+    if (!state.strat.vlosCrew)
+        cand.push({ slot: 'vlos', label: 'Operate VLOS with an observer alongside the pilot (ARC -1)',
+                   apply: function (s) { var c = qcClone(s); c.strat.vlosCrew = true; return c } })
+    if (!state.strat.other)
+        cand.push({ slot: 'other', label: 'Add another strategic mitigation per Annex C (ARC -1)',
+                   apply: function (s) { var c = qcClone(s); c.strat.other = true; return c } })
+
+    var colNow = uaColumn(state.dimM, state.speedMs)
+    for (var g = 0; g < POP_BANDS.length; ++g) {
+        var gi = computeIgrc({ dimM: state.dimM, speedMs: state.speedMs,
+                              mtomG: state.mtomG, popIdx: g })
+        var bi = computeIgrc({ dimM: state.dimM, speedMs: state.speedMs,
+                              mtomG: state.mtomG, popIdx: state.popIdx })
+        if (gi.outOfScope || bi.outOfScope || gi.igrc >= bi.igrc)
+            continue
+        (function (gg) {
+            cand.push({ slot: 'ground', label: 'Relocate: operate over ' + POP_BANDS[gg].label,
+                       apply: function (s) { var c = qcClone(s); c.popIdx = gg; return c } })
+        })(g)
+    }
+    var baseArc = qcArcIdx(initialArc(QC_AIR[state.airIdx].q))
+    for (var e = 0; e < QC_AIR.length; ++e) {
+        if (qcArcIdx(initialArc(QC_AIR[e].q)) >= baseArc)
+            continue
+        (function (ee) {
+            cand.push({ slot: 'air', label: 'Relocate: ' + QC_AIR[ee].label,
+                       apply: function (s) { var c = qcClone(s); c.airIdx = ee; return c } })
+        })(e)
+    }
+    for (var cc = 0; cc < colNow; ++cc) {
+        (function (col) {
+            cand.push({ slot: 'ua', label: 'Use a smaller UA: max ' + UA_COLS[col].dim +
+                                       ' m and ' + UA_COLS[col].speed + ' m/s',
+                       apply: function (s) {
+                           var c = qcClone(s)
+                           c.dimM = Math.min(c.dimM, UA_COLS[col].dim)
+                           c.speedMs = Math.min(c.speedMs, UA_COLS[col].speed)
+                           return c
+                       } })
+        })(cc)
+    }
+    if (state.mtomG > 250)
+        cand.push({ slot: 'ua', label: 'Use a UA of 250 g or less at max 25 m/s (iGRC 1)',
+                   apply: function (s) {
+                       var c = qcClone(s)
+                       c.mtomG = 250
+                       c.speedMs = Math.min(c.speedMs, 25)
+                       return c
+                   } })
+    return cand
+}
+
+// Partial-input analysis. qc = { dimM, speedMs, mtomG, opType,
+//   popIdx: 0..6 or -1 (unknown), airIdx: 0..6 or -1 (unknown),
+//   m: { m1a, m1b, m1c, m2 } levels you can already claim,
+//   strat: { vlosCrew, other } }
+// Returns { ready, sail, range: {min,max}, grc, arc, tmpr, baseSail,
+//   unknownGround, unknownAir, groundOptions[], airOptions[], reach[], error }
+function quickCheck(qc) {
+    var m = qc.m || { m1a: 'none', m1b: 'none', m1c: 'none', m2: 'none' }
+    var strat = qc.strat || { vlosCrew: false, other: false }
+    var r = { ready: false, sail: null, range: { min: null, max: null },
+              grc: 0, arc: '', tmpr: '', baseSail: null, baseGrc: 0, baseArc: '',
+              unknownGround: qc.popIdx < 0, unknownAir: qc.airIdx < 0,
+              groundOptions: [], airOptions: [], reach: [], error: '' }
+
+    // Unknown dimensions are resolved to the most conservative VALID choice.
+    var pop0 = qc.popIdx, air0 = qc.airIdx
+    if (r.unknownGround)
+        pop0 = qcWorstGround(qc.dimM, qc.speedMs, qc.mtomG)
+    if (r.unknownAir)
+        air0 = qcWorstAir()
+    if (pop0 < 0) {
+        r.error = 'No population band is valid for this UA - the Table 2 cell is grey for every band. Discuss the certified category with the competent authority.'
+        return r
+    }
+
+    var base = { dimM: qc.dimM, speedMs: qc.speedMs, mtomG: qc.mtomG,
+                 popIdx: pop0, airIdx: air0, opType: qc.opType, m: m, strat: strat }
+    var b = qcPass(base)
+    if (!b.ok) { r.error = b.note; return r }
+    r.baseSail = b.sail; r.baseGrc = b.grc; r.baseArc = b.arcResidual
+    r.tmpr = b.tmpr
+
+    if (!r.unknownGround && !r.unknownAir) {
+        r.ready = true
+        r.sail = b.sail
+        r.grc = b.grc
+        r.arc = b.arcResidual
+        r.range = { min: b.sail, max: b.sail }
+    } else {
+        // SAIL range over every valid combination of the unknown dimensions
+        var mn = SAIL_ORDER.length - 1, mx = 0
+        for (var g = 0; g < POP_BANDS.length; ++g) {
+            if (!r.unknownGround && g !== qc.popIdx)
+                continue
+            for (var e = 0; e < QC_AIR.length; ++e) {
+                if (!r.unknownAir && e !== qc.airIdx)
+                    continue
+                var s = qcClone(base)
+                s.popIdx = g
+                s.airIdx = e
+                var p = qcPass(s)
+                if (!p.ok)
+                    continue
+                var si = SAIL_ORDER.indexOf(p.sail)
+                if (si < mn) mn = si
+                if (si > mx) mx = si
+            }
+        }
+        r.range = { min: SAIL_ORDER[mn], max: SAIL_ORDER[mx] }
+    }
+
+    if (r.unknownGround) {
+        for (var g2 = 0; g2 < POP_BANDS.length; ++g2) {
+            var gs = qcClone(base)
+            gs.popIdx = g2
+            var pg = qcPass(gs)
+            if (pg.ok)
+                r.groundOptions.push({ label: POP_BANDS[g2].label,
+                                        sail: pg.sail, grc: pg.grc, ok: true, note: '' })
+            else
+                r.groundOptions.push({ label: POP_BANDS[g2].label,
+                                        sail: '', grc: 0, ok: false, note: pg.note })
+        }
+    }
+    if (r.unknownAir) {
+        for (var e2 = 0; e2 < QC_AIR.length; ++e2) {
+            var as = qcClone(base)
+            as.airIdx = e2
+            var pa = qcPass(as)
+            if (pa.ok)
+                r.airOptions.push({ label: QC_AIR[e2].label,
+                                    sail: pa.sail, arc: pa.arcResidual })
+        }
+    }
+
+    // Ways to reach a lower SAIL: single changes first; if none reaches the
+    // next level down, combinations of two changes are searched.
+    var baseI = SAIL_ORDER.indexOf(b.sail)
+    if (baseI > 0) {
+        var target = baseI - 1
+        var cand = qcCandidates(base)
+        var i, j, p2
+        for (i = 0; i < cand.length; ++i) {
+            p2 = qcPass(cand[i].apply(base))
+            if (p2.ok && SAIL_ORDER.indexOf(p2.sail) < baseI)
+                r.reach.push({ label: cand[i].label, sail: p2.sail, combo: false })
+        }
+        var needPairs = true
+        for (i = 0; i < r.reach.length; ++i) {
+            if (SAIL_ORDER.indexOf(r.reach[i].sail) <= target)
+                needPairs = false
+        }
+        if (needPairs) {
+            for (i = 0; i < cand.length; ++i) {
+                for (j = i + 1; j < cand.length; ++j) {
+                    if (cand[i].slot === cand[j].slot)
+                        continue
+                    var pp = qcPass(cand[j].apply(cand[i].apply(base)))
+                    if (pp.ok && SAIL_ORDER.indexOf(pp.sail) <= target)
+                        r.reach.push({ label: cand[i].label + ' + ' + cand[j].label,
+                                       sail: pp.sail, combo: true })
+                }
+            }
+        }
+        r.reach.sort(function (a, b2) {
+            if (a.combo !== b2.combo)
+                return a.combo ? 1 : -1
+            var d = SAIL_ORDER.indexOf(a.sail) - SAIL_ORDER.indexOf(b2.sail)
+            return d !== 0 ? d : (a.label < b2.label ? -1 : 1)
+        })
+        if (r.reach.length > 12)
+            r.reach = r.reach.slice(0, 12)
+    }
+    return r
 }

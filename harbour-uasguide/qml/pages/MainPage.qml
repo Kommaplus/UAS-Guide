@@ -35,6 +35,13 @@ Page {
             }
 
             Button {
+                text: "SAIL quick check (partial data)"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("SoraSailPage.qml")
+            }
+
+            Button {
                 text: "Previous assessments"
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge
