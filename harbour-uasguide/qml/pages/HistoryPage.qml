@@ -38,7 +38,9 @@ Page {
                 width: parent.width - 2 * Theme.paddingLarge
                 wrapMode: Text.Wrap
                 text: new Date(dt).toLocaleString(Qt.locale(), "dd MMM yyyy hh:mm") +
-                       "  -  " + (category === 'none' ? 'Specific (SORA)' : 'Open ' + category)
+                       "  -  " +
+                       (category.indexOf("SORA") === 0 ? category
+                        : category === 'none' ? 'Specific (SORA)' : 'Open ' + category)
                 color: delegate.highlighted ? Theme.highlightColor : Theme.primaryColor
             }
         }
@@ -46,7 +48,7 @@ Page {
         ViewPlaceholder {
             enabled: listView.count === 0
             text: "No previous assessments"
-            hintText: "Start a new Open category check"
+            hintText: "Start a new Open category check or a SORA 2.5 analysis"
         }
 
         Component.onCompleted: {
@@ -56,3 +58,4 @@ Page {
         }
     }
 }
+

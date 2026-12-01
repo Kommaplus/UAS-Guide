@@ -19,8 +19,9 @@ Page {
                 width: parent.width - 2 * Theme.paddingLarge
                 wrapMode: Text.Wrap
 
-                text: "UAS Guide 0.1.8\n\nA walkthrough tool for UAS operation category checks with a C0-C6 class reference, based on Regulation (EU) 2019/947 (Open category), JARUS SORA 2.5 (2024) and the EDA/MAWA Categorization Paper for military UAS operations (2024).\n\nThis app is advisory guidance only. It is not a means of compliance and does not replace coordination with the competent authority."
+                text: "UAS Guide 0.2.4\n\nA walkthrough tool for UAS operation category checks with a C0-C6 class reference and a full JARUS SORA 2.5 risk analysis wizard, based on Regulation (EU) 2019/947 (Open and Specific categories), JARUS SORA 2.5 (2024) and the EDA/MAWA Categorization Paper for military UAS operations (2024).\n\nThe SORA analysis implements Main Body Steps 1-10 (iGRC and final GRC per Table 2/5, ARC and strategic mitigations, TMPR, SAIL per Table 7, containment per Tables 8-13, OSO robustness per Table 14) and produces a Phase 1 application summary following the Annex A template.\n\nThis app is advisory guidance only. It is not a means of compliance and does not replace coordination with the competent authority."
             }
         }
     }
 }
+
