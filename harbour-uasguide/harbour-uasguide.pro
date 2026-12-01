@@ -29,6 +29,15 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/SoraGroundPage.qml \
     qml/pages/SoraAirPage.qml \
     qml/pages/SoraResultPage.qml \
+    qml/pages/FigureItem.qml \
+    qml/pages/FigurePage.qml \
+    qml/images/fig1-sora-process.png \
+    qml/images/fig2-semantic-model.png \
+    qml/images/fig3-semantic-model-graphical.png \
+    qml/images/fig4-sora-process-phases.png \
+    qml/images/fig5-grc-footprint.png \
+    qml/images/fig6-arc-assignment.png \
+    qml/images/fig7-adjacent-area.jpg \
     qml/logic.js \
     qml/sora.js \
     qml/storage.js \

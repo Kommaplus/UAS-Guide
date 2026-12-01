@@ -241,6 +241,18 @@ Page {
                 text: "Required robustness per OSO (Main Body Table 14, criteria per Annex E). Tap an OSO to see what it covers and what evidence is expected:"
             }
 
+            FigureItem {
+                title: "Figure 2 - SORA semantic model (tap image to zoom)"
+                source: "../images/fig2-semantic-model.png"
+                onOpenFigure: pageStack.push("FigurePage.qml", { figSource: src, figTitle: ttl })
+            }
+
+            FigureItem {
+                title: "Figure 3 - How harms, threats and mitigations connect (tap image to zoom)"
+                source: "../images/fig3-semantic-model-graphical.png"
+                onOpenFigure: pageStack.push("FigurePage.qml", { figSource: src, figTitle: ttl })
+            }
+
             Repeater {
                 model: result !== null && result.sailIdx >= 0 ? Sora.OSOS : []
                 Column {

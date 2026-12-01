@@ -73,6 +73,12 @@ Dialog {
                 text: "Answer for the whole operational volume. If it spans several airspace environments, the highest ARC applies. Prefer official air collision risk maps if your authority provides them (e.g. Dronemap in CZ)."
             }
 
+            FigureItem {
+                title: "Figure 6 - ARC assignment process (tap image to zoom)"
+                source: "../images/fig6-arc-assignment.png"
+                onOpenFigure: pageStack.push("FigurePage.qml", { figSource: src, figTitle: ttl })
+            }
+
             TextSwitch {
                 id: atypicalSwitch
                 text: "Atypical/segregated airspace"

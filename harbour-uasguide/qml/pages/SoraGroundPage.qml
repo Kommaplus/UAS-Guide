@@ -106,6 +106,12 @@ Dialog {
                 text: "Select the highest population density within the iGRC footprint (operational volume + ground risk buffer). If it covers segments with different densities, use the highest."
             }
 
+            FigureItem {
+                title: "Figure 5 - Intrinsic GRC footprint (tap image to zoom)"
+                source: "../images/fig5-grc-footprint.png"
+                onOpenFigure: pageStack.push("FigurePage.qml", { figSource: src, figTitle: ttl })
+            }
+
             ComboBox {
                 id: popCombo
                 width: parent.width
@@ -145,6 +151,12 @@ Dialog {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
                 text: "Optional step. Pick the robustness level you can substantiate per Annex B - the criteria for the level you select are shown under each box. All mitigations must be applied in numeric order (M1 before M2), and the final GRC can never be reduced below the controlled ground area value of your column."
+            }
+
+            FigureItem {
+                title: "Figure 7 - Lateral limits, adjacent area (tap image to zoom)"
+                source: "../images/fig7-adjacent-area.jpg"
+                onOpenFigure: pageStack.push("FigurePage.qml", { figSource: src, figTitle: ttl })
             }
 
             ComboBox {

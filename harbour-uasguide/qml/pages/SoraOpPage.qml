@@ -77,6 +77,18 @@ Dialog {
                 text: "Specific Operations Risk Assessment per JARUS SORA 2.5. This wizard derives the Phase 1 requirements (iGRC, GRC, ARC, TMPR, SAIL, containment, OSOs) and produces an application summary that follows the Annex A template. The competent authority validates every result - this is an advisory tool, not a means of compliance."
             }
 
+            FigureItem {
+                title: "Figure 1 - The SORA process (tap image to zoom)"
+                source: "../images/fig1-sora-process.png"
+                onOpenFigure: pageStack.push("FigurePage.qml", { figSource: src, figTitle: ttl })
+            }
+
+            FigureItem {
+                title: "Figure 4 - The SORA process phases (tap image to zoom)"
+                source: "../images/fig4-sora-process-phases.png"
+                onOpenFigure: pageStack.push("FigurePage.qml", { figSource: src, figTitle: ttl })
+            }
+
             SectionHeader { text: "UAS and operation (Annex A 0.x)" }
 
             TextField {
