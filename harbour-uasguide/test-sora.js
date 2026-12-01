@@ -228,6 +228,121 @@ eq('residualArc atypical stays a', residualArc('a', {vlosCrew:false, other:false
 eq('residualArc atypical with mitigation stays a', residualArc('a', {vlosCrew:true, other:false}), 'a')
 eq('residualArc b with VLOS stays b', residualArc('b', {vlosCrew:true, other:false}), 'b')
 
+// --- SAIL quick check: scenario sweep (v0.2.6) ---
+// Cross-validates quickCheck against the full wizard analyse() across a
+// systematic grid: one UA per Table 2 column, every population band,
+// every representative airspace environment, with and without VLOS.
+var sweepN = 0, sweepFail = 0
+function sweep(name, cond, detail) {
+    ++sweepN
+    if (!cond) { ++sweepFail; console.log('SWEEP FAIL ' + name + ': ' + detail) }
+}
+
+var SWEEP_UA = [
+    { dimM: 0.25, speedMs: 10,  mtomG: 250 },
+    { dimM: 0.9,  speedMs: 15,  mtomG: 900 },
+    { dimM: 2.5,  speedMs: 30,  mtomG: 3000 },
+    { dimM: 7,    speedMs: 70,  mtomG: 20000 },
+    { dimM: 19,   speedMs: 110, mtomG: 95000 },
+    { dimM: 39,   speedMs: 150, mtomG: 150000 }
+]
+for (var su = 0; su < SWEEP_UA.length; ++su) {
+    var U = SWEEP_UA[su]
+    for (var sp = 0; sp <= 6; ++sp) {
+        for (var sa = 0; sa < QC_AIR.length; ++sa) {
+            for (var ss = 0; ss < 2; ++ss) {
+                var st = ss === 1 ? { vlosCrew: true, other: false } : { vlosCrew: false, other: false }
+                var mm = { m1a: 'none', m1b: 'none', m1c: 'none', m2: 'none' }
+                var detail = 'UA ' + U.dimM + 'm/' + U.speedMs + 'ms/' + U.mtomG + 'g pop ' + sp +
+                             ' air ' + sa + (ss ? ' +VLOS' : '')
+                var ig = computeIgrc({ dimM: U.dimM, speedMs: U.speedMs, mtomG: U.mtomG, popIdx: sp })
+                var qcs = quickCheck({ dimM: U.dimM, speedMs: U.speedMs, mtomG: U.mtomG,
+                                       opType: 'VLOS', popIdx: sp, airIdx: sa, m: mm, strat: st })
+                var aw = { dimM: U.dimM, speedMs: U.speedMs, mtomG: U.mtomG,
+                           mtomKg: U.mtomG / 1000, opType: 'VLOS', popIdx: sp,
+                           mitigations: mm, air: QC_AIR[sa].q, strategic: st,
+                           shelterAdjacent: false, limitCol: 0 }
+                var rw = analyse(aw)
+                if (ig.outOfScope) {
+                    sweep('grey cell -> quick check error', qcs.error !== '', detail)
+                } else if (rw.sail.sail === null) {
+                    sweep('GRC above 7 -> quick check error', qcs.error !== '', detail)
+                } else {
+                    sweep('in-scope -> no error', qcs.error === '', detail)
+                    sweep('SAIL matches wizard', qcs.sail === rw.sail.sail,
+                           detail + ' qc=' + qcs.sail + ' wizard=' + rw.sail.sail)
+                    sweep('GRC matches wizard', qcs.grc === rw.grc.grc,
+                           detail + ' qc=' + qcs.grc + ' wizard=' + rw.grc.grc)
+                    sweep('ARC matches wizard', qcs.arc === rw.residualArc,
+                           detail + ' qc=' + qcs.arc + ' wizard=' + rw.residualArc)
+                }
+                if (qcs.error === '') {
+                    var bIdx = SAIL_ORDER.indexOf(qcs.baseSail)
+                    var seenCombo = false, prevIdx = -1, ordered = true
+                    for (var rt = 0; rt < qcs.reach.length; ++rt) {
+                        var item = qcs.reach[rt]
+                        var iIdx = SAIL_ORDER.indexOf(item.sail)
+                        sweep('reach stays below base SAIL', iIdx < bIdx, detail + ' item ' + rt)
+                        if (item.combo) {
+                            seenCombo = true
+                            sweep('combo label has separator', item.label.indexOf(' + ') > 0, detail)
+                        } else {
+                            sweep('single change listed before combos', !seenCombo, detail + ' item ' + rt)
+                        }
+                        if (iIdx < prevIdx) ordered = false
+                        prevIdx = iIdx
+                    }
+                    sweep('reach sorted by SAIL', ordered, detail)
+                }
+            }
+        }
+    }
+}
+eq('sweep failures', sweepFail, 0)
+
+// --- quick check: hand-computed scenarios from the SORA 2.5 tables ---
+var h1 = quickCheck({ dimM: 2.5, speedMs: 30, mtomG: 3000, opType: 'VLOS',
+                      popIdx: 5, airIdx: 2, m: qcM, strat: qcS })
+eq('H1 2.5m metropolitan urban-low GRC 7', h1.grc, 7)
+eq('H1 SAIL VI', h1.sail, 'VI')
+
+var h2 = quickCheck({ dimM: 2.5, speedMs: 30, mtomG: 3000, opType: 'VLOS',
+                      popIdx: 5, airIdx: 2,
+                      m: { m1a: 'none', m1b: 'high', m1c: 'none', m2: 'none' }, strat: qcS })
+eq('H2 M1(B) high lowers GRC 7 -> 5', h2.grc, 5)
+eq('H2 SAIL IV', h2.sail, 'IV')
+
+var h3a = quickCheck({ dimM: 7, speedMs: 70, mtomG: 20000, opType: 'VLOS',
+                       popIdx: 2, airIdx: 1, m: qcM, strat: qcS })
+eq('H3 7m lightly populated rural SAIL IV', h3a.sail, 'IV')
+var h3d = quickCheck({ dimM: 7, speedMs: 70, mtomG: 20000, opType: 'VLOS',
+                       popIdx: 2, airIdx: 4, m: qcM, strat: qcS })
+eq('H3 same UA in TMZ above 150 m SAIL VI', h3d.sail, 'VI')
+
+var h4 = quickCheck({ dimM: 0.9, speedMs: 15, mtomG: 900, opType: 'BVLOS',
+                      popIdx: 4, airIdx: 0, m: qcM, strat: qcS })
+eq('H4 BVLOS atypical SAIL IV', h4.sail, 'IV')
+eq('H4 BVLOS atypical TMPR none', h4.tmpr, 'No requirement')
+
+var h5 = quickCheck({ dimM: 19, speedMs: 110, mtomG: 95000, opType: 'VLOS',
+                      popIdx: 3, airIdx: 2, m: qcM, strat: qcS })
+eq('H5 19m sparsely populated SAIL VI', h5.sail, 'VI')
+eq('H5 first reach is a single change', h5.reach.length > 0 && h5.reach[0].combo, false)
+eq('H5 first single change reaches SAIL IV (M1(B) high)', h5.reach.length > 0 ? h5.reach[0].sail : '', 'IV')
+
+var h6 = quickCheck({ dimM: 0.25, speedMs: 10, mtomG: 250, opType: 'VLOS',
+                      popIdx: 4, airIdx: 2, m: qcM, strat: qcS })
+eq('H6 250 g suburban urban-low GRC 1', h6.grc, 1)
+eq('H6 SAIL IV (Table 7 starts at GRC 2)', h6.sail, 'IV')
+
+var h7 = quickCheck({ dimM: 39, speedMs: 150, mtomG: 150000, opType: 'VLOS',
+                      popIdx: 1, airIdx: 1, m: qcM, strat: qcS })
+eq('H7 largest UA in remote rural SAIL V', h7.sail, 'V')
+var h7v = quickCheck({ dimM: 39, speedMs: 150, mtomG: 150000, opType: 'VLOS',
+                       popIdx: 1, airIdx: 1, m: qcM,
+                       strat: { vlosCrew: true, other: false } })
+eq('H7 VLOS observer cannot reduce ARC b to a', h7v.arc, 'b')
+
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')
 process.exit(fail ? 1 : 0)
