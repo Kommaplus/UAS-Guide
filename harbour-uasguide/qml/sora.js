@@ -806,3 +806,36 @@ function quickCheck(qc) {
     }
     return r
 }
+
+// --- Annex E section E.3: Functional Test-Based (FTB) approach ---
+// When design documentation (airworthiness design standard, safety
+// analyses, development assurance) is not available - e.g. a commercial
+// UA or an added function such as a payload-release (drop) mechanism -
+// Annex E allows demonstrating the same safety level through functional
+// flight testing instead. Data-only block; the page holds the wording.
+
+// Minimum FTB flight hours per demonstrated SAIL: 95% confidence,
+// assuming no failure during the test campaign (rule of three, Annex E
+// E.3(c)). FTB is not considered feasible from SAIL V upwards.
+var FTB_HOURS = { I: 30, II: 300, III: 3000, IV: 30000 }
+
+// Hours required to demonstrate a given SAIL, or null when FTB cannot
+// be used (SAIL V/VI or an invalid value).
+function ftbHours(sail) {
+    return FTB_HOURS[sail] === undefined ? null : FTB_HOURS[sail]
+}
+
+// OSOs whose Annex E criteria have an FTB alternative (all valid up to
+// SAIL IV included). note = what the FTB evidence replaces.
+var FTB_OSO = [
+    { oso: 'OSO #04',
+      note: 'SAIL IV only: 30,000 FTB flight hours per E.3(c) or E.3(d) can replace the Airworthiness Design Standard (ADS) criterion for components essential to safe operations.' },
+    { oso: 'OSO #08',
+      note: 'Operational procedures: FTB hours proportionate to the SAIL demonstrate that the procedures are adequate at the assurance level corresponding to the SAIL being demonstrated.' },
+    { oso: 'OSO #16',
+      note: 'Multi-crew coordination: FTB hours proportionate to the SAIL fulfil Criterion #1 (procedures) at the corresponding assurance level (e.g. 3,000 h gives Medium for a SAIL III operation).' },
+    { oso: 'OSO #20',
+      note: 'Human-Machine Interface: FTB hours proportionate to the SAIL demonstrate the HMI evaluation at the corresponding assurance level.' },
+    { oso: 'OSO #24',
+      note: 'Adverse-environment qualification: FTB hours proportionate to the SAIL demonstrate the environmental qualification at the corresponding assurance level.' }
+]

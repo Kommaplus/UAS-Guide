@@ -30,6 +30,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/SoraAirPage.qml \
     qml/pages/SoraResultPage.qml \
     qml/pages/SoraSailPage.qml \
+    qml/pages/SoraFtbPage.qml \
     qml/pages/FigureItem.qml \
     qml/pages/FigurePage.qml \
     qml/images/fig1-sora-process.png \

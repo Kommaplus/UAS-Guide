@@ -42,6 +42,13 @@ Page {
             }
 
             Button {
+                text: "Reliability without documents (FTB)"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("SoraFtbPage.qml")
+            }
+
+            Button {
                 text: "Previous assessments"
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge

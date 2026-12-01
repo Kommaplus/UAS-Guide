@@ -343,6 +343,19 @@ var h7v = quickCheck({ dimM: 39, speedMs: 150, mtomG: 150000, opType: 'VLOS',
                        strat: { vlosCrew: true, other: false } })
 eq('H7 VLOS observer cannot reduce ARC b to a', h7v.arc, 'b')
 
+// --- Annex E section E.3: FTB reliability route ---
+eq('FTB hours SAIL I', ftbHours('I'), 30)
+eq('FTB hours SAIL II', ftbHours('II'), 300)
+eq('FTB hours SAIL III', ftbHours('III'), 3000)
+eq('FTB hours SAIL IV', ftbHours('IV'), 30000)
+eq('FTB not feasible SAIL V', ftbHours('V'), null)
+eq('FTB not feasible SAIL VI', ftbHours('VI'), null)
+eq('FTB invalid sail gives null', ftbHours('X'), null)
+eq('FTB OSO count', FTB_OSO.length, 5)
+eq('FTB OSO ids', FTB_OSO.map(function (o) { return o.oso }).join(','), 'OSO #04,OSO #08,OSO #16,OSO #20,OSO #24')
+eq('FTB OSO notes non-empty', FTB_OSO.every(function (o) { return o.note.length > 40 }), true)
+eq('FTB OSO 04 mentions 30,000 h', FTB_OSO[0].note.indexOf('30,000') !== -1, true)
+
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')
 process.exit(fail ? 1 : 0)
