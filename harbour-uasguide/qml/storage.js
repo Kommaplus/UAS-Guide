@@ -31,6 +31,27 @@ function load() {
     return rows
 }
 
+// One assessment with its stored summary lines (v0.2.12).
+function loadOne(dt) {
+    var row = null
+    db().readTransaction(function (tx) {
+        var res = tx.executeSql('SELECT * FROM results WHERE dt = ?', [dt])
+        if (res.rows.length > 0) {
+            var item = res.rows.item(0)
+            var reasons = []
+            try {
+                var parsed = JSON.parse(item.reasons)
+                if (parsed && parsed.length !== undefined)
+                    reasons = parsed
+            } catch (e) {
+                reasons = []
+            }
+            row = { dt: item.dt, category: item.category, reasons: reasons }
+        }
+    })
+    return row
+}
+
 function remove(dt) {
     db().transaction(function (tx) {
         tx.executeSql('DELETE FROM results WHERE dt = ?', [dt])

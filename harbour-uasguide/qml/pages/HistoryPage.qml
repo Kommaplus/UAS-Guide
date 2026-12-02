@@ -24,6 +24,7 @@ Page {
 
         delegate: ListItem {
             id: delegate
+            onClicked: pageStack.push("HistoryDetailPage.qml", { dt: dt })
             menu: ContextMenu {
                 MenuItem {
                     text: "Delete"

@@ -26,6 +26,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/OpsQuestionsPage.qml \
     qml/pages/ResultPage.qml \
     qml/pages/HistoryPage.qml \
+    qml/pages/HistoryDetailPage.qml \
     qml/pages/AboutPage.qml \
     qml/pages/SoraOpPage.qml \
     qml/pages/SoraGroundPage.qml \
