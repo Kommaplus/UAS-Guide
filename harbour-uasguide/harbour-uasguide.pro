@@ -48,6 +48,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/category.js \
     qml/sora.js \
     qml/muasta.js \
+    qml/reqstate.js \
     qml/storage.js \
     rpm/harbour-uasguide.yaml \
     harbour-uasguide.desktop

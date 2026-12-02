@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../category.js" as Category
+import "../reqstate.js" as ReqState
 
 // Technical UA requirements per found category (v0.2.10): what the
 // manufacturer must document, with precise references. Reached from
@@ -10,6 +11,8 @@ Page {
 
     property string verdictId: 'UNKNOWN'
     property var req: null
+    property int documented: 0
+    property int total: 0
 
     SilicaFlickable {
         anchors.fill: parent
@@ -41,11 +44,22 @@ Page {
                 text: page.req ? page.req.intro : ""
             }
 
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                visible: page.total > 0
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: "Documented: " + page.documented + " of " + page.total + " requirements"
+            }
+
             Repeater {
                 model: page.req ? page.req.sections : []
                 Column {
                     width: parent.width
                     spacing: Theme.paddingSmall
+                    property int secIdx: index
 
                     SectionHeader { text: modelData.title }
 
@@ -55,9 +69,23 @@ Page {
                             width: parent.width
                             text: modelData.req
                             description: modelData.ref
+                            Component.onCompleted: checked = ReqState.isChecked(page.verdictId, secIdx, index)
+                            onCheckedChanged: {
+                                ReqState.setChecked(page.verdictId, secIdx, index, checked)
+                                page.updateCount()
+                            }
                         }
                     }
                 }
+            }
+
+            Button {
+                text: "Export checklist"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                visible: page.total > 0
+                onClicked: pageStack.push("ReportPage.qml",
+                        { reportText: ReqState.exportText(page.req) })
             }
 
             Label {
@@ -76,5 +104,11 @@ Page {
 
     function updateReq() {
         req = Category.uaReq(verdictId)
+        updateCount()
+    }
+
+    function updateCount() {
+        documented = req !== null ? ReqState.countChecked(req) : 0
+        total = req !== null ? ReqState.countTotal(req) : 0
     }
 }
