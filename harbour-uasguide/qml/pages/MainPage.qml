@@ -21,6 +21,13 @@ Page {
             SectionHeader { text: "UAS operation categories" }
 
             Button {
+                text: "Which category fits? (match)"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("MatchPage.qml")
+            }
+
+            Button {
                 text: "New Open category check"
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge

@@ -1,0 +1,438 @@
+import QtQuick 2.0
+import Sailfish.Silica 1.0
+import "../logic.js" as Logic
+import "../category.js" as Category
+import "../sora.js" as Sora
+
+// Category match (v0.2.9): enter the data you have and see which
+// category fits best - Open A1/A2/A3, STS/PDRA, a SORA authorisation
+// or the certified category - plus what it would take to move to a
+// lighter one. Advisory only.
+Page {
+    id: page
+
+    property var match: null
+    property var qc: null
+
+    function parseNum(s) {
+        var v = parseFloat(String(s).replace(/,/g, '.'))
+        return isNaN(v) ? null : v
+    }
+
+    function collect() {
+        var opType = ['VLOS', 'EVLOS', 'BVLOS'][opTypeCombo.currentIndex]
+        var massKg = parseNum(massField.text)
+        return {
+            massKg: massKg,
+            speedMs: parseNum(speedField.text),
+            vlos: opType === 'VLOS',
+            bvlos: opType === 'BVLOS',
+            maxHeightOk: heightSwitch.checked,
+            overAssemblies: assembliesSwitch.checked,
+            dropObjects: dropSwitch.checked,
+            uninvolved30m: dist30Switch.checked,
+            lowSpeed5ms: lowSpeedSwitch.checked,
+            nearAssemblies150m: stay150Switch.checked,
+            controlledArea: controlledSwitch.checked,
+            sparselyPopulated: sparselySwitch.checked,
+            within1km: within1kmSwitch.checked,
+            classC5: classCombo.currentIndex === 5,
+            classC6: classCombo.currentIndex === 6,
+            opType: opType,
+            dimM: parseNum(dimField.text)
+        }
+    }
+
+    function recalc() {
+        var d = collect()
+        match = Category.matchCategory(d)
+        // SORA estimate: needs the UAS numbers; ground/air may stay Unknown.
+        qc = (d.massKg !== null && d.speedMs !== null)
+             ? Sora.quickCheck({
+                   dimM: d.dimM !== null ? d.dimM : 0.9,
+                   speedMs: d.speedMs,
+                   mtomG: Math.round(d.massKg * 1000),
+                   opType: d.opType,
+                   popIdx: groundCombo.currentIndex - 1,
+                   airIdx: airCombo.currentIndex - 1,
+                   m: { m1a: 'none', m1b: 'none', m1c: 'none', m2: 'none' },
+                   strat: { vlosCrew: d.opType !== 'BVLOS', other: false }
+               })
+             : null
+    }
+
+    SilicaFlickable {
+        anchors.fill: parent
+        contentHeight: column.height + Theme.paddingLarge
+        VerticalScrollDecorator { }
+
+        Column {
+            id: column
+            width: parent.width
+            spacing: Theme.paddingMedium
+
+            PageHeader { title: "Which category fits?" }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Fill in what you have. The app shows the category your UAS and operation fit best - Open A1/A2/A3, Specific (STS/PDRA or a SORA authorisation) - and what it would take to move to a lighter category. Anything you cannot confirm counts as not confirmed, and missing data is listed at the bottom."
+            }
+
+            // ------------------------------------------------ UA
+
+            SectionHeader { text: "Your UAS" }
+
+            TextField {
+                id: massField
+                width: parent.width
+                placeholderText: "Maximum take-off mass (kg)"
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                onTextChanged: page.recalc()
+            }
+
+            TextField {
+                id: speedField
+                width: parent.width
+                placeholderText: "Maximum speed (m/s)"
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                onTextChanged: page.recalc()
+            }
+
+            TextField {
+                id: dimField
+                width: parent.width
+                placeholderText: "Maximum dimension (m) - for the SORA estimate"
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                onTextChanged: page.recalc()
+            }
+
+            ComboBox {
+                id: classCombo
+                width: parent.width
+                label: "Class marking"
+                currentIndex: 0
+                menu: ContextMenu {
+                    MenuItem { text: "Unknown / not relevant" }
+                    MenuItem { text: "C0" }
+                    MenuItem { text: "C1" }
+                    MenuItem { text: "C2" }
+                    MenuItem { text: "C3 / C4" }
+                    MenuItem { text: "C5" }
+                    MenuItem { text: "C6" }
+                }
+                onCurrentIndexChanged: page.recalc()
+            }
+
+            ComboBox {
+                id: opTypeCombo
+                width: parent.width
+                label: "Type of operation"
+                currentIndex: 0
+                menu: ContextMenu {
+                    MenuItem { text: "VLOS" }
+                    MenuItem { text: "EVLOS (observer)" }
+                    MenuItem { text: "BVLOS" }
+                }
+                onCurrentIndexChanged: page.recalc()
+            }
+
+            // ------------------------------------------------ operation
+
+            SectionHeader { text: "Your operation" }
+
+            TextSwitch {
+                id: heightSwitch
+                text: "Maximum height 120 m or less"
+                description: "The Open category and STS are limited to 120 m (400 ft)"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: assembliesSwitch
+                text: "Overflight of assemblies of people"
+                description: "Tick only if you must fly over assemblies - this blocks the whole Open category"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: dropSwitch
+                text: "Dropping objects during flight"
+                description: "Dropping or disseminating objects requires the Specific category"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: dist30Switch
+                text: "Can keep 30 m from uninvolved persons"
+                description: "Lateral distance for A2 (a controlled ground area counts too)"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: lowSpeedSwitch
+                text: "Can fly in low-speed mode (max 5 m/s)"
+                description: "A2: reduces the distance to uninvolved persons to 5 m"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: stay150Switch
+                text: "Can stay 150 m from built-up areas"
+                description: "A3: 150 m from residential, commercial, industrial and recreational areas"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: controlledSwitch
+                text: "Controlled ground area"
+                description: "Only involved persons present - required for STS-01/STS-02"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: sparselySwitch
+                text: "Sparsely populated environment"
+                description: "Required for STS-02"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: within1kmSwitch
+                text: "Within 1 km of the remote pilot"
+                description: "STS-02: max 1 km (2 km with airspace observers)"
+                onCheckedChanged: page.recalc()
+            }
+
+            // ------------------------------------------------ SORA estimate input
+
+            SectionHeader { text: "Ground area and airspace (SORA estimate)" }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Leave either as Unknown to get a SAIL range instead of an exact SAIL. Only needed for the Specific-category estimate."
+            }
+
+            ComboBox {
+                id: groundCombo
+                width: parent.width
+                label: "Operational area on the ground"
+                currentIndex: 0
+                menu: ContextMenu {
+                    MenuItem { text: "Unknown / to be decided" }
+                    MenuItem { text: "Controlled ground area" }
+                    MenuItem { text: "< 5 people/km2 (remote)" }
+                    MenuItem { text: "< 50 people/km2 (lightly populated)" }
+                    MenuItem { text: "< 500 people/km2 (sparsely populated)" }
+                    MenuItem { text: "< 5,000 people/km2 (suburban)" }
+                    MenuItem { text: "< 50,000 people/km2 (metropolitan)" }
+                    MenuItem { text: "> 50,000 people/km2 (assemblies)" }
+                }
+                onCurrentIndexChanged: page.recalc()
+            }
+
+            ComboBox {
+                id: airCombo
+                width: parent.width
+                label: "Airspace environment"
+                currentIndex: 0
+                menu: ContextMenu {
+                    MenuItem { text: "Unknown / to be decided" }
+                    Repeater {
+                        model: Sora.QC_AIR
+                        MenuItem { text: modelData.label }
+                    }
+                }
+                onCurrentIndexChanged: page.recalc()
+            }
+
+            // ------------------------------------------------ result
+
+            SectionHeader { text: "Closest category"; visible: page.match !== null }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.match !== null
+                font.pixelSize: Theme.fontSizeHuge
+                color: Theme.highlightColor
+                text: page.match ? page.match.verdict.label : ""
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.match !== null && page.match.verdict.status === 'unknown'
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.errorColor
+                text: "Fill in the missing data at the bottom to get a definite verdict."
+            }
+
+            Repeater {
+                model: page.match ? page.match.verdict.reasons : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.secondaryColor
+                    text: modelData
+                }
+            }
+
+            SectionHeader { text: "The category ladder"; visible: page.match !== null }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.match !== null
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Each category, lightest first. Tap one to see why it fits or what blocks it:"
+            }
+
+            Repeater {
+                model: page.match ? page.match.rows : []
+                Column {
+                    id: catRow
+                    width: parent.width
+                    property bool expanded: false
+
+                    BackgroundItem {
+                        id: catHeader
+                        width: parent.width
+                        height: catLabel.implicitHeight + Theme.paddingMedium
+                        Label {
+                            id: catLabel
+                            x: Theme.paddingLarge
+                            width: parent.width - 2 * Theme.paddingLarge
+                            anchors.verticalCenter: parent.verticalCenter
+                            wrapMode: Text.Wrap
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: catRow.expanded ? Theme.highlightColor : (catHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor)
+                            text: (modelData.status === 'yes' ? '[FITS]  ' :
+                                   modelData.status === 'unknown' ? '[?]  ' :
+                                   modelData.status === 'fallback' ? '[FALLBACK]  ' : '[BLOCKED]  ') + modelData.label
+                        }
+                        onClicked: catRow.expanded = !catRow.expanded
+                    }
+
+                    Column {
+                        visible: catRow.expanded
+                        height: visible ? childrenRect.height : 0
+                        Repeater {
+                            model: modelData.reasons
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                wrapMode: Text.Wrap
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                                text: modelData
+                            }
+                        }
+                        Repeater {
+                            model: modelData.changes
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                wrapMode: Text.Wrap
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.highlightColor
+                                text: "To reach it: " + modelData
+                            }
+                        }
+                    }
+                }
+            }
+
+            SectionHeader {
+                text: "Specific category: SORA estimate"
+                visible: page.qc !== null && page.qc.error === ''
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error === '' && page.qc.ready
+                font.pixelSize: Theme.fontSizeLarge
+                color: Theme.highlightColor
+                text: page.qc ? ("SAIL " + page.qc.sail) : ""
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error === '' && !page.qc.ready
+                font.pixelSize: Theme.fontSizeLarge
+                color: Theme.highlightColor
+                text: page.qc ? ("SAIL " + page.qc.range.min + " to " + page.qc.range.max) : ""
+            }
+
+            Repeater {
+                model: page.qc !== null && page.qc.error === '' && page.qc.reach.length > 0 ? page.qc.reach : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.secondaryColor
+                    text: "-> SAIL " + modelData.sail + ": " + modelData.label
+                }
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error !== ''
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.errorColor
+                text: page.qc ? page.qc.error : ""
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error !== ''
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Outside SORA's scope this points to the certified category - a certified UA and operator are required."
+            }
+
+            SectionHeader {
+                text: "Missing data"
+                visible: page.match !== null && page.match.missing.length > 0
+            }
+
+            Repeater {
+                model: page.match ? page.match.missing : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.secondaryColor
+                    text: "- " + modelData
+                }
+            }
+
+            Button {
+                text: "Continue in the full check"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("UaInfoPage.qml")
+            }
+        }
+    }
+}
