@@ -288,6 +288,14 @@ Page {
                 }
             }
 
+            Button {
+                text: "Technical requirements for the UA"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                visible: page.match !== null
+                onClicked: pageStack.push("MatchReqPage.qml", { verdictId: page.match.verdict.id })
+            }
+
             SectionHeader { text: "The category ladder"; visible: page.match !== null }
 
             Label {
@@ -326,30 +334,30 @@ Page {
                         onClicked: catRow.expanded = !catRow.expanded
                     }
 
-                    Column {
-                        visible: catRow.expanded
-                        height: visible ? childrenRect.height : 0
-                        Repeater {
-                            model: modelData.reasons
-                            Label {
-                                x: Theme.paddingLarge
-                                width: parent.width - 2 * Theme.paddingLarge
-                                wrapMode: Text.Wrap
-                                font.pixelSize: Theme.fontSizeExtraSmall
-                                color: Theme.secondaryColor
-                                text: modelData
-                            }
+                    Repeater {
+                        model: modelData.reasons
+                        Label {
+                            x: Theme.paddingLarge
+                            width: parent.width - 2 * Theme.paddingLarge
+                            visible: catRow.expanded
+                            height: visible ? implicitHeight : 0
+                            wrapMode: Text.Wrap
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            color: Theme.secondaryColor
+                            text: modelData
                         }
-                        Repeater {
-                            model: modelData.changes
-                            Label {
-                                x: Theme.paddingLarge
-                                width: parent.width - 2 * Theme.paddingLarge
-                                wrapMode: Text.Wrap
-                                font.pixelSize: Theme.fontSizeExtraSmall
-                                color: Theme.highlightColor
-                                text: "To reach it: " + modelData
-                            }
+                    }
+                    Repeater {
+                        model: modelData.changes
+                        Label {
+                            x: Theme.paddingLarge
+                            width: parent.width - 2 * Theme.paddingLarge
+                            visible: catRow.expanded
+                            height: visible ? implicitHeight : 0
+                            wrapMode: Text.Wrap
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            color: Theme.highlightColor
+                            text: "To reach it: " + modelData
                         }
                     }
                 }

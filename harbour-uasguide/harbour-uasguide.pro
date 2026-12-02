@@ -21,6 +21,7 @@ HEADERS += src/fileio.h
 DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/MainPage.qml \
     qml/pages/MatchPage.qml \
+    qml/pages/MatchReqPage.qml \
     qml/pages/UaInfoPage.qml \
     qml/pages/OpsQuestionsPage.qml \
     qml/pages/ResultPage.qml \

@@ -171,6 +171,68 @@ eq('quickCheck available for the same data', qc.error, '')
 eq('quickCheck gives a ready SAIL', qc.ready, true)
 eq('30 kg BVLOS suburban SAIL V', qc.sail, 'V')
 
+// --- technical UA requirements per verdict (UA_REQ checklist) ---
+function itemText(s) {
+    var t = []
+    for (var j = 0; j < s.items.length; ++j)
+        t.push(s.items[j].req + ' [' + s.items[j].ref + ']')
+    return t
+}
+function reqText(e) {
+    var t = []
+    for (var i = 0; i < e.sections.length; ++i)
+        t = t.concat(itemText(e.sections[i]))
+    return t
+}
+function reqRefs(e) {
+    var t = reqText(e)
+    return t.map(function (x) { return x.replace(/^[^\[]*\[/, '[') })
+}
+function sectionByTitle(e, needle) {
+    for (var i = 0; i < e.sections.length; ++i)
+        if (e.sections[i].title.indexOf(needle) !== -1)
+            return e.sections[i]
+    return null
+}
+
+eq('UA_REQ entry count', UA_REQ.length, 7)
+eq('UA_REQ ids', UA_REQ.map(function (r) { return r.id }).join(','), 'A1,A2,A3,STS01,STS02,SORA,UNKNOWN')
+eq('every item has a requirement and a reference', UA_REQ.every(function (r) {
+    return r.sections.every(function (s) {
+        return s.items.every(function (it) { return it.req.length > 5 && it.ref.length > 3 })
+    })
+}), true)
+eq('every entry has an intro', UA_REQ.every(function (r) { return r.intro.length > 30 }), true)
+eq('uaReq lookup A2', uaReq('A2').label, 'Open A2')
+eq('uaReq lookup STS02 first section is Part 17', uaReq('STS02').sections[0].title.indexOf('Part 17') !== -1, true)
+eq('uaReq fallback for junk id', uaReq('nope').id, 'UNKNOWN')
+eq('uaReq null only if UNKNOWN missing', uaReq('nope') !== null, true)
+eq('A1 covers C0 Part 1 and C1 Part 2', uaReq('A1').sections[0].title.indexOf('Part 1') !== -1 && uaReq('A1').sections[1].title.indexOf('Part 2') !== -1, true)
+eq('A1 declaration section exists', sectionByTitle(uaReq('A1'), 'Manufacturer declaration') !== null, true)
+has('A1 declaration cites DoC Part 11', reqText(uaReq('A1')), 'Part 11')
+has('A2 low-speed mode: class limit 3 m/s', reqText(uaReq('A2')), '3 m/s')
+eq('A2 cites the 5 m/s rule UAS.open.020(2)(c)', reqText(uaReq('A2')).join(' ').indexOf('UAS.open.020(2)(c)') !== -1, true)
+has('A3 cites UAS.open.040 privately built', reqText(uaReq('A3')), 'UAS.open.040')
+eq('STS01 has an FTS section', sectionByTitle(uaReq('STS01'), 'Flight termination') !== null, true)
+has('STS01 FTS independence', itemText(sectionByTitle(uaReq('STS01'), 'Flight termination')), 'independent')
+has('STS01 FTS reduces impact dynamics', itemText(sectionByTitle(uaReq('STS01'), 'Flight termination')), 'impact dynamics')
+eq('STS02 has an FTS section', sectionByTitle(uaReq('STS02'), 'Flight termination') !== null, true)
+has('STS02 FTS forces descent', itemText(sectionByTitle(uaReq('STS02'), 'Flight termination')), 'descent')
+eq('STS02 has a containment section', sectionByTitle(uaReq('STS02'), 'Containment') !== null, true)
+has('STS02 max ground speed 50 m/s', reqText(uaReq('STS02')), '50 m/s')
+eq('STS01 mentions Part 16 and PDRA-S01', uaReq('STS01').sections[0].title.indexOf('Part 16') !== -1 && uaReq('STS01').intro.indexOf('PDRA-S01') !== -1, true)
+has('STS01 declaration offers PDRA-S01 without C5', reqText(uaReq('STS01')), 'PDRA-S01')
+has('STS02 declaration offers PDRA-S02 without C6', reqText(uaReq('STS02')), 'PDRA-S02')
+has('SORA mentions OSO #04', reqText(uaReq('SORA')), 'OSO #04')
+has('SORA cites the FTB route Annex E section E.3', reqRefs(uaReq('SORA')), 'E.3')
+eq('SORA has OSO and documentation sections', uaReq('SORA').sections.length === 2 && sectionByTitle(uaReq('SORA'), 'OSOs') !== null, true)
+eq('A1 has at least three sections', uaReq('A1').sections.length >= 3, true)
+eq('UNKNOWN entry has no sections', uaReq('UNKNOWN').sections.length, 0)
+has('STS01 FTS cites EN 4709-006', reqText(uaReq('STS01')), 'EN 4709-006')
+has('STS02 FTS cites EN 4709-006', reqText(uaReq('STS02')), 'EN 4709-006')
+has('STS02 geocaging cites EN 4709-005', reqText(uaReq('STS02')), 'EN 4709-005')
+has('C5/C6 product requirements cite EN 4709-007', reqText(uaReq('STS01')).concat(reqText(uaReq('STS02'))), 'EN 4709-007')
+
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')
 process.exit(fail ? 1 : 0)
