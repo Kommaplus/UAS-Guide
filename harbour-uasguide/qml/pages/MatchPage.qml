@@ -36,6 +36,7 @@ Page {
             controlledArea: controlledSwitch.checked,
             sparselyPopulated: sparselySwitch.checked,
             within1km: within1kmSwitch.checked,
+            swarm: swarmSwitch.checked,
             classC5: classCombo.currentIndex === 5,
             classC6: classCombo.currentIndex === 6,
             opType: opType,
@@ -204,6 +205,13 @@ Page {
                 id: within1kmSwitch
                 text: "Within 1 km of the remote pilot"
                 description: "STS-02: max 1 km (2 km with airspace observers)"
+                onCheckedChanged: page.recalc()
+            }
+
+            TextSwitch {
+                id: swarmSwitch
+                text: "Swarm: more than one UA at a time"
+                description: "One pilot flying several UA together. Blocks Open, STS and PDRA (one UA per pilot); swarm operations need a Specific-category authorisation"
                 onCheckedChanged: page.recalc()
             }
 

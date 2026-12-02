@@ -22,6 +22,7 @@
 //   sparselyPopulated: bool
 //   within1km: bool
 //   classC5: bool, classC6: bool
+//   swarm: bool             (more than one UA flown by the same pilot)
 
 // Row order: lightest category first.
 var CAT_ROWS = [
@@ -57,6 +58,8 @@ function openGateReasons(d) {
         r.push('No overflight of assemblies of people in the Open category')
     if (d.dropObjects)
         r.push('No dropping or disseminating of objects in the Open category')
+    if (d.swarm)
+        r.push('The Open category assumes one remote pilot controlling one UA - swarm operations (multiple UA per pilot) need the Specific category (AMC1 UAS.OPEN.060(2)(d))')
     return r
 }
 
@@ -108,6 +111,7 @@ function rowStatus(id, d) {
         if (d.bvlos) r.push('STS-01 requires VLOS - the operation needs BVLOS')
         if (!d.maxHeightOk) r.push('STS-01 requires max 120 m')
         if (!d.controlledArea) r.push('STS-01 requires flight over a controlled ground area (only involved persons)')
+        if (d.swarm) r.push('STS-01 allows only one unmanned aircraft at a time (UAS.STS-01.040(2)(d)) - no swarm operations under STS-01/PDRA-S01')
         if (r.length > 0) return { status: 'no', reasons: r }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass (STS-01 allows up to 25 kg)'] }
@@ -127,6 +131,7 @@ function rowStatus(id, d) {
         if (!d.controlledArea) r2.push('STS-02 requires a controlled ground area')
         if (!d.sparselyPopulated) r2.push('STS-02 requires a sparsely populated environment')
         if (!d.within1km) r2.push('STS-02 requires max 1 km from the remote pilot (2 km with airspace observers)')
+        if (d.swarm) r2.push('STS-02 allows only one unmanned aircraft at a time (UAS.STS-02.040(2)(c)) - no swarm operations under STS-02/PDRA-S02')
         if (r2.length > 0) return { status: 'no', reasons: r2 }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass (STS-02 allows up to 25 kg)'] }
@@ -148,6 +153,7 @@ function rowChanges(id, d) {
     if (!d.maxHeightOk) c.push('Keep the maximum height at or below 120 m')
     if (d.overAssemblies) c.push('Stay away from assemblies of people')
     if (d.dropObjects) c.push('Stop dropping or disseminating objects')
+    if (d.swarm) c.push('Operate only one UA per remote pilot at a time')
     if (id === 'A1') {
         if (d.massKg === null) c.push('Enter the UA mass - under 900 g fits A1')
         else if (d.massKg >= 0.9) c.push('Use a UA under 900 g (under 250 g: C0/C1, overflight of uninvolved persons allowed only under 250 g; 250-900 g: C1 marking)')
@@ -208,6 +214,10 @@ function matchCategory(d) {
     } else {
         verdict = { id: 'SORA', label: rowLabel('SORA'), status: 'yes',
                     reasons: ['Nothing lighter fits: the operation needs a SORA operational authorisation (see the SORA wizard and the SAIL quick check)'] }
+    }
+
+    if (d.swarm && verdict.id === 'SORA') {
+        verdict.reasons.push('For a swarm the authorisation must cover the whole fleet: cumulative ground risk, containment and failsafe behaviour for every UA, sufficient remote crew, and the pilot must stay able to intervene')
     }
 
     rows.push({ id: 'SORA', label: rowLabel('SORA'), status: 'fallback',
@@ -402,6 +412,14 @@ var UA_REQ = [
             { req: 'Without full design documentation: FTB reliability route - 30/300/3,000/30,000 flight hours for SAIL I-IV (see the FTB page)', ref: 'Annex E section E.3' },
             { req: 'Evidence for each OSO compiled into the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10' },
             { req: 'Military UAS: technical approval via MAA-NOR Form MUASTA, incl. the design verification report for Specific S2', ref: 'MAA-NOR Form MUASTA block 5.22' }
+          ] },
+        { title: 'Swarm / multiple UA per remote pilot (when applicable)',
+          items: [
+            { req: 'A single UA failure must not cascade to the rest of the fleet: tested coordination and failsafe behaviour', ref: 'SORA Annex E (OSO #05, #18)' },
+            { req: 'Operational volume, containment and ground risk buffer must cover every UA of the swarm, and the cumulative ground risk must be assessed', ref: 'SORA Main Body Step 8 / Annex E E.4' },
+            { req: 'Enough remote pilots and observers for the number of UA, as defined in the authorisation', ref: 'SORA Annex E (OSO #10-#13)' },
+            { req: 'Automated coordination must keep the remote pilot able to intervene - an autonomous operation is one where the pilot cannot intervene (Art. 2(17))', ref: 'Reg. (EU) 2019/947 Art. 2(17)' },
+            { req: 'Not available in Open or STS/PDRA: only one UA per remote pilot at a time', ref: 'AMC1 UAS.OPEN.060(2)(d); UAS.STS-01.040(2)(d); UAS.STS-02.040(2)(c)' }
           ] }
       ] },
     { id: 'UNKNOWN', label: 'Requirements depend on the category',

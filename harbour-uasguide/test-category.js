@@ -29,7 +29,7 @@ function mk(o) {
               maxHeightOk: true, overAssemblies: false, dropObjects: false,
               uninvolved30m: true, lowSpeed5ms: false, nearAssemblies150m: true,
               controlledArea: false, sparselyPopulated: false, within1km: false,
-              classC5: false, classC6: false }
+              classC5: false, classC6: false, swarm: false }
     for (var k in o) d[k] = o[k]
     return d
 }
@@ -225,13 +225,30 @@ has('STS01 declaration offers PDRA-S01 without C5', reqText(uaReq('STS01')), 'PD
 has('STS02 declaration offers PDRA-S02 without C6', reqText(uaReq('STS02')), 'PDRA-S02')
 has('SORA mentions OSO #04', reqText(uaReq('SORA')), 'OSO #04')
 has('SORA cites the FTB route Annex E section E.3', reqRefs(uaReq('SORA')), 'E.3')
-eq('SORA has OSO and documentation sections', uaReq('SORA').sections.length === 2 && sectionByTitle(uaReq('SORA'), 'OSOs') !== null, true)
+eq('SORA has OSO, documentation and swarm sections', uaReq('SORA').sections.length === 3 && sectionByTitle(uaReq('SORA'), 'OSOs') !== null, true)
+eq('SORA requirements have a swarm section', sectionByTitle(uaReq('SORA'), 'Swarm') !== null, true)
+has('swarm section cites the one-UA rules', itemText(sectionByTitle(uaReq('SORA'), 'Swarm') || { items: [] }), 'UAS.STS-01.040(2)(d)')
 eq('A1 has at least three sections', uaReq('A1').sections.length >= 3, true)
 eq('UNKNOWN entry has no sections', uaReq('UNKNOWN').sections.length, 0)
 has('STS01 FTS cites EN 4709-006', reqText(uaReq('STS01')), 'EN 4709-006')
 has('STS02 FTS cites EN 4709-006', reqText(uaReq('STS02')), 'EN 4709-006')
 has('STS02 geocaging cites EN 4709-005', reqText(uaReq('STS02')), 'EN 4709-005')
 has('C5/C6 product requirements cite EN 4709-007', reqText(uaReq('STS01')).concat(reqText(uaReq('STS02'))), 'EN 4709-007')
+
+// --- swarm / multiple UA per pilot ---
+var m29 = matchCategory(mk({ swarm: true }))
+eq('swarm: SORA verdict', m29.verdict.id, 'SORA')
+has('swarm reason blocks the Open rows', m29.rows[0].reasons, 'one remote pilot controlling one UA')
+has('STS-01 cites the one-UA rule', m29.rows[3].reasons, 'UAS.STS-01.040(2)(d)')
+has('STS-02 cites the one-UA rule', m29.rows[4].reasons, 'UAS.STS-02.040(2)(c)')
+has('ladder suggests one UA per pilot', m29.rows[0].changes, 'one UA per remote pilot')
+has('swarm verdict mentions the fleet', m29.verdict.reasons, 'whole fleet')
+var m30 = matchCategory(mk({ swarm: true, massKg: null }))
+eq('swarm with unknown mass still SORA', m30.verdict.id, 'SORA')
+has('swarm unknown mass still listed', m30.missing, 'UA mass')
+var m31 = matchCategory(mk({ swarm: true, speedMs: 4, controlledArea: true, classC5: true }))
+eq('swarm blocks STS-01 even with C5 and controlled area', m31.verdict.id, 'SORA')
+has('STS-01 swarm reason mentions no swarm ops', m31.rows[3].reasons, 'no swarm operations')
 
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')
