@@ -234,6 +234,11 @@ has('STS01 FTS cites EN 4709-006', reqText(uaReq('STS01')), 'EN 4709-006')
 has('STS02 FTS cites EN 4709-006', reqText(uaReq('STS02')), 'EN 4709-006')
 has('STS02 geocaging cites EN 4709-005', reqText(uaReq('STS02')), 'EN 4709-005')
 has('C5/C6 product requirements cite EN 4709-007', reqText(uaReq('STS01')).concat(reqText(uaReq('STS02'))), 'EN 4709-007')
+has('C5 items cite Reg. (EU) 2020/1058', reqText(uaReq('STS01')), 'Reg. (EU) 2020/1058')
+has('C6 items cite Reg. (EU) 2020/1058', reqText(uaReq('STS02')), 'Reg. (EU) 2020/1058')
+eq('section titles fit on one line', UA_REQ.every(function (r) {
+    return r.sections.every(function (s) { return s.title.length <= 40 })
+}), true)
 
 // --- swarm / multiple UA per pilot ---
 var m29 = matchCategory(mk({ swarm: true }))

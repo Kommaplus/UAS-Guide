@@ -269,6 +269,7 @@ Page {
                 x: Theme.paddingLarge
                 width: parent.width - 2 * Theme.paddingLarge
                 visible: page.match !== null
+                wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeHuge
                 color: Theme.highlightColor
                 text: page.match ? page.match.verdict.label : ""

@@ -237,7 +237,7 @@ var UA_REQ = [
     { id: 'A1', label: 'Open A1',
       intro: 'Tick each requirement the manufacturer has documented for the UA class you use (C0 under 250 g, C1 for 250-900 g). The EU Declaration of Conformity and the class label on the UA are the operator\'s proof.',
       sections: [
-        { title: 'Physical limits - class C0 (Annex Part 1), UA under 250 g',
+        { title: 'Class C0 (Part 1) - UA under 250 g',
           items: [
             { req: 'MTOM under 250 g including payload', ref: 'Annex Part 1' },
             { req: 'Max speed 19 m/s in level flight', ref: 'Annex Part 1' },
@@ -245,7 +245,7 @@ var UA_REQ = [
             { req: 'Electric power only; follow-me mode max 50 m', ref: 'Annex Part 1' },
             { req: 'No sharp edges; predictable behaviour on loss of the C2 link', ref: 'Annex Part 1' }
           ] },
-        { title: 'Additional requirements - class C1 (Annex Part 2), UA 250-900 g',
+        { title: 'Class C1 (Part 2) - UA 250-900 g',
           items: [
             { req: 'MTOM under 900 g, alternatively head-impact energy under 80 J at terminal velocity', ref: 'Annex Part 2' },
             { req: 'Max speed 19 m/s', ref: 'Annex Part 2' },
@@ -264,7 +264,7 @@ var UA_REQ = [
     { id: 'A2', label: 'Open A2',
       intro: 'A2 requires a class C2 marking (Reg. (EU) 2019/947, UAS.open.020). Tick each requirement the manufacturer has documented.',
       sections: [
-        { title: 'Physical limits - class C2 (Annex Part 3)',
+        { title: 'Class C2 - physical limits (Part 3)',
           items: [
             { req: 'MTOM under 4 kg', ref: 'Annex Part 3' },
             { req: 'Max speed 19 m/s', ref: 'Annex Part 3' }
@@ -274,7 +274,7 @@ var UA_REQ = [
             { req: 'Selectable low-speed mode limiting speed to max 3 m/s (the class mode)', ref: 'Annex Part 3' },
             { req: 'Low-speed mode available for the A2 rule: 5 m from uninvolved persons at max 5 m/s', ref: 'UAS.open.020(2)(c)' }
           ] },
-        { title: 'Link, remote ID, geo-awareness and noise',
+        { title: 'Link, remote ID, geo and noise',
           items: [
             { req: 'C2 link protected against unauthorised access', ref: 'Annex Part 3' },
             { req: 'Mechanical strength of propellers and system', ref: 'Annex Part 3' },
@@ -323,9 +323,9 @@ var UA_REQ = [
     { id: 'STS01', label: 'STS-01 / PDRA-S01',
       intro: 'STS-01 requires a class C5 marking (Reg. (EU) 2019/947, UAS.STS-01). Without C5 the same operation runs as PDRA-S01 via an operational authorisation - then this list is recommendations and the design is shown safe in the authorisation instead.',
       sections: [
-        { title: 'Physical basis - class C5 (Annex Part 16, Reg. (EU) 2020/1058)',
+        { title: 'Class C5 basis - Part 16',
           items: [
-            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 16' },
+            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 16, Reg. (EU) 2020/1058' },
             { req: 'Not a fixed-wing UA unless tethered', ref: 'Annex Part 16' }
           ] },
         { title: 'Flight termination system (FTS)',
@@ -358,9 +358,9 @@ var UA_REQ = [
     { id: 'STS02', label: 'STS-02 / PDRA-S02',
       intro: 'STS-02 requires a class C6 marking (Reg. (EU) 2019/947, UAS.STS-02). Without C6 the same operation runs as PDRA-S02 via an operational authorisation.',
       sections: [
-        { title: 'Physical basis - class C6 (Annex Part 17, Reg. (EU) 2020/1058)',
+        { title: 'Class C6 basis - Part 17',
           items: [
-            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 17' },
+            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 17, Reg. (EU) 2020/1058' },
             { req: 'Max ground speed 50 m/s in horizontal flight', ref: 'Annex Part 17' }
           ] },
         { title: 'Flight termination system (FTS)',
@@ -413,7 +413,7 @@ var UA_REQ = [
             { req: 'Evidence for each OSO compiled into the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10' },
             { req: 'Military UAS: technical approval via MAA-NOR Form MUASTA, incl. the design verification report for Specific S2', ref: 'MAA-NOR Form MUASTA block 5.22' }
           ] },
-        { title: 'Swarm / multiple UA per remote pilot (when applicable)',
+        { title: 'Swarm / multiple UA per pilot',
           items: [
             { req: 'A single UA failure must not cascade to the rest of the fleet: tested coordination and failsafe behaviour', ref: 'SORA Annex E (OSO #05, #18)' },
             { req: 'Operational volume, containment and ground risk buffer must cover every UA of the swarm, and the cumulative ground risk must be assessed', ref: 'SORA Main Body Step 8 / Annex E E.4' },
