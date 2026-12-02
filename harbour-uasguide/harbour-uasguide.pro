@@ -31,6 +31,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/SoraResultPage.qml \
     qml/pages/SoraSailPage.qml \
     qml/pages/SoraFtbPage.qml \
+    qml/pages/MuastaPage.qml \
     qml/pages/FigureItem.qml \
     qml/pages/FigurePage.qml \
     qml/images/fig1-sora-process.png \
@@ -42,6 +43,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/images/fig7-adjacent-area.jpg \
     qml/logic.js \
     qml/sora.js \
+    qml/muasta.js \
     qml/storage.js \
     rpm/harbour-uasguide.yaml \
     harbour-uasguide.desktop

@@ -49,6 +49,13 @@ Page {
             }
 
             Button {
+                text: "Military UAS technical approval (MAA-NOR)"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("MuastaPage.qml")
+            }
+
+            Button {
                 text: "Previous assessments"
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge

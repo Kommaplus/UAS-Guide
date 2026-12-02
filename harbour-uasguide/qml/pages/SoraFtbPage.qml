@@ -227,13 +227,37 @@ Page {
 
             SectionHeader { text: "Example: payload-release (drop) function at SAIL III" }
 
-            Label {
-                x: Theme.paddingLarge
-                width: parent.width - 2 * Theme.paddingLarge
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryColor
-                text: "A UA releases its payload mid-flight (delivery, rescue equipment). The operator cannot get a safety analysis of the release mechanism from the vendor. FTB route: the vendor flies 3,000 documented hours with the release mechanism operating across the full intended envelope - including the drop itself - with no loss of control and no containment breach, and issues an FTB design appraisal. The operator flies under the same procedures, trains the crew accordingly, maintains per the designer's instructions and confirms the unit matches the tested configuration. With hours proportionate to SAIL III, the assurance criteria of OSO #08, #16, #20 and #24 are met at the level corresponding to SAIL III, and the OSO #04 design-standard requirement does not apply (it starts at SAIL IV). The authority decides the final acceptance."
+            Column {
+                id: exRow
+                width: parent.width
+                property bool expanded: false
+
+                BackgroundItem {
+                    id: exHeader
+                    width: parent.width
+                    height: exLabel.implicitHeight + Theme.paddingMedium
+                    Label {
+                        id: exLabel
+                        x: Theme.paddingLarge
+                        width: parent.width - 2 * Theme.paddingLarge
+                        anchors.verticalCenter: parent.verticalCenter
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeSmall
+                        color: exRow.expanded ? Theme.highlightColor : (exHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor)
+                        text: "A UA that releases its payload mid-flight"
+                    }
+                    onClicked: exRow.expanded = !exRow.expanded
+                }
+                Label {
+                    visible: exRow.expanded
+                    height: visible ? implicitHeight : 0
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.secondaryColor
+                    text: "The operator cannot get a safety analysis of the release mechanism from the vendor. FTB route: the vendor flies 3,000 documented hours with the release mechanism operating across the full intended envelope - including the drop itself - with no loss of control and no containment breach, and issues an FTB design appraisal. The operator flies under the same procedures, trains the crew accordingly, maintains per the designer's instructions and confirms the unit matches the tested configuration. With hours proportionate to SAIL III, the assurance criteria of OSO #08, #16, #20 and #24 are met at the level corresponding to SAIL III, and the OSO #04 design-standard requirement does not apply (it starts at SAIL IV). The authority decides the final acceptance."
+                }
             }
 
             Label {
