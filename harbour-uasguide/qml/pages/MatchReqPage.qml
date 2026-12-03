@@ -83,14 +83,27 @@ Page {
 
                     Repeater {
                         model: modelData.items
-                        TextSwitch {
+                        Column {
                             width: parent.width
-                            text: modelData.req
-                            description: modelData.ref
-                            Component.onCompleted: checked = ReqState.isChecked(page.verdictId, modelData.s, modelData.i)
-                            onCheckedChanged: {
-                                ReqState.setChecked(page.verdictId, modelData.s, modelData.i, checked)
-                                page.updateCount()
+                            TextSwitch {
+                                id: sw
+                                width: parent.width
+                                text: modelData.req
+                                description: modelData.ref
+                                Component.onCompleted: checked = ReqState.isChecked(page.verdictId, modelData.s, modelData.i)
+                                onCheckedChanged: {
+                                    ReqState.setChecked(page.verdictId, modelData.s, modelData.i, checked)
+                                    page.updateCount()
+                                }
+                            }
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                visible: !sw.checked && modelData.mit !== undefined
+                                wrapMode: Text.Wrap
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                                text: "If not documented: " + modelData.mit
                             }
                         }
                     }

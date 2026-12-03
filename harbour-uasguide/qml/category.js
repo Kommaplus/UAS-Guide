@@ -239,26 +239,26 @@ var UA_REQ = [
       sections: [
         { title: 'Class C0 (Part 1) - UA under 250 g',
           items: [
-            { req: 'MTOM under 250 g including payload', ref: 'Annex Part 1' },
-            { req: 'Max speed 19 m/s in level flight', ref: 'Annex Part 1' },
-            { req: 'Height max 120 m above the take-off point by design', ref: 'Annex Part 1' },
-            { req: 'Electric power only; follow-me mode max 50 m', ref: 'Annex Part 1' },
-            { req: 'No sharp edges; predictable behaviour on loss of the C2 link', ref: 'Annex Part 1' }
+            { req: 'MTOM under 250 g including payload', ref: 'Annex Part 1', mit: 'Hard limit: weigh the UA with payload; above 250 g the C0 rules no longer apply and the flight must follow the C1 (or privately built) rules' },
+            { req: 'Max speed 19 m/s in level flight', ref: 'Annex Part 1', mit: 'Limit the speed via the flight control system or fly only in low-speed mode; verify the actual speed in a shakedown flight' },
+            { req: 'Height max 120 m above the take-off point by design', ref: 'Annex Part 1', mit: 'Enforce operationally with altitude hold or a fixed climb limit plus a briefed observer, and log the height during the flight test' },
+            { req: 'Electric power only; follow-me mode max 50 m', ref: 'Annex Part 1', mit: 'Disable follow-me mode and keep the remote pilot within 50 m of the UA throughout the test' },
+            { req: 'No sharp edges; predictable behaviour on loss of the C2 link', ref: 'Annex Part 1', mit: 'Fit propeller guards, test the lost-link behaviour over a controlled area first and keep 30 m from uninvolved persons' }
           ] },
         { title: 'Class C1 (Part 2) - UA 250-900 g',
           items: [
-            { req: 'MTOM under 900 g, alternatively head-impact energy under 80 J at terminal velocity', ref: 'Annex Part 2' },
-            { req: 'Max speed 19 m/s', ref: 'Annex Part 2' },
-            { req: 'Mechanical strength; predictable behaviour on loss of the C2 link; low-battery warning', ref: 'Annex Part 2' },
-            { req: 'Direct remote ID; geo-awareness; green flashing light', ref: 'Annex Part 2' },
-            { req: 'Sound power level max 81 dB(A)', ref: 'Annex Part 2' }
+            { req: 'MTOM under 900 g, alternatively head-impact energy under 80 J at terminal velocity', ref: 'Annex Part 2', mit: 'Hard limit: weigh the UA with payload; above 900 g the operation moves to A2 (C2) or A3 instead' },
+            { req: 'Max speed 19 m/s', ref: 'Annex Part 2', mit: 'Limit the speed via the flight control system or fly only in low-speed mode; verify the actual speed in a shakedown flight' },
+            { req: 'Mechanical strength; predictable behaviour on loss of the C2 link; low-battery warning', ref: 'Annex Part 2', mit: 'Test lost-link and low-battery behaviour over a controlled area and end each flight with ample battery margin' },
+            { req: 'Direct remote ID; geo-awareness; green flashing light', ref: 'Annex Part 2', mit: 'Operate only in a controlled ground area without uninvolved persons and request a remote ID and geo-awareness deviation in the authorisation' },
+            { req: 'Sound power level max 81 dB(A)', ref: 'Annex Part 2', mit: 'Verify by measurement in a shakedown flight and keep distance to noise-sensitive areas' }
           ] },
         { title: 'Manufacturer declaration',
           items: [
-            { req: 'EU Declaration of Conformity issued and marked with the UAS serial number', ref: 'Annex Part 11, Reg. (EU) 2019/945' },
-            { req: 'Class label (C0 or C1) affixed to the UA', ref: 'Annex Parts 1-2' },
-            { req: 'Conformity assessment done: C0 by self-declaration (Module A); C1 via a notified body (Modules B+C or H)', ref: 'Reg. (EU) 2019/945' },
-            { req: 'Product requirements verified per EN 4709-001:2026', ref: 'Means of compliance, cited in the OJEU' }
+            { req: 'EU Declaration of Conformity issued and marked with the UAS serial number', ref: 'Annex Part 11, Reg. (EU) 2019/945', mit: 'A privately built UA under 250 g may fly A1 without a DoC (UAS.open.010(1)(c)); for a class-marked UA the DoC must be obtained from the manufacturer or importer' },
+            { req: 'Class label (C0 or C1) affixed to the UA', ref: 'Annex Parts 1-2', mit: 'The label is proof only: the underlying DoC must state the class - keep the documentation available during the operation' },
+            { req: 'Conformity assessment done: C0 by self-declaration (Module A); C1 via a notified body (Modules B+C or H)', ref: 'Reg. (EU) 2019/945', mit: 'Without the notified-body assessment the UA is not C1: fly it as privately built under A3, or under 250 g in A1' },
+            { req: 'Product requirements verified per EN 4709-001:2026', ref: 'Means of compliance, cited in the OJEU', mit: 'Means of compliance, not mandatory in itself: the DoC plus the class marking is the accepted proof' }
           ] }
       ] },
     { id: 'A2', label: 'Open A2',
@@ -266,27 +266,28 @@ var UA_REQ = [
       sections: [
         { title: 'Class C2 - physical limits (Part 3)',
           items: [
-            { req: 'MTOM under 4 kg', ref: 'Annex Part 3' },
-            { req: 'Max speed 19 m/s', ref: 'Annex Part 3' }
+            { req: 'MTOM under 4 kg', ref: 'Annex Part 3', mit: 'Hard limit: above 4 kg the operation moves to A3 (under 25 kg) or the Specific category' },
+            { req: 'Max speed 19 m/s', ref: 'Annex Part 3', mit: 'Limit the speed via the flight control system or fly only in low-speed mode; verify the actual speed in a shakedown flight' }
           ] },
         { title: 'Low-speed mode',
           items: [
-            { req: 'Selectable low-speed mode limiting speed to max 3 m/s (the class mode)', ref: 'Annex Part 3' },
-            { req: 'Low-speed mode available for the A2 rule: 5 m from uninvolved persons at max 5 m/s', ref: 'UAS.open.020(2)(c)' }
+            { req: 'Selectable low-speed mode limiting speed to max 3 m/s (the class mode)', ref: 'Annex Part 3', mit: 'Without the class mode the 5 m low-speed benefit is unavailable: keep 30 m lateral distance from uninvolved persons instead' },
+            { req: 'Low-speed mode available for the A2 rule: 5 m from uninvolved persons at max 5 m/s', ref: 'UAS.open.020(2)(c)', mit: 'Without it: keep 30 m lateral distance from uninvolved persons throughout the flight' }
           ] },
         { title: 'Link, remote ID, geo and noise',
           items: [
-            { req: 'C2 link protected against unauthorised access', ref: 'Annex Part 3' },
-            { req: 'Mechanical strength of propellers and system', ref: 'Annex Part 3' },
-            { req: 'Direct remote ID and geo-awareness', ref: 'Annex Part 3' },
-            { req: 'Noise limits met', ref: 'Annex Part 3' }
+            { req: 'C2 link protected against unauthorised access', ref: 'Annex Part 3', mit: 'Keep the flights short-range and line-of-sight and abort on any link degradation observed in the shakedown flights' },
+            { req: 'Mechanical strength of propellers and system', ref: 'Annex Part 3', mit: 'Pre-flight inspection after every landing, no flights near the wind limit and worn propellers replaced before the test' },
+            { req: 'Direct remote ID', ref: 'Annex Part 3', mit: 'Operate only in a controlled ground area and request a remote ID deviation in the authorisation' },
+            { req: 'Geo-awareness', ref: 'Annex Part 3', mit: 'Replace with briefed airspace procedures and a printed chart, and request a geo-awareness deviation in the authorisation' },
+            { req: 'Noise limits met', ref: 'Annex Part 3', mit: 'Verify by measurement in a shakedown flight and keep distance to noise-sensitive areas' }
           ] },
         { title: 'Manufacturer declaration',
           items: [
-            { req: 'EU Declaration of Conformity issued and marked with the UAS serial number', ref: 'Annex Part 11, Reg. (EU) 2019/945' },
-            { req: 'Class label (C2) affixed to the UA', ref: 'Annex Part 3' },
-            { req: 'Conformity assessment via a notified body (Modules B+C or H)', ref: 'Reg. (EU) 2019/945' },
-            { req: 'Verified per EN 4709-001:2026, EN 4709-002:2023 (remote ID), EN 4709-003:2026 (geo-awareness)', ref: 'Means of compliance, cited in the OJEU' }
+            { req: 'EU Declaration of Conformity issued and marked with the UAS serial number', ref: 'Annex Part 11, Reg. (EU) 2019/945', mit: 'Without a C2 DoC the UA cannot be used for A2: fly A3 (150 m from people) or route to the Specific category' },
+            { req: 'Class label (C2) affixed to the UA', ref: 'Annex Part 3', mit: 'The label is proof only: the underlying DoC must state class C2 - keep the documentation available during the operation' },
+            { req: 'Conformity assessment via a notified body (Modules B+C or H)', ref: 'Reg. (EU) 2019/945', mit: 'Without the notified-body assessment the UA is not C2: fly A3 or request a Specific-category authorisation' },
+            { req: 'Verified per EN 4709-001:2026, EN 4709-002:2023 (remote ID), EN 4709-003:2026 (geo-awareness)', ref: 'Means of compliance, cited in the OJEU', mit: 'Means of compliance, not mandatory in itself: the DoC plus the class marking is the accepted proof' }
           ] }
       ] },
     { id: 'A3', label: 'Open A3',
@@ -294,18 +295,19 @@ var UA_REQ = [
       sections: [
         { title: 'Physical limits (Annex Parts 1-5)',
           items: [
-            { req: 'MTOM under 25 kg', ref: 'Annex Parts 1-5' },
-            { req: 'Class C3: characteristic dimension under 3 m', ref: 'Annex Part 4' }
+            { req: 'MTOM under 25 kg', ref: 'Annex Parts 1-5', mit: 'Hard limit: above 25 kg the operation is outside the Open category and needs a Specific-category authorisation' },
+            { req: 'Class C3: characteristic dimension under 3 m', ref: 'Annex Part 4', mit: 'A UA over 3 m cannot be class C3: fly it in A3 as privately built (if under 25 kg) or route to the Specific category' }
           ] },
         { title: 'Class C3 specifics (Annex Part 4)',
           items: [
-            { req: 'Direct remote ID unless tethered; geo-awareness', ref: 'Annex Part 4' },
-            { req: 'C2 link protected against unauthorised access; lost-link procedure', ref: 'Annex Part 4' },
-            { req: 'Sound power level indicated; controllable in wind', ref: 'Annex Part 4' }
+            { req: 'Direct remote ID unless the UA is tethered', ref: 'Annex Part 4', mit: 'Operate in a controlled ground area away from uninvolved persons and request a remote ID deviation in the authorisation' },
+            { req: 'Geo-awareness', ref: 'Annex Part 4', mit: 'Replace with briefed airspace procedures and a printed chart, and request a geo-awareness deviation in the authorisation' },
+            { req: 'C2 link protected against unauthorised access; lost-link procedure', ref: 'Annex Part 4', mit: 'Test the lost-link behaviour over a controlled area first and abort early on any link anomaly' },
+            { req: 'Sound power level indicated; controllable in wind', ref: 'Annex Part 4', mit: 'Verify in shakedown flights (noise, wind limit) and set an operational wind limit below the observed capability' }
           ] },
         { title: 'Class C4 specifics (Annex Part 5)',
           items: [
-            { req: 'Direct manual control only - no automatic modes beyond stabilisation and lost-link assistance', ref: 'Annex Part 5' },
+            { req: 'Direct manual control only - no automatic modes beyond stabilisation and lost-link assistance', ref: 'Annex Part 5', mit: 'Fly the UA with every automatic mode locked out, or treat it as privately built and document the manual configuration' },
             { req: 'No remote ID or geo-awareness required', ref: 'Annex Part 5' }
           ] },
         { title: 'Privately built UA (no class label)',
@@ -315,9 +317,9 @@ var UA_REQ = [
           ] },
         { title: 'Manufacturer declaration',
           items: [
-            { req: 'EU Declaration of Conformity issued for class-marked UA', ref: 'Annex Part 11, Reg. (EU) 2019/945' },
-            { req: 'Conformity assessment: C0/C4 by self-declaration (Module A); C1-C3 via a notified body', ref: 'Reg. (EU) 2019/945' },
-            { req: 'Product requirements verified per EN 4709-001:2026', ref: 'Means of compliance, cited in the OJEU' }
+            { req: 'EU Declaration of Conformity issued for class-marked UA', ref: 'Annex Part 11, Reg. (EU) 2019/945', mit: 'A privately built UA needs no DoC: keep a builder log and a maintenance record instead' },
+            { req: 'Conformity assessment: C0/C4 by self-declaration (Module A); C1-C3 via a notified body', ref: 'Reg. (EU) 2019/945', mit: 'Without class assessment fly the UA as privately built in A3, 150 m from uninvolved persons' },
+            { req: 'Product requirements verified per EN 4709-001:2026', ref: 'Means of compliance, cited in the OJEU', mit: 'Means of compliance, not mandatory in itself: the DoC plus the class marking is the accepted proof' }
           ] }
       ] },
     { id: 'STS01', label: 'STS-01 / PDRA-S01',
@@ -325,33 +327,33 @@ var UA_REQ = [
       sections: [
         { title: 'Class C5 basis - Part 16',
           items: [
-            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 16, Reg. (EU) 2020/1058' },
-            { req: 'Not a fixed-wing UA unless tethered', ref: 'Annex Part 16' }
+            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 16, Reg. (EU) 2020/1058', mit: 'Hard limits for STS-01: above them route the operation to a SORA authorisation' },
+            { req: 'Not a fixed-wing UA unless tethered', ref: 'Annex Part 16', mit: 'A fixed-wing UA cannot run as STS-01: route to SORA with an explicit flight termination analysis' }
           ] },
         { title: 'Flight termination system (FTS)',
           items: [
-            { req: 'Flight termination system fitted: reliable, predictable', ref: 'Annex Part 16' },
-            { req: 'FTS independent of the automatic flight control system', ref: 'Annex Part 16' },
-            { req: 'FTS reduces impact dynamics on termination', ref: 'Annex Part 16' },
-            { req: 'FTS requirements and verification demonstrated per the European FTS standard: test procedures and acceptance criteria', ref: 'EN 4709-006:2026' }
+            { req: 'Flight termination system fitted: reliable, predictable', ref: 'Annex Part 16', mit: 'Without an FTS reduce the ground risk with a smaller or slower UA and a larger distance to people, and cover the design risk in the authorisation' },
+            { req: 'FTS independent of the automatic flight control system', ref: 'Annex Part 16', mit: 'If independence is unproven, treat any single failure as loss of control: fly only over a controlled ground area with no uninvolved persons' },
+            { req: 'FTS reduces impact dynamics on termination', ref: 'Annex Part 16', mit: 'Compensate with lower speed and mass: restrict the test envelope until the impact energy is acceptable' },
+            { req: 'FTS requirements and verification demonstrated per the European FTS standard: test procedures and acceptance criteria', ref: 'EN 4709-006:2026', mit: 'Use the standard as guidance for a home test plan; the FTB route (Annex E.3) can document reliability instead' }
           ] },
         { title: 'Speed and height limits',
           items: [
-            { req: 'Selectable speed limit - STS-01 ground speed max 5 m/s unless tethered', ref: 'UAS.STS-01.010' },
-            { req: 'Selectable height limit', ref: 'Annex Part 16' }
+            { req: 'Selectable speed limit - STS-01 ground speed max 5 m/s unless tethered', ref: 'UAS.STS-01.010', mit: 'Enforce 5 m/s operationally: briefed pilots plus logged flight data from the shakedown flights' },
+            { req: 'Selectable height limit', ref: 'Annex Part 16', mit: 'Enforce 120 m with altitude hold plus a briefed observer and log the height in the flight records' }
           ] },
         { title: 'C2 link',
           items: [
-            { req: 'C2 link quality monitoring available to the remote pilot', ref: 'Annex Part 16' }
+            { req: 'C2 link quality monitoring available to the remote pilot', ref: 'Annex Part 16', mit: 'Add link-degradation abort criteria to the operations manual and keep the flights short-range in sight' }
           ] },
         { title: 'Remote ID and geo-awareness',
           items: [
-            { req: 'Direct remote ID and geo-awareness per the Part 4 basis', ref: 'Annex Parts 16 and 4' }
+            { req: 'Direct remote ID and geo-awareness per the Part 4 basis', ref: 'Annex Parts 16 and 4', mit: 'Operate over a controlled ground area and request a remote ID and geo deviation in the authorisation' }
           ] },
         { title: 'Manufacturer declaration',
           items: [
-            { req: 'EU Declaration of Conformity issued (Module A self-declaration)', ref: 'Annex Part 11, Reg. (EU) 2019/945' },
-            { req: 'Part 16 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026' }
+            { req: 'EU Declaration of Conformity issued (Module A self-declaration)', ref: 'Annex Part 11, Reg. (EU) 2019/945', mit: 'Without C5 documentation the flight cannot run as STS-01: use the PDRA-S01 route (operational authorisation) instead' },
+            { req: 'Part 16 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026', mit: 'Not yet harmonised: verify the Part 16 requirements directly in the test plan; the DoC is the accepted proof' }
           ] },
         { title: 'PDRA-S01 route (no C5 marking)',
           items: [
@@ -364,35 +366,35 @@ var UA_REQ = [
       sections: [
         { title: 'Class C6 basis - Part 17',
           items: [
-            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 17, Reg. (EU) 2020/1058' },
-            { req: 'Max ground speed 50 m/s in horizontal flight', ref: 'Annex Part 17' }
+            { req: 'MTOM under 25 kg; characteristic dimension under 3 m (Part 4 basis)', ref: 'Annex Part 17, Reg. (EU) 2020/1058', mit: 'Hard limits for STS-02: above them route the operation to a SORA authorisation' },
+            { req: 'Max ground speed 50 m/s in horizontal flight', ref: 'Annex Part 17', mit: 'Hard limit: verify the logged top speed in a shakedown flight before the BVLOS test' }
           ] },
         { title: 'Flight termination system (FTS)',
           items: [
-            { req: 'Independent flight termination system', ref: 'Annex Part 17' },
-            { req: 'FTS forces descent and prevents powered horizontal displacement', ref: 'Annex Part 17' },
-            { req: 'FTS requirements and verification demonstrated per the European FTS standard: test procedures and acceptance criteria', ref: 'EN 4709-006:2026' }
+            { req: 'Independent flight termination system', ref: 'Annex Part 17', mit: 'Without an FTS increase the ground risk buffer and reduce speed and mass, and cover the design risk in the authorisation' },
+            { req: 'FTS forces descent and prevents powered horizontal displacement', ref: 'Annex Part 17', mit: 'Compensate with lower speed and mass and restrict the test envelope until the impact energy is acceptable' },
+            { req: 'FTS requirements and verification demonstrated per the European FTS standard: test procedures and acceptance criteria', ref: 'EN 4709-006:2026', mit: 'Use the standard as guidance for a home test plan; the FTB route (Annex E.3) can document reliability instead' }
           ] },
         { title: 'Containment',
           items: [
-            { req: 'Programmable operational volume with means to prevent breaching the horizontal and vertical limits', ref: 'Annex Part 17' },
-            { req: 'Programmable UA trajectory (waypoints)', ref: 'Annex Part 17' },
-            { req: 'Geocaging verified: flight geography plus contingency volume, unsuitable flight plans rejected, termination triggered on breach of the outer boundaries', ref: 'EN 4709-005:2026' }
+            { req: 'Programmable operational volume with means to prevent breaching the horizontal and vertical limits', ref: 'Annex Part 17', mit: 'Without programmable containment increase the ground risk buffer and post spotters at the boundaries, or route to PDRA-S02' },
+            { req: 'Programmable UA trajectory (waypoints)', ref: 'Annex Part 17', mit: 'Replace with briefed routes plus an observer who can call an abort, and route to PDRA-S02 if that is not acceptable' },
+            { req: 'Geocaging verified: flight geography plus contingency volume, unsuitable flight plans rejected, termination triggered on breach of the outer boundaries', ref: 'EN 4709-005:2026', mit: 'Demonstrate containment in shakedown flights with an automatic failsafe (hover or land) and enlarged buffers' }
           ] },
         { title: 'C2 link',
           items: [
-            { req: 'Continuous C2 link monitoring', ref: 'Annex Part 17' },
-            { req: 'Alert for link degradation and alert for link loss', ref: 'Annex Part 17' }
+            { req: 'Continuous C2 link monitoring', ref: 'Annex Part 17', mit: 'Abort criteria for link degradation in the operations manual, with short-range phases flown first' },
+            { req: 'Alert for link degradation and alert for link loss', ref: 'Annex Part 17', mit: 'Brief the pilot to abort on observed link anomalies and log the link quality during the test' }
           ] },
         { title: 'Crew data and instructions',
           items: [
-            { req: 'Position, speed and height data available to the remote pilot and airspace observers', ref: 'Annex Part 17' },
-            { req: 'Manufacturer instructions include the termination distance for the ground risk buffer', ref: 'Annex Part 17' }
+            { req: 'Position, speed and height data available to the remote pilot and airspace observers', ref: 'Annex Part 17', mit: 'Use an independent tracking unit visible to pilot and observers and log the flight data' },
+            { req: 'Manufacturer instructions include the termination distance for the ground risk buffer', ref: 'Annex Part 17', mit: 'Determine the termination distance yourself from the shakedown flights and size the ground risk buffer from it' }
           ] },
         { title: 'Manufacturer declaration',
           items: [
-            { req: 'EU Declaration of Conformity issued (Module A self-declaration)', ref: 'Annex Part 11, Reg. (EU) 2019/945' },
-            { req: 'Part 17 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026' }
+            { req: 'EU Declaration of Conformity issued (Module A self-declaration)', ref: 'Annex Part 11, Reg. (EU) 2019/945', mit: 'Without C6 documentation the flight cannot run as STS-02: use the PDRA-S02 route (operational authorisation) instead' },
+            { req: 'Part 17 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026', mit: 'Not yet harmonised: verify the Part 17 requirements directly in the test plan; the DoC is the accepted proof' }
           ] },
         { title: 'PDRA-S02 route (no C6 marking)',
           items: [
@@ -405,35 +407,35 @@ var UA_REQ = [
       sections: [
         { title: 'Design-related OSOs per SAIL (Annex E)',
           items: [
-            { req: 'OSO #02: UAS manufactured by a competent and/or proven entity', ref: 'Annex E' },
-            { req: 'OSO #03: UAS maintained by a competent and/or proven entity', ref: 'Annex E' },
-            { req: 'OSO #04: components essential to safe operations designed to an airworthiness design standard - required from SAIL IV (examples: EASA SC Light-UAS, STANAG 4671/4703, JARUS LURS/LUAS)', ref: 'Annex E' },
-            { req: 'OSO #05: designed considering system safety and reliability (safety objectives per JARUS AMC RPAS.1309)', ref: 'Annex E' },
-            { req: 'OSO #06: C3 link characteristics appropriate for the operation', ref: 'Annex E' },
-            { req: 'OSO #07: conformity check of the UAS configuration', ref: 'Annex E' },
-            { req: 'OSO #18: automatic protection of the flight envelope', ref: 'Annex E' },
-            { req: 'OSO #23/#24: environmental conditions defined and UA qualified for them (e.g. DO-160)', ref: 'Annex E' }
+            { req: 'OSO #02: UAS manufactured by a competent and/or proven entity', ref: 'Annex E', mit: 'Show competence with builder logs and training records; a documented maintenance programme can stand in for proven entities' },
+            { req: 'OSO #03: UAS maintained by a competent and/or proven entity', ref: 'Annex E', mit: 'Use a documented maintenance and inspection log for every UA before each test flight' },
+            { req: 'OSO #04: components essential to safe operations designed to an airworthiness design standard - required from SAIL IV (examples: EASA SC Light-UAS, STANAG 4671/4703, JARUS LURS/LUAS)', ref: 'Annex E', mit: 'Below SAIL IV not required; at SAIL IV or above show equivalence via a design review or compensate with the FTB route and operational limits' },
+            { req: 'OSO #05: designed considering system safety and reliability (safety objectives per JARUS AMC RPAS.1309)', ref: 'Annex E', mit: 'Use the FTB route (Annex E.3) or a simplified failure-mode analysis in the test plan' },
+            { req: 'OSO #06: C3 link characteristics appropriate for the operation', ref: 'Annex E', mit: 'Demonstrate the link performance in the intended environment with recorded shakedown flights' },
+            { req: 'OSO #07: conformity check of the UAS configuration', ref: 'Annex E', mit: 'Do the check yourself: configuration record, calibrated sensors and documented modifications' },
+            { req: 'OSO #18: automatic protection of the flight envelope', ref: 'Annex E', mit: 'Restrict the envelope operationally (speed, height, wind limits) and monitor it during the flight test' },
+            { req: 'OSO #23/#24: environmental conditions defined and UA qualified for them (e.g. DO-160)', ref: 'Annex E', mit: 'Set a conservative wind and temperature limit from the shakedown flights and stop outside it' }
           ] },
         { title: 'Containment and documentation',
           items: [
-            { req: 'Containment design requirements met when applicable (geocaging route available per the European geocaging standard)', ref: 'Annex E E.4; EN 4709-005:2026' },
+            { req: 'Containment design requirements met when applicable (geocaging route available per the European geocaging standard)', ref: 'Annex E E.4; EN 4709-005:2026', mit: 'Without geocaging: enlarged ground risk buffer, spotters at the boundaries and an automatic failsafe (hover or land)' },
             { req: 'Without full design documentation: FTB reliability route - 30/300/3,000/30,000 flight hours for SAIL I-IV (see the FTB page)', ref: 'Annex E section E.3' },
-            { req: 'Evidence for each OSO compiled into the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10' },
-            { req: 'Military UAS: technical approval via MAA-NOR Form MUASTA, incl. the design verification report for Specific S2', ref: 'MAA-NOR Form MUASTA block 5.22' }
+            { req: 'Evidence for each OSO compiled into the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10', mit: 'Assemble incrementally: test logs, the conformity record and the OSO assessments are the portfolio' },
+            { req: 'Military UAS: technical approval via MAA-NOR Form MUASTA, incl. the design verification report for Specific S2', ref: 'MAA-NOR Form MUASTA block 5.22', mit: 'Agree the evidence level with MAA-NOR early: the design verification report can build on the FTB hours and the test plan' }
           ] },
         { title: 'Drop function (no class marking)',
           items: [
             { req: 'No class marking or product standard covers a drop function - the design must be shown safe for the SAIL of the operation', ref: 'SORA Main Body Table 14 / Annex E' },
             { req: 'FTB reliability route for the design-related OSOs: 30/300/3,000/30,000 flight hours for SAIL I-IV at 95% confidence, when full design documentation is not available', ref: 'Annex E section E.3' },
             { req: 'FTB is not feasible above SAIL IV - then the drop mechanism needs full design documentation per an airworthiness design standard', ref: 'Annex E section E.3' },
-            { req: 'The drop mechanism is part of the UAS configuration: cover it in the OSO #07 conformity check and the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10 / Annex E' }
+            { req: 'The drop mechanism is part of the UAS configuration: cover it in the OSO #07 conformity check and the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10 / Annex E', mit: 'Record the drop mechanism configuration and rehearse the drop sequence over a controlled area before the real test' }
           ] },
         { title: 'Swarm / multiple UA per pilot',
           items: [
-            { req: 'A single UA failure must not cascade to the rest of the fleet: tested coordination and failsafe behaviour', ref: 'SORA Annex E (OSO #05, #18)' },
-            { req: 'Operational volume, containment and ground risk buffer must cover every UA of the swarm, and the cumulative ground risk must be assessed', ref: 'SORA Main Body Step 8 / Annex E E.4' },
-            { req: 'Enough remote pilots and observers for the number of UA, as defined in the authorisation', ref: 'SORA Annex E (OSO #10-#13)' },
-            { req: 'Automated coordination must keep the remote pilot able to intervene - an autonomous operation is one where the pilot cannot intervene (Art. 2(17))', ref: 'Reg. (EU) 2019/947 Art. 2(17)' },
+            { req: 'A single UA failure must not cascade to the rest of the fleet: tested coordination and failsafe behaviour', ref: 'SORA Annex E (OSO #05, #18)', mit: 'Limit the swarm size for the first flights and rehearse one-UA-failure scenarios over a controlled area' },
+            { req: 'Operational volume, containment and ground risk buffer must cover every UA of the swarm, and the cumulative ground risk must be assessed', ref: 'SORA Main Body Step 8 / Annex E E.4', mit: 'Start with two UA, enlarge the buffer per UA and brief every crew member on the cumulative risk picture' },
+            { req: 'Enough remote pilots and observers for the number of UA, as defined in the authorisation', ref: 'SORA Annex E (OSO #10-#13)', mit: 'One pilot per UA for the first flights, or a reduced swarm size under direct observation' },
+            { req: 'Automated coordination must keep the remote pilot able to intervene - an autonomous operation is one where the pilot cannot intervene (Art. 2(17))', ref: 'Reg. (EU) 2019/947 Art. 2(17)', mit: 'Use a mode where every UA can be taken over manually and brief the abort criteria' },
             { req: 'Not available in Open or STS/PDRA: only one UA per remote pilot at a time', ref: 'AMC1 UAS.OPEN.060(2)(d); UAS.STS-01.040(2)(d); UAS.STS-02.040(2)(c)' }
           ] }
       ] },
@@ -501,8 +503,12 @@ function reqSections(entry, d) {
         if (!keep)
             continue
         var items = []
-        for (var i = 0; i < sec.items.length; ++i)
-            items.push({ req: sec.items[i].req, ref: sec.items[i].ref, s: s, i: i })
+        for (var i = 0; i < sec.items.length; ++i) {
+            var o = { req: sec.items[i].req, ref: sec.items[i].ref, s: s, i: i }
+            if (sec.items[i].mit)
+                o.mit = sec.items[i].mit
+            items.push(o)
+        }
         out.push({ title: sec.title, items: items })
     }
     return out

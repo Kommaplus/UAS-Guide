@@ -150,6 +150,18 @@ var a3c4 = disp('A3', { classIdx: 5, classMarked: true })
 has('C4 selected keeps the C4 section', titles(a3c4).join('|'), 'Class C4')
 lacks('C4 selected hides the C3 section', titles(a3c4).join('|'), 'Class C3')
 
+// --- mitigation hints follow unticked items into the export ---
+clear('A2')
+var a2m = disp('A2', null)
+var tm = exportText(a2m)
+has('export lists mitigations for missing items', tm, 'Mitigation: ')
+has('A2 mass mitigation present while unticked', tm, 'above 4 kg')
+setChecked('A2', 0, 0, true) // MTOM under 4 kg
+var tm2 = exportText(a2m)
+lacks('ticked item drops its mitigation', tm2, 'above 4 kg')
+has('other mitigations remain', tm2, 'Mitigation: ')
+clear('A2')
+
 // --- fully documented export of a filtered list ---
 var a1full = disp('A1', { massKg: 0.2 })
 for (var s = 0; s < a1full.sections.length; ++s)

@@ -91,6 +91,8 @@ function exportText(entry) {
             if (!isChecked(entry.id, origSec(it2, s2), origItem(it2, i2))) {
                 ++missing
                 lines.push(missing + '. ' + it2.req + '  (' + it2.ref + ')')
+                if (it2.mit)
+                    lines.push('    Mitigation: ' + it2.mit)
             }
         }
     }

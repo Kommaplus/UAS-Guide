@@ -213,7 +213,42 @@ eq('A1 declaration section exists', sectionByTitle(uaReq('A1'), 'Manufacturer de
 has('A1 declaration cites DoC Part 11', reqText(uaReq('A1')), 'Part 11')
 has('A2 low-speed mode: class limit 3 m/s', reqText(uaReq('A2')), '3 m/s')
 eq('A2 cites the 5 m/s rule UAS.open.020(2)(c)', reqText(uaReq('A2')).join(' ').indexOf('UAS.open.020(2)(c)') !== -1, true)
+eq('A2 remote ID and geo-awareness are separate items', reqText(uaReq('A2')).join(' ').indexOf('Direct remote ID and geo-awareness'), -1)
+has('A2 remote ID is its own item', reqText(uaReq('A2')), 'Direct remote ID')
+has('A2 geo-awareness is its own item', reqText(uaReq('A2')), 'Geo-awareness')
 has('A3 cites UAS.open.040 privately built', reqText(uaReq('A3')), 'UAS.open.040')
+eq('A3 remote ID and geo-awareness are separate items', reqText(uaReq('A3')).join(' ').indexOf('Direct remote ID unless tethered; geo-awareness'), -1)
+has('A3 remote ID is its own item', reqText(uaReq('A3')), 'Direct remote ID unless the UA is tethered')
+// --- mitigation hints (v0.2.14): how to handle a missing requirement ---
+function mitOf(id, reqStart) {
+    var e = uaReq(id)
+    for (var i = 0; i < e.sections.length; ++i)
+        for (var j = 0; j < e.sections[i].items.length; ++j)
+            if (e.sections[i].items[j].req.indexOf(reqStart) === 0)
+                return e.sections[i].items[j].mit
+    return undefined
+}
+var mitN = 0
+for (var mi = 0; mi < UA_REQ.length; ++mi)
+    for (var ms = 0; ms < UA_REQ[mi].sections.length; ++ms)
+        for (var mm = 0; mm < UA_REQ[mi].sections[ms].items.length; ++mm)
+            if (UA_REQ[mi].sections[ms].items[mm].mit)
+                ++mitN
+eq('most requirements carry a mitigation hint', mitN > 70, true)
+eq('A2 remote ID mitigation suggests a controlled area', mitOf('A2', 'Direct remote ID').indexOf('controlled ground area') !== -1, true)
+eq('SORA OSO #04 mitigation mentions the FTB route', mitOf('SORA', 'OSO #04').indexOf('FTB route') !== -1, true)
+eq('STS01 FTS independence mitigation limits the flight', mitOf('STS01', 'FTS independent').indexOf('controlled ground area') !== -1, true)
+eq('route statements carry no mitigation', mitOf('STS01', 'Without C5'), undefined)
+eq('mitigation hints are clean strings', (function () {
+    for (var i = 0; i < UA_REQ.length; ++i)
+        for (var j = 0; j < UA_REQ[i].sections.length; ++j)
+            for (var k = 0; k < UA_REQ[i].sections[j].items.length; ++k) {
+                var m = UA_REQ[i].sections[j].items[k].mit
+                if (m !== undefined && (m.indexOf("'") !== -1 || m.length < 20))
+                    return false
+            }
+    return true
+})(), true)
 eq('STS01 has an FTS section', sectionByTitle(uaReq('STS01'), 'Flight termination') !== null, true)
 has('STS01 FTS independence', itemText(sectionByTitle(uaReq('STS01'), 'Flight termination')), 'independent')
 has('STS01 FTS reduces impact dynamics', itemText(sectionByTitle(uaReq('STS01'), 'Flight termination')), 'impact dynamics')
@@ -291,6 +326,7 @@ eq('filtered A1 declaration keeps its original index', a1c1[1].items[0].s, 2)
 eq('all filtered items annotated', a1c1.every(function (sec) {
     return sec.items.every(function (it) { return it.s !== undefined && it.i !== undefined })
 }), true)
+eq('filter keeps the mitigation hint', reqSections(uaReq('A2'), mk({}))[0].items[0].mit !== undefined, true)
 // A3 privately built gating
 eq('A3 class marked hides privately built', dispTitles('A3', mk({ classMarked: true })).join('|').indexOf('Privately built'), -1)
 has('A3 class unknown keeps privately built', dispTitles('A3', mk({ classMarked: false })), 'Privately built')
