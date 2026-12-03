@@ -3,14 +3,21 @@ import Sailfish.Silica 1.0
 import "../category.js" as Category
 import "../reqstate.js" as ReqState
 
-// Technical UA requirements per found category (v0.2.10): what the
-// manufacturer must document, with precise references. Reached from
-// the category match page via its verdict.
+// Technical UA requirements per found category (v0.2.14): what the
+// manufacturer must document, with precise references. Only the
+// sections relevant to the data entered on the match page are shown -
+// e.g. the swarm section appears only for swarm operations and STS
+// shows either the C5/C6 class checklist or just the PDRA route - and
+// a note explains whenever several options remain open. The tick state
+// stays stable because every item keeps its original section/item
+// index under the filter. Reached from the category match page via
+// its verdict.
 Page {
     id: page
 
     property string verdictId: 'UNKNOWN'
-    property var req: null
+    property var matchData: null
+    property var display: null
     property int documented: 0
     property int total: 0
 
@@ -32,7 +39,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeMedium
                 color: Theme.highlightColor
-                text: page.req ? page.req.label : ""
+                text: page.display ? page.display.label : ""
             }
 
             Label {
@@ -41,7 +48,19 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: page.req ? page.req.intro : ""
+                text: page.display ? page.display.intro : ""
+            }
+
+            Repeater {
+                model: page.display ? page.display.notes : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.highlightColor
+                    text: modelData
+                }
             }
 
             Label {
@@ -55,11 +74,10 @@ Page {
             }
 
             Repeater {
-                model: page.req ? page.req.sections : []
+                model: page.display ? page.display.sections : []
                 Column {
                     width: parent.width
                     spacing: Theme.paddingSmall
-                    property int secIdx: index
 
                     SectionHeader { text: modelData.title }
 
@@ -69,9 +87,9 @@ Page {
                             width: parent.width
                             text: modelData.req
                             description: modelData.ref
-                            Component.onCompleted: checked = ReqState.isChecked(page.verdictId, secIdx, index)
+                            Component.onCompleted: checked = ReqState.isChecked(page.verdictId, modelData.s, modelData.i)
                             onCheckedChanged: {
-                                ReqState.setChecked(page.verdictId, secIdx, index, checked)
+                                ReqState.setChecked(page.verdictId, modelData.s, modelData.i, checked)
                                 page.updateCount()
                             }
                         }
@@ -85,7 +103,7 @@ Page {
                 preferredWidth: Theme.buttonWidthLarge
                 visible: page.total > 0
                 onClicked: pageStack.push("ReportPage.qml",
-                        { reportText: ReqState.exportText(page.req) })
+                        { reportText: ReqState.exportText(page.display) })
             }
 
             Label {
@@ -100,15 +118,21 @@ Page {
     }
 
     onVerdictIdChanged: updateReq()
+    onMatchDataChanged: updateReq()
     Component.onCompleted: updateReq()
 
     function updateReq() {
-        req = Category.uaReq(verdictId)
+        var e = Category.uaReq(verdictId)
+        display = e !== null
+            ? { id: e.id, label: e.label, intro: e.intro,
+                notes: Category.reqNotes(e, matchData),
+                sections: Category.reqSections(e, matchData) }
+            : null
         updateCount()
     }
 
     function updateCount() {
-        documented = req !== null ? ReqState.countChecked(req) : 0
-        total = req !== null ? ReqState.countTotal(req) : 0
+        documented = display !== null ? ReqState.countChecked(display) : 0
+        total = display !== null ? ReqState.countTotal(display) : 0
     }
 }

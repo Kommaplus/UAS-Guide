@@ -351,8 +351,12 @@ var UA_REQ = [
         { title: 'Manufacturer declaration',
           items: [
             { req: 'EU Declaration of Conformity issued (Module A self-declaration)', ref: 'Annex Part 11, Reg. (EU) 2019/945' },
-            { req: 'Part 16 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026' },
-            { req: 'Without C5: PDRA-S01 operational authorisation instead of a declaration', ref: 'EASA PDRA' }
+            { req: 'Part 16 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026' }
+          ] },
+        { title: 'PDRA-S01 route (no C5 marking)',
+          items: [
+            { req: 'Without C5: PDRA-S01 operational authorisation instead of a declaration', ref: 'EASA PDRA' },
+            { req: 'Then this checklist is only recommendations - the UA design is shown safe in the operational authorisation', ref: 'EASA PDRA-S01' }
           ] }
       ] },
     { id: 'STS02', label: 'STS-02 / PDRA-S02',
@@ -388,8 +392,12 @@ var UA_REQ = [
         { title: 'Manufacturer declaration',
           items: [
             { req: 'EU Declaration of Conformity issued (Module A self-declaration)', ref: 'Annex Part 11, Reg. (EU) 2019/945' },
-            { req: 'Part 17 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026' },
-            { req: 'Without C6: PDRA-S02 operational authorisation instead of a declaration', ref: 'EASA PDRA' }
+            { req: 'Part 17 requirements verified: EN 4709-007:2026 specifies C5/C6 product requirements and verification methods (not yet harmonised in the OJEU)', ref: 'EN 4709-007:2026' }
+          ] },
+        { title: 'PDRA-S02 route (no C6 marking)',
+          items: [
+            { req: 'Without C6: PDRA-S02 operational authorisation instead of a declaration', ref: 'EASA PDRA' },
+            { req: 'Then this checklist is only recommendations - the UA design is shown safe in the operational authorisation', ref: 'EASA PDRA-S02' }
           ] }
       ] },
     { id: 'SORA', label: 'Specific: SORA operational authorisation',
@@ -412,6 +420,13 @@ var UA_REQ = [
             { req: 'Without full design documentation: FTB reliability route - 30/300/3,000/30,000 flight hours for SAIL I-IV (see the FTB page)', ref: 'Annex E section E.3' },
             { req: 'Evidence for each OSO compiled into the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10' },
             { req: 'Military UAS: technical approval via MAA-NOR Form MUASTA, incl. the design verification report for Specific S2', ref: 'MAA-NOR Form MUASTA block 5.22' }
+          ] },
+        { title: 'Drop function (no class marking)',
+          items: [
+            { req: 'No class marking or product standard covers a drop function - the design must be shown safe for the SAIL of the operation', ref: 'SORA Main Body Table 14 / Annex E' },
+            { req: 'FTB reliability route for the design-related OSOs: 30/300/3,000/30,000 flight hours for SAIL I-IV at 95% confidence, when full design documentation is not available', ref: 'Annex E section E.3' },
+            { req: 'FTB is not feasible above SAIL IV - then the drop mechanism needs full design documentation per an airworthiness design standard', ref: 'Annex E section E.3' },
+            { req: 'The drop mechanism is part of the UAS configuration: cover it in the OSO #07 conformity check and the Comprehensive Safety Portfolio', ref: 'SORA Main Body Step 10 / Annex E' }
           ] },
         { title: 'Swarm / multiple UA per pilot',
           items: [
@@ -438,4 +453,75 @@ function uaReq(id) {
             return UA_REQ[j]
     }
     return null
+}
+
+// Sections of a requirements entry filtered down to what the entered
+// data makes relevant (v0.2.14): the swarm section appears only for
+// swarm operations, the drop-function section (Annex E.3 FTB route,
+// no class marking covers a drop) only when dropping is selected,
+// A1 shows only the class matching the entered mass
+// (C0 under 250 g, C1 at 250-900 g), A3 shows the C3/C4 sections and
+// the privately built section only while the class marking is unknown
+// (or that exact class is selected), and STS-01/STS-02 show either the
+// full class checklist (C5/C6 marking) or just the PDRA route without
+// it. Everything else is kept. Each returned item carries its original
+// section/item index (s, i) so the tick state stays stable when
+// sections come and go. d may be null (no data entered): then nothing
+// can be filtered out and reqNotes explains why.
+function reqSections(entry, d) {
+    var out = []
+    var mass = d ? d.massKg : null
+    var classUnknown = !d || d.classIdx === undefined || d.classIdx === 0
+    for (var s = 0; s < entry.sections.length; ++s) {
+        var sec = entry.sections[s]
+        var keep = true
+        if (entry.id === 'SORA' && sec.title.indexOf('Swarm') === 0)
+            keep = !!(d && d.swarm)
+        else if (entry.id === 'SORA' && sec.title.indexOf('Drop function') === 0)
+            keep = !!(d && d.dropObjects)
+        else if (entry.id === 'A1' && sec.title.indexOf('Class C0') === 0)
+            keep = mass === null || mass === undefined || mass < 0.25
+        else if (entry.id === 'A1' && sec.title.indexOf('Class C1') === 0)
+            keep = mass === null || mass === undefined || mass >= 0.25
+        else if (entry.id === 'A3' && sec.title.indexOf('Privately built') === 0)
+            keep = !d || !d.classMarked
+        else if (entry.id === 'A3' && sec.title.indexOf('Class C3') === 0)
+            keep = classUnknown || d.classIdx === 4
+        else if (entry.id === 'A3' && sec.title.indexOf('Class C4') === 0)
+            keep = classUnknown || d.classIdx === 5
+        else if (entry.id === 'STS01' || entry.id === 'STS02') {
+            if (classUnknown)
+                keep = true
+            else {
+                var isClass = entry.id === 'STS01' ? !!d.classC5 : !!d.classC6
+                var isPdra = sec.title.indexOf('PDRA') === 0
+                keep = isClass ? !isPdra : isPdra
+            }
+        }
+        if (!keep)
+            continue
+        var items = []
+        for (var i = 0; i < sec.items.length; ++i)
+            items.push({ req: sec.items[i].req, ref: sec.items[i].ref, s: s, i: i })
+        out.push({ title: sec.title, items: items })
+    }
+    return out
+}
+
+// Context notes for the requirements page: shown when the entered data
+// leaves several options open, so the user understands why more than
+// one class or route appears (or why nothing was filtered yet).
+function reqNotes(entry, d) {
+    var n = []
+    var massUnknown = !d || d.massKg === null || d.massKg === undefined
+    var classUnknown = !d || d.classIdx === undefined || d.classIdx === 0
+    if (entry.id === 'A1' && massUnknown)
+        n.push('UA mass not entered - the requirements for both C0 (under 250 g) and C1 (250-900 g) are shown. Enter the mass on the match page to see only the relevant class.')
+    if (entry.id === 'A3' && classUnknown)
+        n.push('Class marking not selected - the requirements for class C3, class C4 and a privately built UA are all shown. Select the class marking on the match page to narrow the list.')
+    if (entry.id === 'STS01' && classUnknown)
+        n.push('Class marking not selected - both routes are shown: STS-01 with a C5 marking (declaration) and PDRA-S01 without it (operational authorisation). Select the class marking to narrow the list.')
+    if (entry.id === 'STS02' && classUnknown)
+        n.push('Class marking not selected - both routes are shown: STS-02 with a C6 marking (declaration) and PDRA-S02 without it (operational authorisation). Select the class marking to narrow the list.')
+    return n
 }

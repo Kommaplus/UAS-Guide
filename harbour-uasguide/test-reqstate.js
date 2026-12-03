@@ -1,5 +1,6 @@
 // Machine test of reqstate.js - the tick state and export builder
-// for the technical-requirements checklist (v0.2.13).
+// for the technical-requirements checklist (v0.2.14), including the
+// relevance filter from category.js reqSections.
 // Run: node test-reqstate.js
 load = function () {}
 var fs = require('fs')
@@ -17,6 +18,26 @@ function eq(name, got, want) {
 function has(name, hay, needle) {
     eq(name, hay.indexOf(needle) !== -1, true)
 }
+function lacks(name, hay, needle) {
+    eq(name + ' (absent)', hay.indexOf(needle), -1)
+}
+// The display structure the page builds: the uaReq entry with its
+// sections passed through the relevance filter for the entered data.
+function disp(id, d) {
+    var e = uaReq(id)
+    return { id: e.id, label: e.label, intro: e.intro,
+             sections: reqSections(e, d) }
+}
+function titles(e) {
+    return e.sections.map(function (s) { return s.title })
+}
+function joined(e) {
+    var t = []
+    for (var i = 0; i < e.sections.length; ++i)
+        for (var j = 0; j < e.sections[i].items.length; ++j)
+            t.push(e.sections[i].items[j].req)
+    return t.join(' ')
+}
 
 // --- tick state store ---
 eq('unchecked by default', isChecked('A2', 0, 0), false)
@@ -29,8 +50,8 @@ setChecked('A2', 1, 2, true)
 clear('A2')
 eq('clear removes the entries of that category', isChecked('A2', 1, 2), false)
 
-// --- counts on a real UA_REQ entry ---
-var a2 = uaReq('A2')
+// --- counts on a filtered display (no filtering data: raw = display) ---
+var a2 = disp('A2', null)
 var total2 = countTotal(a2)
 eq('total counts every item', total2 > 10, true)
 eq('nothing documented initially', countChecked(a2), 0)
@@ -50,19 +71,98 @@ has('references included', txt, '(Annex Part 3)')
 has('section title in export', txt, a2.sections[0].title)
 has('still-to-document list present', txt, 'Still to document:')
 has('advisory footer in export', txt, 'Advisory only')
+has('advisory footer cites 2019/945', txt, '2019/945')
 
-// --- fully documented export ---
-var a1 = uaReq('A1')
-for (var s = 0; s < a1.sections.length; ++s)
-    for (var i = 0; i < a1.sections[s].items.length; ++i)
-        setChecked('A1', s, i, true)
-var txt2 = exportText(a1)
-has('all documented count', txt2, 'Documented: ' + countTotal(a1) + ' of ' + countTotal(a1) + ' requirements')
+// --- swarm filter: the section appears only for swarm operations ---
+var soraN = disp('SORA', { swarm: false })
+var swarmText = 'Swarm / multiple UA per pilot'
+eq('no swarm: section absent', titles(soraN).indexOf(swarmText), -1)
+eq('no swarm: two sections', soraN.sections.length, 2)
+var soraY = disp('SORA', { swarm: true })
+has('swarm: section present', titles(soraY).join('|'), swarmText)
+eq('swarm: three sections', soraY.sections.length, 3)
+var txN = exportText(soraN)
+var txY = exportText(soraY)
+lacks('no-swarm export hides the swarm section', txN, 'Swarm')
+lacks('no-swarm export hides its items', txN, 'cascade')
+has('swarm export shows the swarm section', txY, 'Swarm')
+has('swarm export shows its items', txY, 'cascade')
+
+// --- drop function filter: the Annex E.3 FTB section only when dropping is selected ---
+var soraD = disp('SORA', { dropObjects: true })
+has('drop on: section present', titles(soraD).join('|'), 'Drop function')
+has('drop export shows the drop design requirement', exportText(soraD), 'covers a drop function')
+var soraNoD = disp('SORA', { dropObjects: false })
+lacks('drop off: section absent', titles(soraNoD).join('|'), 'Drop function')
+lacks('drop-off export hides the drop design requirement', exportText(soraNoD), 'covers a drop function')
+
+// --- A1 filter: only the class matching the entered mass ---
+var a1light = disp('A1', { massKg: 0.2 })
+has('0.2 kg keeps C0', titles(a1light).join('|'), 'Class C0')
+lacks('0.2 kg hides C1', titles(a1light).join('|'), 'Class C1')
+var a1heavy = disp('A1', { massKg: 0.5 })
+has('0.5 kg keeps C1', titles(a1heavy).join('|'), 'Class C1')
+lacks('0.5 kg hides C0', titles(a1heavy).join('|'), 'Class C0')
+var a1both = disp('A1', { massKg: null })
+has('no mass keeps C0', titles(a1both).join('|'), 'Class C0')
+has('no mass keeps C1', titles(a1both).join('|'), 'Class C1')
+eq('filtered A1 keeps original indices (s)', a1heavy.sections[0].items[0].s, 1)
+eq('filtered A1 keeps original indices (i)', a1heavy.sections[0].items[0].i, 0)
+eq('manufacturer declaration section survives', a1heavy.sections[1].items[0].s, 2)
+lacks('0.5 kg export hides the C0 follow-me item', exportText(a1heavy), 'follow-me')
+has('0.5 kg export shows a C1 item', exportText(a1heavy), 'MTOM under 900 g')
+// ticks made on the light UA keep working on the heavy display (same original keys)
+setChecked('A1', 1, 0, true)
+has('tick under the C1 section still counted', exportText(a1heavy), '[x] ')
+lacks('filtered-out section not counted as missing', exportText(a1heavy), 'follow-me')
+clear('A1')
+
+// --- A3 filter: privately built only while the class is unknown ---
+var a3marked = disp('A3', { classMarked: true })
+lacks('class marked hides privately built', titles(a3marked).join('|'), 'Privately built')
+var a3plain = disp('A3', { classMarked: false })
+has('class unknown keeps privately built', titles(a3plain).join('|'), 'Privately built')
+var a3null = disp('A3', null)
+has('no data keeps privately built', titles(a3null).join('|'), 'Privately built')
+
+// --- STS route filter: C5/C6 class checklist vs the PDRA route ---
+var sts5 = disp('STS01', { classIdx: 6, classC5: true })
+has('C5 selected keeps the FTS section', titles(sts5).join('|'), 'Flight termination')
+lacks('C5 selected hides the PDRA route', titles(sts5).join('|'), 'PDRA')
+var stsp = disp('STS01', { classIdx: 1, classC5: false })
+eq('no C5: only the PDRA section', stsp.sections.length, 1)
+has('no C5: PDRA section shown', titles(stsp).join('|'), 'PDRA-S01')
+has('no C5 export mentions the authorisation', exportText(stsp), 'operational authorisation')
+lacks('no C5 export hides the class items', exportText(stsp), 'Flight termination')
+var sts6 = disp('STS02', { classIdx: 7, classC6: true })
+lacks('C6 selected hides the PDRA route', titles(sts6).join('|'), 'PDRA')
+has('C6 selected keeps the containment section', titles(sts6).join('|'), 'Containment')
+var stsq = disp('STS02', { classIdx: 2, classC6: false })
+eq('no C6: only the PDRA section', stsq.sections.length, 1)
+has('no C6: PDRA section shown', titles(stsq).join('|'), 'PDRA-S02')
+
+// --- A3 C3/C4 filter ---
+var a3c3 = disp('A3', { classIdx: 4, classMarked: true })
+has('C3 selected keeps the C3 section', titles(a3c3).join('|'), 'Class C3')
+lacks('C3 selected hides the C4 section', titles(a3c3).join('|'), 'Class C4')
+lacks('C3 selected hides privately built', titles(a3c3).join('|'), 'Privately built')
+var a3c4 = disp('A3', { classIdx: 5, classMarked: true })
+has('C4 selected keeps the C4 section', titles(a3c4).join('|'), 'Class C4')
+lacks('C4 selected hides the C3 section', titles(a3c4).join('|'), 'Class C3')
+
+// --- fully documented export of a filtered list ---
+var a1full = disp('A1', { massKg: 0.2 })
+for (var s = 0; s < a1full.sections.length; ++s)
+    for (var i = 0; i < a1full.sections[s].items.length; ++i)
+        setChecked('A1', a1full.sections[s].items[i].s, a1full.sections[s].items[i].i, true)
+var txt2 = exportText(a1full)
+has('all documented count', txt2, 'Documented: ' + countTotal(a1full) + ' of ' + countTotal(a1full) + ' requirements')
 has('none missing message', txt2, '(none - all requirements documented)')
+lacks('full-tick export hides filtered-out C1 items', txt2, '81 dB(A)')
 clear('A1')
 
 // --- the UNKNOWN entry exports without crashing ---
-var unk = uaReq('UNKNOWN')
+var unk = disp('UNKNOWN', null)
 var txt3 = exportText(unk)
 eq('unknown export runs', txt3.length > 0, true)
 has('unknown has zero total', txt3, '0 of 0 requirements')

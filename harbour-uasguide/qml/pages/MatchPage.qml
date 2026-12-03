@@ -13,6 +13,9 @@ Page {
 
     property var match: null
     property var qc: null
+    property var matchData: null
+
+    Component.onCompleted: recalc()
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))
@@ -37,8 +40,10 @@ Page {
             sparselyPopulated: sparselySwitch.checked,
             within1km: within1kmSwitch.checked,
             swarm: swarmSwitch.checked,
-            classC5: classCombo.currentIndex === 5,
-            classC6: classCombo.currentIndex === 6,
+            classC5: classCombo.currentIndex === 6,
+            classC6: classCombo.currentIndex === 7,
+            classMarked: classCombo.currentIndex >= 1 && classCombo.currentIndex <= 5,
+            classIdx: classCombo.currentIndex,
             opType: opType,
             dimM: parseNum(dimField.text)
         }
@@ -46,6 +51,7 @@ Page {
 
     function recalc() {
         var d = collect()
+        matchData = d
         match = Category.matchCategory(d)
         // SORA estimate: needs the UAS numbers; ground/air may stay Unknown.
         qc = (d.massKg !== null && d.speedMs !== null)
@@ -121,7 +127,8 @@ Page {
                     MenuItem { text: "C0" }
                     MenuItem { text: "C1" }
                     MenuItem { text: "C2" }
-                    MenuItem { text: "C3 / C4" }
+                    MenuItem { text: "C3" }
+                    MenuItem { text: "C4" }
                     MenuItem { text: "C5" }
                     MenuItem { text: "C6" }
                 }
@@ -302,7 +309,8 @@ Page {
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge
                 visible: page.match !== null
-                onClicked: pageStack.push("MatchReqPage.qml", { verdictId: page.match.verdict.id })
+                onClicked: pageStack.push("MatchReqPage.qml",
+                        { verdictId: page.match.verdict.id, matchData: page.matchData })
             }
 
             SectionHeader { text: "The category ladder"; visible: page.match !== null }

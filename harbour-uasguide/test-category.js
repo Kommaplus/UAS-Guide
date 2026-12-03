@@ -29,7 +29,8 @@ function mk(o) {
               maxHeightOk: true, overAssemblies: false, dropObjects: false,
               uninvolved30m: true, lowSpeed5ms: false, nearAssemblies150m: true,
               controlledArea: false, sparselyPopulated: false, within1km: false,
-              classC5: false, classC6: false, swarm: false }
+              classC5: false, classC6: false, swarm: false, classIdx: 0,
+              classMarked: false }
     for (var k in o) d[k] = o[k]
     return d
 }
@@ -225,7 +226,7 @@ has('STS01 declaration offers PDRA-S01 without C5', reqText(uaReq('STS01')), 'PD
 has('STS02 declaration offers PDRA-S02 without C6', reqText(uaReq('STS02')), 'PDRA-S02')
 has('SORA mentions OSO #04', reqText(uaReq('SORA')), 'OSO #04')
 has('SORA cites the FTB route Annex E section E.3', reqRefs(uaReq('SORA')), 'E.3')
-eq('SORA has OSO, documentation and swarm sections', uaReq('SORA').sections.length === 3 && sectionByTitle(uaReq('SORA'), 'OSOs') !== null, true)
+eq('SORA has OSO, documentation, drop and swarm sections', uaReq('SORA').sections.length === 4 && sectionByTitle(uaReq('SORA'), 'OSOs') !== null, true)
 eq('SORA requirements have a swarm section', sectionByTitle(uaReq('SORA'), 'Swarm') !== null, true)
 has('swarm section cites the one-UA rules', itemText(sectionByTitle(uaReq('SORA'), 'Swarm') || { items: [] }), 'UAS.STS-01.040(2)(d)')
 eq('A1 has at least three sections', uaReq('A1').sections.length >= 3, true)
@@ -254,6 +255,75 @@ has('swarm unknown mass still listed', m30.missing, 'UA mass')
 var m31 = matchCategory(mk({ swarm: true, speedMs: 4, controlledArea: true, classC5: true }))
 eq('swarm blocks STS-01 even with C5 and controlled area', m31.verdict.id, 'SORA')
 has('STS-01 swarm reason mentions no swarm ops', m31.rows[3].reasons, 'no swarm operations')
+
+// --- relevance filter reqSections (v0.2.14) ---
+function dispTitles(id, d) {
+    return reqSections(uaReq(id), d).map(function (s) { return s.title })
+}
+// no data: nothing can be filtered out
+eq('STS01 without data keeps all sections', reqSections(uaReq('STS01'), null).length, uaReq('STS01').sections.length)
+eq('SORA without data hides the swarm section (nothing selected)', reqSections(uaReq('SORA'), null).length, 2)
+// swarm gating
+eq('SORA swarm off: 2 sections', reqSections(uaReq('SORA'), mk({ swarm: false })).length, 2)
+eq('SORA swarm on: 3 sections', reqSections(uaReq('SORA'), mk({ swarm: true })).length, 3)
+eq('SORA swarm section gated away', dispTitles('SORA', mk({ swarm: false })).join('|').indexOf('Swarm'), -1)
+has('SORA swarm section present when on', dispTitles('SORA', mk({ swarm: true })), 'Swarm')
+// drop function gating: the Annex E.3 FTB section only when dropping is selected
+eq('SORA drop off: 2 sections', reqSections(uaReq('SORA'), mk({ dropObjects: false })).length, 2)
+eq('SORA drop on: 3 sections', reqSections(uaReq('SORA'), mk({ dropObjects: true })).length, 3)
+eq('SORA drop section gated away', dispTitles('SORA', mk({ dropObjects: false })).join('|').indexOf('Drop function'), -1)
+has('SORA drop section present when on', dispTitles('SORA', mk({ dropObjects: true })), 'Drop function')
+has('drop section cites the FTB route', itemText(sectionByTitle(uaReq('SORA'), 'Drop function') || { items: [] }), 'E.3')
+eq('drop and swarm together: 4 sections', reqSections(uaReq('SORA'), mk({ dropObjects: true, swarm: true })).length, 4)
+// A1 mass gating
+has('A1 at 0.2 kg keeps C0', dispTitles('A1', mk({ massKg: 0.2 })), 'Class C0')
+eq('A1 at 0.2 kg hides C1', dispTitles('A1', mk({ massKg: 0.2 })).join('|').indexOf('Class C1'), -1)
+has('A1 at 0.5 kg keeps C1', dispTitles('A1', mk({ massKg: 0.5 })), 'Class C1')
+eq('A1 at 0.5 kg hides C0', dispTitles('A1', mk({ massKg: 0.5 })).join('|').indexOf('Class C0'), -1)
+has('A1 unknown mass keeps C0', dispTitles('A1', mk({ massKg: null })), 'Class C0')
+has('A1 unknown mass keeps C1', dispTitles('A1', mk({ massKg: null })), 'Class C1')
+// original indices preserved through the filter
+var a1c1 = reqSections(uaReq('A1'), mk({ massKg: 0.5 }))
+eq('filtered A1 first C1 item keeps s === 1', a1c1[0].items[0].s, 1)
+eq('filtered A1 first C1 item keeps i === 0', a1c1[0].items[0].i, 0)
+eq('filtered A1 declaration keeps its original index', a1c1[1].items[0].s, 2)
+// every kept item carries its original indices
+eq('all filtered items annotated', a1c1.every(function (sec) {
+    return sec.items.every(function (it) { return it.s !== undefined && it.i !== undefined })
+}), true)
+// A3 privately built gating
+eq('A3 class marked hides privately built', dispTitles('A3', mk({ classMarked: true })).join('|').indexOf('Privately built'), -1)
+has('A3 class unknown keeps privately built', dispTitles('A3', mk({ classMarked: false })), 'Privately built')
+// A3 C3/C4 gating (menu: 4 = C3, 5 = C4)
+has('A3 with C3 keeps the C3 section', dispTitles('A3', mk({ classIdx: 4, classMarked: true })), 'Class C3')
+eq('A3 with C3 hides the C4 section', dispTitles('A3', mk({ classIdx: 4, classMarked: true })).join('|').indexOf('Class C4'), -1)
+has('A3 with C4 keeps the C4 section', dispTitles('A3', mk({ classIdx: 5, classMarked: true })), 'Class C4')
+eq('A3 with C4 hides the C3 section', dispTitles('A3', mk({ classIdx: 5, classMarked: true })).join('|').indexOf('Class C3'), -1)
+has('A3 class unknown keeps the C3 section', dispTitles('A3', mk({})), 'Class C3')
+has('A3 class unknown keeps the C4 section', dispTitles('A3', mk({})), 'Class C4')
+// STS-01/STS-02 route gating: full class checklist with the marking, PDRA route without
+has('STS01 with C5 keeps the class checklist', dispTitles('STS01', mk({ classIdx: 6, classC5: true })), 'Class C5 basis')
+eq('STS01 with C5 hides the PDRA route', dispTitles('STS01', mk({ classIdx: 6, classC5: true })).join('|').indexOf('PDRA'), -1)
+eq('STS01 without C5 shows only the PDRA route', dispTitles('STS01', mk({ classIdx: 1, classC5: false })).length, 1)
+has('STS01 without C5 shows the PDRA section', dispTitles('STS01', mk({ classIdx: 1, classC5: false })), 'PDRA-S01')
+has('STS02 with C6 keeps the class checklist', dispTitles('STS02', mk({ classIdx: 7, classC6: true })), 'Class C6 basis')
+eq('STS02 with C6 hides the PDRA route', dispTitles('STS02', mk({ classIdx: 7, classC6: true })).join('|').indexOf('PDRA'), -1)
+eq('STS02 without C6 shows only the PDRA route', dispTitles('STS02', mk({ classIdx: 1, classC6: false })).length, 1)
+has('STS02 without C6 shows the PDRA section', dispTitles('STS02', mk({ classIdx: 1, classC6: false })), 'PDRA-S02')
+has('STS01 class unknown keeps both routes', dispTitles('STS01', mk({})), 'PDRA')
+eq('STS01 has 7 sections in UA_REQ', uaReq('STS01').sections.length, 7)
+eq('STS02 has 7 sections in UA_REQ', uaReq('STS02').sections.length, 7)
+// reqNotes: shown when the data leaves several options open
+has('A1 note when mass unknown', reqNotes(uaReq('A1'), mk({ massKg: null })), 'mass not entered')
+eq('A1 no note when mass entered', reqNotes(uaReq('A1'), mk({ massKg: 0.5 })).length, 0)
+has('A3 note when class unknown', reqNotes(uaReq('A3'), mk({})), 'Class marking not selected')
+eq('A3 no note when class selected', reqNotes(uaReq('A3'), mk({ classIdx: 4, classMarked: true })).length, 0)
+has('STS01 note when class unknown', reqNotes(uaReq('STS01'), mk({})), 'both routes')
+eq('STS01 no note with C5', reqNotes(uaReq('STS01'), mk({ classIdx: 6, classC5: true })).length, 0)
+eq('STS01 no note without C5', reqNotes(uaReq('STS01'), mk({ classIdx: 1, classC5: false })).length, 0)
+eq('STS02 no note without C6', reqNotes(uaReq('STS02'), mk({ classIdx: 1, classC6: false })).length, 0)
+eq('SORA never needs a note', reqNotes(uaReq('SORA'), mk({})).length, 0)
+has('STS01 note also without any data', reqNotes(uaReq('STS01'), null), 'Class marking not selected')
 
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')

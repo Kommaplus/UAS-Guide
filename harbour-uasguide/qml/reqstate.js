@@ -1,10 +1,12 @@
 .pragma library
 
-// Checklist state for the technical-requirements page (v0.2.13):
+// Checklist state for the technical-requirements page (v0.2.14):
 // which requirements the user has ticked, stored per verdict category
-// and section/item index. Kept in memory for the whole app session,
-// so the ticks survive leaving and reopening the page. Also builds the
-// plain-text export of the checklist for the operator or manufacturer.
+// and the ORIGINAL section/item index, so the ticks survive both page
+// changes and the relevance filter (which may drop sections). Kept in
+// memory for the whole app session. Also builds the plain-text export
+// of the checklist for the operator or manufacturer, containing only
+// the sections relevant to the entered data.
 
 var CHECKED = {}
 
@@ -30,12 +32,26 @@ function clear(id) {
     }
 }
 
+// Original indices of an item: the reqSections filter annotates every
+// item with its original section/item index (s, i) so the tick state
+// stays stable when sections are filtered out; raw entries fall back
+// to the loop indices.
+function origSec(it, s) {
+    return it.s !== undefined ? it.s : s
+}
+
+function origItem(it, i) {
+    return it.i !== undefined ? it.i : i
+}
+
 function countChecked(entry) {
     var n = 0
     for (var s = 0; s < entry.sections.length; ++s)
-        for (var i = 0; i < entry.sections[s].items.length; ++i)
-            if (isChecked(entry.id, s, i))
+        for (var i = 0; i < entry.sections[s].items.length; ++i) {
+            var it = entry.sections[s].items[i]
+            if (isChecked(entry.id, origSec(it, s), origItem(it, i)))
                 ++n
+        }
     return n
 }
 
@@ -47,7 +63,8 @@ function countTotal(entry) {
 }
 
 // Plain-text export of the checklist with the current tick state,
-// ready to email or save from the report page.
+// ready to email or save from the report page. Only the sections the
+// reqSections filter kept relevant appear in the export.
 function exportText(entry) {
     var done = countChecked(entry)
     var total = countTotal(entry)
@@ -61,7 +78,7 @@ function exportText(entry) {
         lines.push(entry.sections[s].title)
         for (var i = 0; i < entry.sections[s].items.length; ++i) {
             var it = entry.sections[s].items[i]
-            lines.push((isChecked(entry.id, s, i) ? '[x] ' : '[ ] ') +
+            lines.push((isChecked(entry.id, origSec(it, s), origItem(it, i)) ? '[x] ' : '[ ] ') +
                        it.req + '  (' + it.ref + ')')
         }
         lines.push('')
@@ -70,10 +87,10 @@ function exportText(entry) {
     var missing = 0
     for (var s2 = 0; s2 < entry.sections.length; ++s2) {
         for (var i2 = 0; i2 < entry.sections[s2].items.length; ++i2) {
-            if (!isChecked(entry.id, s2, i2)) {
+            var it2 = entry.sections[s2].items[i2]
+            if (!isChecked(entry.id, origSec(it2, s2), origItem(it2, i2))) {
                 ++missing
-                lines.push(missing + '. ' + entry.sections[s2].items[i2].req +
-                           '  (' + entry.sections[s2].items[i2].ref + ')')
+                lines.push(missing + '. ' + it2.req + '  (' + it2.ref + ')')
             }
         }
     }
