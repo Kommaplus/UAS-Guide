@@ -181,99 +181,267 @@ function exportText(entry) {
     return lines.join('\n')
 }
 
-// Escape text for the flat ODS spreadsheet: XML entities only,
-// Danish letters pass straight through as UTF-8.
-function escXml(t) {
+// Escape text for PDF literal strings: parentheses and backslash get a
+// backslash, tab/newline become spaces, Danish letters and common
+// punctuation become cp1252 octal escapes, anything else a question mark.
+// The result is pure ASCII, so the file byte length equals the string
+// length and the PDF cross-reference table stays correct.
+function escPdf(t) {
     var s = String(t === undefined || t === null ? '' : t)
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+    var map = { 8211: '\\226', 8212: '\\227', 8216: '\\221', 8217: '\\222',
+                8220: '\\223', 8221: '\\224', 8226: '\\225', 8230: '\\205', 8364: '\\200' }
+    var out = ''
+    for (var i = 0; i < s.length; ++i) {
+        var c = s.charCodeAt(i)
+        if (c === 40 || c === 41 || c === 92)
+            out += '\\' + s.charAt(i)
+        else if (c >= 32 && c < 127)
+            out += s.charAt(i)
+        else if (c === 9 || c === 10 || c === 13)
+            out += ' '
+        else if (map[c] !== undefined)
+            out += map[c]
+        else if (c > 32 && c < 256) {
+            var oct = c.toString(8)
+            while (oct.length < 3)
+                oct = '0' + oct
+            out += '\\' + oct
+        }
+        else
+            out += '?'
+    }
+    return out
 }
 
-// Flat ODS spreadsheet export (.fods): a single XML file, no zip, so the
-// app can write it as plain text. Opens directly in Euro-Office or
-// LibreOffice as a real spreadsheet: editable cells, colored status and
-// sortable columns - ready for Nextcloud, the PC or an email attachment.
-function exportOds(entry) {
+// Wrap text for a PDF table cell: word wrap, then hard-split any word
+// that is still longer than the cell width so nothing overflows.
+function pdfWrap(t, maxChars) {
+    var wrapped = wrapText(String(t), maxChars)
+    var lines = []
+    for (var i = 0; i < wrapped.length; ++i) {
+        var l = wrapped[i]
+        while (l.length > maxChars) {
+            lines.push(l.slice(0, maxChars))
+            l = l.slice(maxChars)
+        }
+        lines.push(l)
+    }
+    return lines
+}
+
+// PDF table export (A4, Helvetica). Save as .pdf, open anywhere: on the
+// phone, on the PC, in Nextcloud, in any email app - it always shows as
+// a finished, styled table with colored status, no special program needed.
+function exportPdf(entry) {
     var done = countChecked(entry)
     var total = countTotal(entry)
     var missing = total - done
-    var o = []
-    o.push('<?xml version="1.0" encoding="UTF-8"?>')
-    o.push('<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2">')
-    var BORDER = 'fo:border="0.5pt solid #999999" fo:wrap-option="wrap"'
-    o.push('<office:automatic-styles>')
-    o.push('<style:style style:name="cTitle" style:family="table-cell"><style:text-properties fo:font-size="14pt" fo:font-weight="bold"/></style:style>')
-    o.push('<style:style style:name="cMeta" style:family="table-cell"/>')
-    o.push('<style:style style:name="cHdr" style:family="table-cell"><style:table-cell-properties fo:background-color="#e0e0e0" ' + BORDER + '/><style:text-properties fo:font-weight="bold"/></style:style>')
-    o.push('<style:style style:name="cNum" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/></style:style>')
-    o.push('<style:style style:name="cTxt" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/></style:style>')
-    o.push('<style:style style:name="cDoc" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#3fb950" fo:font-weight="bold"/></style:style>')
-    o.push('<style:style style:name="cMiss" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#f85149" fo:font-weight="bold"/></style:style>')
-    o.push('<style:style style:name="cMit" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#555555"/></style:style>')
-    o.push('<style:style style:name="cEv" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#555555" fo:font-style="italic"/></style:style>')
-    var widths = ['1.2cm', '3.5cm', '2.2cm', '9cm', '4cm', '4cm', '6cm']
-    for (var w = 0; w < widths.length; ++w)
-        o.push('<style:style style:name="co' + (w + 1) + '" style:family="table-column"><style:column-properties style:column-width="' + widths[w] + '"/></style:style>')
-    o.push('</office:automatic-styles>')
-    o.push('<office:body>')
-    o.push('<office:spreadsheet>')
-    o.push('<table:table table:name="Requirements">')
-    for (var c = 0; c < widths.length; ++c)
-        o.push('<table:table-column table:style-name="co' + (c + 1) + '"/>')
+    var M = 40, W = 595, H = 842
+    // Column x positions: # / Status / Requirement / Reference / Evidence
+    var colX = [M, 60, 122, 406, 486, 555]
+    var GREEN = '0.25 0.75 0.35', RED = '0.95 0.32 0.29'
+    var GREY = '0.4 0.4 0.4', DARK = '0 0 0'
+    var pages = [], cur = '', y = 0
 
-    function metaRow(style, s) {
-        o.push('<table:table-row><table:table-cell office:value-type="string" table:style-name="' +
-               style + '"><text:p>' + escXml(s) + '</text:p></table:table-cell></table:table-row>')
-    }
-    function cell(style, s) {
-        return '<table:table-cell office:value-type="string" table:style-name="' + style +
-               '"><text:p>' + escXml(s) + '</text:p></table:table-cell>'
-    }
-    function numCell(n) {
-        return '<table:table-cell office:value-type="float" office:value="' + n +
-               '" table:style-name="cNum"><text:p>' + n + '</text:p></table:table-cell>'
+    function drawText(x, baseY, fs, font, col, s) {
+        cur += 'BT /' + font + ' ' + fs + ' Tf ' + col + ' rg ' +
+               '1 0 0 1 ' + x + ' ' + baseY + ' Tm (' + escPdf(s) + ') Tj ET\n'
     }
 
-    metaRow('cTitle', 'UAS Guide - Requirements and evidence')
-    metaRow('cMeta', 'Category: ' + entry.label)
-    metaRow('cMeta', 'Documented: ' + done + ' of ' + total + ' requirements')
-    metaRow('cMeta', 'Exported: ' + exportStamp())
-    metaRow('cMeta', 'Legend: DOCUMENTED = documentation available; MISSING = not documented, with its suggested mitigation.')
-    if (missing === 0)
-        metaRow('cMeta', 'Summary: all ' + total + ' requirements documented.')
-    else
-        metaRow('cMeta', 'Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING rows).')
-    metaRow('cMeta', entry.intro)
-    metaRow('cMeta', 'Advisory only - the class requirements live in the Annex to Delegated Regulation (EU) 2019/945 and the operational rules in Regulation (EU) 2019/947; the SORA references follow JARUS SORA 2.5 (2024).')
-    o.push('<table:table-row><table:table-cell/></table:table-row>')
-    o.push('<table:table-row>' +
-           cell('cHdr', '#') + cell('cHdr', 'Section') + cell('cHdr', 'Status') +
-           cell('cHdr', 'Requirement') + cell('cHdr', 'Reference') +
-           cell('cHdr', 'Evidence / appendix') +
-           cell('cHdr', 'Suggested mitigation if not documented') +
-           '</table:table-row>')
+    function borders(top, h) {
+        var bot = top - h
+        cur += '0.75 w\n0.55 0.55 0.55 RG\n'
+        cur += colX[0] + ' ' + bot + ' ' + (W - 2 * M) + ' ' + h + ' re S\n'
+        for (var c = 1; c < 5; ++c)
+            cur += colX[c] + ' ' + bot + ' m ' + colX[c] + ' ' + top + ' l S\n'
+    }
+
+    function startPage() {
+        cur = ''
+        y = H - M - 10
+    }
+
+    function endPage() {
+        pages.push(cur)
+    }
+
+    // A cell holds pre-wrapped lines: [ [text, fs, font, color], ... ]
+    function tableRow(cells, bgFill) {
+        var maxLines = 0
+        for (var c = 0; c < 5; ++c)
+            if (cells[c].length > maxLines)
+                maxLines = cells[c].length
+        var h = Math.max(22, maxLines * 11 + 8)
+        if (y - h < M + 26) {
+            endPage()
+            startPage()
+            tableHeader()
+        }
+        if (bgFill !== '') {
+            var bot = y - h
+            cur += '0.93 0.93 0.93 rg ' + colX[0] + ' ' + bot + ' ' +
+                   (W - 2 * M) + ' ' + h + ' re f\n'
+        }
+        borders(y, h)
+        for (var cc = 0; cc < 5; ++cc) {
+            for (var l = 0; l < cells[cc].length; ++l) {
+                var ln = cells[cc][l]
+                drawText(colX[cc] + 4, y - 4 - ln[1] - l * 11,
+                         ln[1], ln[2], ln[3], ln[0])
+            }
+        }
+        y -= h + 3
+    }
+
+    function wrapCell(t, cw, fs) {
+        var lines = pdfWrap(t, Math.floor((cw - 8) / (fs * 0.52)))
+        var out = []
+        for (var i = 0; i < lines.length; ++i)
+            out.push([lines[i], fs, 'F1', DARK])
+        return out
+    }
+
+    function tableHeader() {
+        var labels = ['#', 'Status', 'Requirement', 'Reference', 'Evidence / appendix']
+        var cells = []
+        var maxLines = 0
+        for (var c = 0; c < 5; ++c) {
+            var ls = pdfWrap(labels[c], Math.floor((colX[c + 1] - colX[c] - 8) / (9 * 0.58)))
+            if (ls.length > maxLines)
+                maxLines = ls.length
+            var cell = []
+            for (var i = 0; i < ls.length; ++i)
+                cell.push([ls[i], 9, 'F2', DARK])
+            cells.push(cell)
+        }
+        var h = Math.max(20, maxLines * 11 + 8)
+        var bot = y - h
+        cur += '0.93 0.93 0.93 rg ' + colX[0] + ' ' + bot + ' ' +
+               (W - 2 * M) + ' ' + h + ' re f\n'
+        borders(y, h)
+        for (var cc = 0; cc < 5; ++cc)
+            for (var l = 0; l < cells[cc].length; ++l)
+                drawText(colX[cc] + 4, y - 4 - 9 - l * 11, 9, 'F2', DARK, cells[cc][l][0])
+        y -= h + 3
+    }
+
+    function flowLine(s, fs, font, col) {
+        if (y - 12 < M + 26) {
+            endPage()
+            startPage()
+        }
+        drawText(M, y - fs, fs, font, col, s)
+        y -= 12
+    }
+
+    // ---- page 1: title and meta block ----
+    startPage()
+    drawText(M, y - 15, 15, 'F2', DARK, 'UAS GUIDE - REQUIREMENTS AND EVIDENCE')
+    y -= 28
+    flowLine('Category: ' + entry.label, 9, 'F1', DARK)
+    flowLine('Documented: ' + done + ' of ' + total + ' requirements', 9, 'F1', DARK)
+    flowLine('Exported: ' + exportStamp(), 9, 'F1', DARK)
+    flowLine('Legend: DOCUMENTED = documentation available; MISSING = not documented, with its mitigation.', 9, 'F1', DARK)
+    y -= 8
+
     var num = 0
     for (var s = 0; s < entry.sections.length; ++s) {
+        if (y - 30 < M + 26) {
+            endPage()
+            startPage()
+        }
+        drawText(M, y - 11, 11, 'F2', DARK, entry.sections[s].title)
+        y -= 16
+        tableHeader()
         for (var i = 0; i < entry.sections[s].items.length; ++i) {
             var it = entry.sections[s].items[i]
             var sec = origSec(it, s), item = origItem(it, i)
             ++num
             var checked = isChecked(entry.id, sec, item)
             var ev = getEvidence(entry.id, sec, item)
-            o.push('<table:table-row>' +
-                   numCell(num) +
-                   cell('cTxt', entry.sections[s].title) +
-                   cell(checked ? 'cDoc' : 'cMiss', checked ? 'DOCUMENTED' : 'MISSING') +
-                   cell('cTxt', it.req) +
-                   cell('cTxt', it.ref) +
-                   cell('cEv', ev) +
-                   cell('cMit', (!checked && it.mit) ? it.mit : '') +
-                   '</table:table-row>')
+            var reqCell = wrapCell(it.req, colX[3] - colX[2], 9)
+            if (!checked && it.mit) {
+                var mitLines = pdfWrap('If not documented: ' + it.mit,
+                                       Math.floor((colX[3] - colX[2] - 12) / (8 * 0.52)))
+                for (var ml = 0; ml < mitLines.length; ++ml)
+                    reqCell.push([mitLines[ml], 8, 'F1', GREY])
+            }
+            var cells = [
+                [[String(num), 9, 'F1', DARK]],
+                [[checked ? 'DOCUMENTED' : 'MISSING', 9, 'F2', checked ? GREEN : RED]],
+                reqCell,
+                wrapCell(it.ref, colX[4] - colX[3], 8),
+                ev !== '' ? wrapCell(ev, colX[5] - colX[4], 8) : [['-', 8, 'F3', GREY]]
+            ]
+            if (ev !== '') {
+                for (var e2 = 0; e2 < cells[4].length; ++e2) {
+                    cells[4][e2][2] = 'F3'
+                    cells[4][e2][3] = GREY
+                }
+            }
+            tableRow(cells, '', false)
         }
+        y -= 6
     }
-    o.push('</table:table>')
-    o.push('</office:spreadsheet>')
-    o.push('</office:body>')
-    o.push('</office:document>')
-    return o.join('\n')
+
+    if (missing === 0)
+        flowLine('Summary: all ' + total + ' requirements documented.', 9, 'F2', DARK)
+    else
+        flowLine('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING rows).', 9, 'F2', DARK)
+    y -= 4
+    var introLines = pdfWrap(entry.intro, Math.floor(515 / 4.68))
+    for (var t2 = 0; t2 < introLines.length; ++t2)
+        flowLine(introLines[t2], 9, 'F1', DARK)
+    y -= 4
+    var adv = 'Advisory only - the class requirements live in the Annex to Delegated ' +
+              'Regulation (EU) 2019/945 and the operational rules in Regulation (EU) ' +
+              '2019/947; the SORA references follow JARUS SORA 2.5 (2024).'
+    var advLines = pdfWrap(adv, Math.floor(515 / 4.16))
+    for (var a = 0; a < advLines.length; ++a)
+        flowLine(advLines[a], 8, 'F1', GREY)
+    endPage()
+
+    // ---- assemble the PDF objects ----
+    var n = pages.length
+    for (var p = 0; p < n; ++p) {
+        var pn = 'Page ' + (p + 1) + ' of ' + n
+        pages[p] += 'BT /F1 7 Tf 0.45 0.45 0.45 rg 1 0 0 1 ' + M + ' 26 Tm ' +
+                    '(UAS Guide export - advisory guidance only) Tj ET\n'
+        pages[p] += 'BT /F1 7 Tf 0.45 0.45 0.45 rg 1 0 0 1 ' +
+                    (W - M - pn.length * 3.64) + ' 26 Tm (' + escPdf(pn) + ') Tj ET\n'
+    }
+    var out = '%PDF-1.4\n'
+    var offs = []
+    function addObj(id, body) {
+        offs[id] = out.length
+        out += id + ' 0 obj\n' + body + '\nendobj\n'
+    }
+    var kids = []
+    for (var k = 0; k < n; ++k)
+        kids.push((6 + 2 * k) + ' 0 R')
+    addObj(1, '<< /Type /Catalog /Pages 2 0 R >>')
+    addObj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>')
+    addObj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
+    addObj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
+    addObj(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>')
+    for (var q = 0; q < n; ++q) {
+        var pageId = 6 + 2 * q, contId = pageId + 1
+        addObj(pageId, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] ' +
+                       '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> ' +
+                       '/Contents ' + contId + ' 0 R >>')
+        addObj(contId, '<< /Length ' + (pages[q].length + 1) + ' >>\nstream\n' +
+                       pages[q] + '\nendstream')
+    }
+    var maxId = 5 + 2 * n
+    var xrefPos = out.length
+    out += 'xref\n0 ' + (maxId + 1) + '\n0000000000 65535 f \n'
+    for (var id = 1; id <= maxId; ++id) {
+        var o = String(offs[id])
+        while (o.length < 10)
+            o = '0' + o
+        out += o + ' 00000 n \n'
+    }
+    out += 'trailer\n<< /Size ' + (maxId + 1) + ' /Root 1 0 R >>\n'
+    out += 'startxref\n' + xrefPos + '\n%%EOF'
+    return out
 }

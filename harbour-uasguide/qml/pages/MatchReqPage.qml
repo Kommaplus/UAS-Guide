@@ -133,7 +133,7 @@ Page {
                 visible: page.total > 0
                 onClicked: pageStack.push("ReportPage.qml",
                         { checkEntry: page.display,
-                          odsText: ReqState.exportOds(page.display),
+                          pdfText: ReqState.exportPdf(page.display),
                           reportText: ReqState.exportText(page.display) })
             }
 

@@ -102,49 +102,82 @@ has('ticked evidence row shows DOCUMENTED', txEv2, 'Status: DOCUMENTED')
 has('ticked evidence still exported', txEv2, 'Evidence: Bilag 3: weight log')
 clear('A2')
 
-// --- flat ODS export (v0.2.22): an editable spreadsheet for Euro-Office/Nextcloud ---
+// --- PDF export (v0.2.23): a real styled table readable everywhere ---
 var a2h = disp('A2', null)
 setChecked('A2', 0, 0, true)
 setEvidence('A2', 0, 0, 'Bilag 3: weight log')
-var hx = exportOds(a2h)
-has('ods xml declaration', hx, '<?xml version="1.0" encoding="UTF-8"?>')
-has('ods root element', hx, '<office:document')
-has('ods spreadsheet body', hx, '<office:spreadsheet>')
-has('ods table', hx, '<table:table table:name="Requirements">')
-has('ods header status', hx, '<text:p>Status</text:p>')
-has('ods header requirement', hx, '<text:p>Requirement</text:p>')
-has('ods header reference', hx, '<text:p>Reference</text:p>')
-has('ods header evidence', hx, '<text:p>Evidence / appendix</text:p>')
-has('ods header mitigation', hx, '<text:p>Suggested mitigation if not documented</text:p>')
-has('ods status documented', hx, '<text:p>DOCUMENTED</text:p>')
-has('ods status missing', hx, '<text:p>MISSING</text:p>')
-has('ods documented styled green', hx, '#3fb950')
-has('ods missing styled red', hx, '#f85149')
-has('ods number cell typed float', hx, 'office:value-type="float"')
-has('ods category', hx, 'Category: Open A2')
-has('ods evidence included', hx, 'Bilag 3: weight log')
-has('ods summary line', hx, 'Summary: ')
-has('ods advisory footer', hx, 'Advisory only')
-lacks('ods has no raw pdf', hx, '%PDF')
-lacks('ods has no raw html table', hx, '<table>')
-// structural balance: every row opens and closes
-eq('ods row tags balanced', (hx.match(/<table:table-row>/g) || []).length,
-                        (hx.match(/<\/table:table-row>/g) || []).length)
-// at least one missing row carries a mitigation suggestion in its own cell
-eq('ods mitigation text present', /table:style-name="cMit"><text:p>[^<]/.test(hx), true)
-// escaping: XML entities, Danish letters stay raw UTF-8
-has('ods escapes ampersand', escXml('a & b'), 'a &amp; b')
-has('ods escapes less-than', escXml('a < b'), 'a &lt; b')
-has('ods escapes greater-than', escXml('a > b'), 'a &gt; b')
-has('ods escapes quotes', escXml('a "b"'), 'a &quot;b&quot;')
-has('ods escapes apostrophe', escXml("it's"), 'it&apos;s')
-has('ods keeps danish letters', escXml('v\u00e6gtl\u00f8s \u00c5rhus'), 'v\u00e6gtl\u00f8s \u00c5rhus')
-setEvidence('A2', 0, 0, 'm\u00e5ling (v\u00e6gt) p\u00e5 2 kg')
-var hxDk = exportOds(a2h)
-has('ods keeps danish evidence', hxDk, 'm\u00e5ling (v\u00e6gt) p\u00e5 2 kg')
-setEvidence('A2', 0, 0, 'm\u00e5ling <3> & v\u00e6gt')
-var hxSp = exportOds(a2h)
-has('ods escapes special chars in evidence', hxSp, 'm\u00e5ling &lt;3&gt; &amp; v\u00e6gt')
+var hx = exportPdf(a2h)
+has('pdf header', hx, '%PDF-1.4')
+has('pdf catalog object', hx, '/Type /Catalog')
+has('pdf pages tree', hx, '/Type /Pages')
+has('pdf font objects', hx, '/BaseFont /Helvetica')
+has('pdf bold font', hx, '/Helvetica-Bold')
+has('pdf page object', hx, '/Type /Page')
+has('pdf a4 media box', hx, '/MediaBox [0 0 595 842]')
+has('pdf status cell documented', hx, 'DOCUMENTED')
+has('pdf status cell missing', hx, 'MISSING')
+has('pdf documented uses green', hx, '0.25 0.75 0.35 rg')
+has('pdf missing uses red', hx, '0.95 0.32 0.29 rg')
+has('pdf category', hx, 'Category: Open A2')
+has('pdf evidence included', hx, 'Bilag 3:')
+has('pdf evidence included part 2', hx, 'weight log')
+has('pdf mitigation included', hx, 'If not documented: ')
+has('pdf summary line', hx, 'Summary: ')
+has('pdf advisory footer', hx, 'Advisory only')
+has('pdf xref table', hx, 'xref')
+has('pdf trailer', hx, 'trailer')
+has('pdf eof marker', hx, '%%EOF')
+lacks('pdf has no raw html', hx, '<table>')
+lacks('pdf has no raw rtf', hx, '\\rtf1')
+// xref offsets must point at the object they describe
+function xrefOk(doc) {
+    var xr = doc.indexOf('xref\n0 ')
+    var count = parseInt(doc.substring(xr + 6), 10)
+    var pos = doc.indexOf('\n', xr + 5) + 1
+    var off0 = parseInt(doc.substring(pos, pos + 10), 10)
+    var ok = off0 === 0
+    for (var i = 1; i < count; ++i) {
+        var line = doc.substring(pos + i * 20, pos + i * 20 + 20)
+        var off = parseInt(line, 10)
+        var want = i + ' 0 obj'
+        if (doc.substring(off, off + want.length) !== want)
+            ok = false
+    }
+    return ok
+}
+eq('pdf xref offsets point at their objects', xrefOk(hx), true)
+// startxref must point at the xref table
+var sx = parseInt(hx.substring(hx.indexOf('startxref\n') + 10), 10)
+eq('pdf startxref points at xref', hx.substring(sx, sx + 4), 'xref')
+// content stream lengths must match the /Length value
+function lenOk(doc) {
+    var ok = true
+    var re = /<< \/Length (\d+) >>\nstream\n/g
+    var m
+    while ((m = re.exec(doc)) !== null) {
+        var start = m.index + m[0].length
+        var want = parseInt(m[1], 10)
+        var end = doc.indexOf('\nendstream', start)
+        if (end - start + 1 !== want)
+            ok = false
+    }
+    return ok
+}
+eq('pdf content lengths are exact', lenOk(hx), true)
+// escaping: PDF literal strings and Danish letters
+has('pdf escapes parentheses', escPdf('a (b) c'), 'a \\(b\\) c')
+has('pdf escapes backslash', escPdf('a\\b'), 'a\\\\b')
+has('pdf writes ae as octal', escPdf('vægtlog'), 'v\\346gtlog')
+has('pdf writes oe as octal', escPdf('ø'), '\\370')
+has('pdf writes aa as octal', escPdf('å'), '\\345')
+has('pdf writes capital ae as octal', escPdf('Æ'), '\\306')
+has('pdf maps en dash to cp1252', escPdf('–'), '\\226')
+has('pdf keeps plain ascii', escPdf('OK 123'), 'OK 123')
+has('pdf wrap hard-splits long words', pdfWrap('abcdefabcdefabcdef', 6).join('|'), 'abcdef|abcdef|abcdef')
+setEvidence('A2', 0, 0, 'måling (vægt) på 2 kg')
+var hxDk = exportPdf(a2h)
+has('pdf escapes danish evidence', hxDk, 'm\\345ling \\(v\\346gt\\)')
+has('pdf escapes danish evidence line 2', hxDk, 'p\\345 2 kg')
 setEvidence('A2', 0, 0, 'Bilag 3: weight log')
 clear('A2')
 
