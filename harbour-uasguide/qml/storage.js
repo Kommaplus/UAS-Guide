@@ -1,4 +1,5 @@
-// LocalStorage wrapper: one table of assessment results.
+// LocalStorage wrapper: one table of assessment results plus one table
+// of per-drone checklist answers (v0.2.31).
 .pragma library
 .import QtQuick.LocalStorage 2.0 as Sql
 
@@ -9,6 +10,7 @@ function db() {
 function init() {
     db().transaction(function (tx) {
         tx.executeSql('CREATE TABLE IF NOT EXISTS results(dt TEXT, category TEXT, reasons TEXT)')
+        tx.executeSql('CREATE TABLE IF NOT EXISTS drones(name TEXT PRIMARY KEY, data TEXT)')
     })
 }
 init()
@@ -60,4 +62,45 @@ function remove(dt) {
 
 function clear() {
     db().transaction(function (tx) { tx.executeSql('DELETE FROM results') })
+}
+
+// ---- per-drone checklists (v0.2.31) ----
+// data holds one JSON blob per drone: the { checked, ok, evidence }
+// maps ReqState.droneJson() produces. ReqState stays in charge of the
+// content; this file only stores and fetches it.
+
+// Upsert one drone's answers.
+function saveDrone(name, dataJson) {
+    db().transaction(function (tx) {
+        tx.executeSql('INSERT OR REPLACE INTO drones VALUES(?,?)', [name, dataJson])
+    })
+}
+
+// All drone names, oldest first (insertion order by rowid).
+function droneNames() {
+    var names = []
+    db().readTransaction(function (tx) {
+        var res = tx.executeSql('SELECT name FROM drones ORDER BY rowid')
+        for (var i = 0; i < res.rows.length; ++i)
+            names.push(res.rows.item(i).name)
+    })
+    return names
+}
+
+// One drone's saved JSON blob, or '' when the drone has no saved
+// answers yet.
+function loadDrone(name) {
+    var data = ''
+    db().readTransaction(function (tx) {
+        var res = tx.executeSql('SELECT data FROM drones WHERE name = ?', [name])
+        if (res.rows.length > 0)
+            data = res.rows.item(0).data
+    })
+    return data
+}
+
+function removeDrone(name) {
+    db().transaction(function (tx) {
+        tx.executeSql('DELETE FROM drones WHERE name = ?', [name])
+    })
 }

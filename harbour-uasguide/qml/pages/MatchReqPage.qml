@@ -2,6 +2,7 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../category.js" as Category
 import "../reqstate.js" as ReqState
+import "../storage.js" as Storage
 
 // Technical UA requirements per found category (v0.2.14): what the
 // manufacturer must document, with precise references. Only the
@@ -23,11 +24,28 @@ Page {
     property int documented: 0
     property int compliedNoDoc: 0
     property int total: 0
+    // Per-drone checklists (v0.2.31): droneList holds the saved drone
+    // names, mirDrone mirrors ReqState.droneName() so bindings can
+    // react to it, stateRev is bumped whenever the visible statuses or
+    // evidence texts must be re-read (drone switch, status change).
+    property var droneList: []
+    property string mirDrone: ''
+    property int stateRev: 0
+    property bool newDroneOpen: false
 
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
         VerticalScrollDecorator { }
+
+        PullDownMenu {
+            MenuItem {
+                text: "Remove '" + page.mirDrone + "'"
+                visible: page.mirDrone !== ''
+                onClicked: page.removeCurrentDrone()
+            }
+        }
+
 
         Column {
             id: column
@@ -52,6 +70,68 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
                 text: page.display ? page.display.intro : ""
+            }
+
+            ComboBox {
+                id: droneBox
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                label: "Checklist for:"
+                currentIndex: 0
+                menu: ContextMenu {
+                    MenuItem {
+                        text: "No specific drone"
+                        onClicked: page.selectDrone('')
+                    }
+                    Repeater {
+                        model: page.droneList
+                        MenuItem {
+                            text: modelData
+                            onClicked: page.selectDrone(modelData)
+                        }
+                    }
+                    MenuItem {
+                        text: "New drone..."
+                        onClicked: page.newDroneOpen = true
+                    }
+                }
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Keep this checklist per drone: pick one from your fleet, or add a new one. Each drone keeps its own answers and evidence on this phone, and its export says which drone it is for. 'No specific drone' is the shared checklist."
+            }
+
+            Column {
+                visible: page.newDroneOpen
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                spacing: Theme.paddingSmall
+
+                TextField {
+                    id: newName
+                    width: parent.width
+                    placeholderText: "Drone name, e.g. 'Hexa 1' or 'C2 trainer'"
+                    label: "Name of the drone"
+                    EnterKey.onClicked: { page.addDrone(newName.text); newName.focus = false }
+                }
+                Row {
+                    spacing: Theme.paddingSmall
+                    Button {
+                        text: "Add"
+                        preferredWidth: Theme.buttonWidthMedium
+                        onClicked: page.addDrone(newName.text)
+                    }
+                    Button {
+                        text: "Cancel"
+                        preferredWidth: Theme.buttonWidthMedium
+                        onClicked: { page.newDroneOpen = false; newName.text = ''; page.syncCombo(page.mirDrone) }
+                    }
+                }
             }
 
             Repeater {
@@ -104,8 +184,23 @@ Page {
                             width: parent.width
                             spacing: Theme.paddingSmall
 
-                            property string st: ''
-                            Component.onCompleted: st = ReqState.statusOf(page.verdictId, modelData.s, modelData.i)
+                            // Binding, not a snapshot: re-reads whenever
+                            // page.stateRev changes (status button or a
+                            // drone switch), so a newly loaded drone's
+                            // statuses appear at once.
+                            property string st: {
+                                page.stateRev
+                                return ReqState.statusOf(page.verdictId, modelData.s, modelData.i)
+                            }
+
+                            Connections {
+                                target: page
+                                onStateRevChanged: {
+                                    var e = ReqState.getEvidence(page.verdictId, modelData.s, modelData.i)
+                                    if (evField.text !== e)
+                                        evField.text = e
+                                }
+                            }
 
                             Label {
                                 x: Theme.paddingLarge
@@ -140,7 +235,9 @@ Page {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 preferredWidth: Theme.buttonWidthMedium
                                 onClicked: {
-                                    itemRow.st = ReqState.cycleStatus(page.verdictId, modelData.s, modelData.i)
+                                    ReqState.cycleStatus(page.verdictId, modelData.s, modelData.i)
+                                    page.saveDroneNow()
+                                    page.stateRev++
                                     page.updateCount()
                                 }
                             }
@@ -163,10 +260,14 @@ Page {
                                 text: "Still needed: documentation proving this - a measurement, test record or appendix."
                             }
                             TextField {
+                                id: evField
                                 width: parent.width
                                 placeholderText: "Evidence / appendix (optional)"
                                 text: ReqState.getEvidence(page.verdictId, modelData.s, modelData.i)
-                                onTextChanged: ReqState.setEvidence(page.verdictId, modelData.s, modelData.i, text)
+                                onTextChanged: {
+                                    ReqState.setEvidence(page.verdictId, modelData.s, modelData.i, text)
+                                    page.saveDroneNow()
+                                }
                             }
                         }
                     }
@@ -197,7 +298,67 @@ Page {
 
     onVerdictIdChanged: updateReq()
     onMatchDataChanged: updateReq()
-    Component.onCompleted: updateReq()
+    Component.onCompleted: {
+        droneList = Storage.droneNames()
+        var cur = ReqState.droneName()
+        if (cur !== '' && droneList.indexOf(cur) < 0)
+            cur = ''
+        mirDrone = cur
+        syncCombo(cur)
+        updateReq()
+    }
+
+    // Switch the checklist to one drone (or back to the shared one with
+    // ''). Loads that drone's saved answers, then bumps stateRev so
+    // every row re-reads its status and evidence.
+    function selectDrone(name) {
+        ReqState.setDrone(name)
+        if (name !== '')
+            ReqState.loadDrone(name, Storage.loadDrone(name))
+        mirDrone = ReqState.droneName()
+        syncCombo(mirDrone)
+        stateRev++
+        updateCount()
+    }
+
+    // Write-through: every answer change is saved to the phone at once.
+    function saveDroneNow() {
+        if (ReqState.droneName() !== '')
+            Storage.saveDrone(ReqState.droneName(), ReqState.droneJson())
+    }
+
+    function addDrone(nm) {
+        nm = (nm === undefined || nm === null) ? '' : nm.trim()
+        if (nm === '')
+            return
+        if (droneList.indexOf(nm) < 0) {
+            Storage.saveDrone(nm, '{"checked":{},"ok":{},"evidence":{}}')
+            droneList = Storage.droneNames()
+        }
+        selectDrone(nm)
+        newDroneOpen = false
+        newName.text = ''
+    }
+
+    function removeCurrentDrone() {
+        var n = mirDrone
+        if (n === '')
+            return
+        Remorse.popupAction(page, "Removing '" + n + "'", function () {
+            Storage.removeDrone(n)
+            ReqState.forgetDrone(n)
+            page.droneList = Storage.droneNames()
+            page.selectDrone('')
+        })
+    }
+
+    function syncCombo(name) {
+        if (name === '' || droneList.indexOf(name) < 0) {
+            droneBox.currentIndex = 0
+            return
+        }
+        droneBox.currentIndex = 1 + droneList.indexOf(name)
+    }
 
     function updateReq() {
         var e = Category.uaReq(verdictId)

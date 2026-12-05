@@ -16,6 +16,70 @@ var EVIDENCE = {}
 // authority than a requirement that is not met.
 var OK = {}
 
+// Per-drone checklists (v0.2.31): answers can be kept for one specific
+// drone in the fleet instead of mixed together. DRONE is the name of
+// the drone the checklist is currently for ('' = no specific drone,
+// the shared maps above). DRONE_STATE holds one { checked, ok,
+// evidence } map-set per drone, keyed 'verdictId:section:item' like the
+// shared maps, so a drone keeps its answers under every verdict it has
+// been assessed with. Persisting to disk lives in storage.js (SQLite);
+// this file stays free of QML imports so it can be tested in node.
+var DRONE = ''
+var DRONE_STATE = {}
+
+// Select which drone the checklist is for ('' = no specific drone).
+// Does not copy any answers; loading them is loadDrone().
+function setDrone(name) {
+    DRONE = (name === undefined || name === null) ? '' : String(name)
+}
+
+function droneName() {
+    return DRONE
+}
+
+// The map-set the status/evidence functions act on: the shared maps
+// when no drone is selected, otherwise this drone's map-set (created
+// empty on first use).
+function cur() {
+    if (DRONE === '')
+        return { checked: CHECKED, ok: OK, evidence: EVIDENCE }
+    if (!DRONE_STATE[DRONE])
+        DRONE_STATE[DRONE] = { checked: {}, ok: {}, evidence: {} }
+    return DRONE_STATE[DRONE]
+}
+
+// Replace the active drone's answers with JSON saved earlier
+// (storage.js hands it in). Malformed JSON quietly gives an empty set.
+function loadDrone(name, json) {
+    var st = { checked: {}, ok: {}, evidence: {} }
+    try {
+        var o = JSON.parse(json)
+        if (o && typeof o === 'object') {
+            if (o.checked && typeof o.checked === 'object')
+                st.checked = o.checked
+            if (o.ok && typeof o.ok === 'object')
+                st.ok = o.ok
+            if (o.evidence && typeof o.evidence === 'object')
+                st.evidence = o.evidence
+        }
+    } catch (e) {}
+    setDrone(name)
+    DRONE_STATE[DRONE] = st
+}
+
+// Drop the in-memory state of a removed drone (storage.js has already
+// deleted its row). Switching away from it is the caller's job.
+function forgetDrone(name) {
+    var n = (name === undefined || name === null) ? '' : String(name)
+    if (DRONE_STATE[n] !== undefined)
+        delete DRONE_STATE[n]
+}
+
+// Serialize the active drone's answers for storage.js to save.
+function droneJson() {
+    return JSON.stringify(cur())
+}
+
 function key(id, secIdx, itemIdx) {
     return id + ':' + secIdx + ':' + itemIdx
 }
@@ -24,23 +88,25 @@ function key(id, secIdx, itemIdx) {
 // 'ok' (complied, documentation still missing) or 'missing' (not complied).
 function statusOf(id, secIdx, itemIdx) {
     var k = key(id, secIdx, itemIdx)
-    if (CHECKED[k])
+    var c = cur()
+    if (c.checked[k])
         return 'doc'
-    if (OK[k])
+    if (c.ok[k])
         return 'ok'
     return 'missing'
 }
 
 function setStatus(id, secIdx, itemIdx, st) {
     var k = key(id, secIdx, itemIdx)
+    var c = cur()
     if (st === 'doc')
-        CHECKED[k] = true
+        c.checked[k] = true
     else
-        delete CHECKED[k]
+        delete c.checked[k]
     if (st === 'ok')
-        OK[k] = true
+        c.ok[k] = true
     else
-        delete OK[k]
+        delete c.ok[k]
 }
 
 // The status button on the requirements page cycles: missing -> ok -> doc.
@@ -62,31 +128,33 @@ function setChecked(id, secIdx, itemIdx, b) {
 // Evidence text per item: what document, measurement or appendix
 // proves the requirement. Empty string when nothing entered.
 function getEvidence(id, secIdx, itemIdx) {
-    var t = EVIDENCE[key(id, secIdx, itemIdx)]
+    var t = cur().evidence[key(id, secIdx, itemIdx)]
     return t === undefined ? '' : t
 }
 
 function setEvidence(id, secIdx, itemIdx, txt) {
     var t = txt === undefined || txt === null ? '' : String(txt).trim()
     var k = key(id, secIdx, itemIdx)
+    var c = cur()
     if (t !== '')
-        EVIDENCE[k] = t
+        c.evidence[k] = t
     else
-        delete EVIDENCE[k]
+        delete c.evidence[k]
 }
 
 function clear(id) {
-    for (var k in CHECKED) {
+    var c = cur()
+    for (var k in c.checked) {
         if (k.indexOf(id + ':') === 0)
-            delete CHECKED[k]
+            delete c.checked[k]
     }
-    for (var o in OK) {
+    for (var o in c.ok) {
         if (o.indexOf(id + ':') === 0)
-            delete OK[o]
+            delete c.ok[o]
     }
-    for (var e in EVIDENCE) {
+    for (var e in c.evidence) {
         if (e.indexOf(id + ':') === 0)
-            delete EVIDENCE[e]
+            delete c.evidence[e]
     }
 }
 
@@ -198,6 +266,8 @@ function exportText(entry) {
     var lines = []
     lines.push('UAS GUIDE - REQUIREMENTS AND EVIDENCE')
     lines.push('Category: ' + entry.label)
+    if (droneName() !== '')
+        lines.push('Drone: ' + droneName())
     lines.push('Documented: ' + done + ' of ' + total + ' requirements')
     lines.push('Exported: ' + exportStamp())
     lines.push('')
@@ -441,6 +511,8 @@ function exportPdf(entry) {
     drawText(M, y - 15, 15, 'F2', DARK, 'UAS GUIDE - REQUIREMENTS AND EVIDENCE')
     y -= 28
     flowLine('Category: ' + entry.label, 9, 'F1', DARK)
+    if (droneName() !== '')
+        flowLine('Drone: ' + droneName(), 9, 'F1', DARK)
     flowLine('Documented: ' + done + ' of ' + total + ' requirements', 9, 'F1', DARK)
     flowLine('Complied without documentation: ' + okc + ' requirements', 9, 'F1', DARK)
     flowLine('Exported: ' + exportStamp(), 9, 'F1', DARK)

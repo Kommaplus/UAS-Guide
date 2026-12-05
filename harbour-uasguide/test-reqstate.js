@@ -357,6 +357,73 @@ var txt3 = exportText(unk)
 eq('unknown export runs', txt3.length > 0, true)
 has('unknown has zero total', txt3, '0 of 0 requirements')
 
+// ---- per-drone checklists (v0.2.31) ----
+// Drone tests use their own fake id 'D1' and fresh drone names, so the
+// shared-store tests above are untouched.
+eq('drone name defaults to shared', droneName(), '')
+setDrone('Alpha')
+eq('setDrone stores the name', droneName(), 'Alpha')
+eq('fresh drone starts missing', statusOf('D1', 0, 0), 'missing')
+setStatus('D1', 0, 0, 'doc')
+setEvidence('D1', 0, 0, 'Alpha log')
+setDrone('')
+eq('shared store untouched by drone', statusOf('D1', 0, 0), 'missing')
+eq('shared evidence untouched', getEvidence('D1', 0, 0), '')
+setDrone('Alpha')
+eq('drone keeps its answers', statusOf('D1', 0, 0), 'doc')
+eq('drone keeps its evidence', getEvidence('D1', 0, 0), 'Alpha log')
+eq('cycle inside the drone store', cycleStatus('D1', 1, 0), 'ok')
+eq('cycled into ok', statusOf('D1', 1, 0), 'ok')
+setDrone('')
+eq('cycle did not touch shared', statusOf('D1', 1, 0), 'missing')
+
+// JSON roundtrip through what storage.js would save and reload.
+setDrone('Alpha')
+var djs = droneJson()
+eq('drone json has the three maps', JSON.parse(djs),
+   { checked: { 'D1:0:0': true }, ok: { 'D1:1:0': true },
+     evidence: { 'D1:0:0': 'Alpha log' } })
+setDrone('Beta')
+eq('second drone is fresh too', statusOf('D1', 0, 0), 'missing')
+loadDrone('Alpha', djs)
+eq('loadDrone selects the drone', droneName(), 'Alpha')
+eq('loadDrone restores status', statusOf('D1', 0, 0), 'doc')
+eq('loadDrone restores evidence', getEvidence('D1', 0, 0), 'Alpha log')
+loadDrone('Bad', 'this is not json')
+eq('bad json gives empty store', statusOf('D1', 0, 0), 'missing')
+eq('bad json still selects the drone', droneName(), 'Bad')
+
+// clear() only touches the active drone's store.
+setDrone('Alpha')
+setStatus('D1', 5, 5, 'doc')
+setEvidence('D1', 5, 5, 'alpha note')
+setDrone('Beta')
+setStatus('D1', 5, 5, 'ok')
+setDrone('Alpha')
+clear('D1')
+eq('clear works inside drone store', statusOf('D1', 5, 5), 'missing')
+eq('clear removed drone evidence too', getEvidence('D1', 5, 5), '')
+setDrone('Beta')
+eq('clear left the other drone alone', statusOf('D1', 5, 5), 'ok')
+
+// forgetDrone drops the in-memory copy of a removed drone.
+forgetDrone('Alpha')
+setDrone('')
+eq('forget keeps shared usable', statusOf('D1', 1, 0), 'missing')
+setDrone('Alpha')
+eq('forgotten drone starts fresh', statusOf('D1', 0, 0), 'missing')
+
+// The export header names the active drone, nothing when shared.
+var djEntry = { id: 'X9', label: 'Test cat', intro: '',
+    sections: [{ title: 'S', items: [{ req: 'r', ref: 'x', s: 0, i: 0 }] }] }
+setStatus('X9', 0, 0, 'doc')
+setEvidence('X9', 0, 0, 'alpha dox')
+has('text export names the drone', exportText(djEntry), 'Drone: Alpha')
+has('pdf export names the drone', exportPdf(djEntry), 'Drone: Alpha')
+setDrone('')
+lacks('no drone line when shared', exportText(djEntry), 'Drone: Alpha')
+lacks('no drone line in pdf when shared', exportPdf(djEntry), 'Drone: Alpha')
+
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')
 process.exit(fail ? 1 : 0)
