@@ -14,6 +14,12 @@ Page {
     property real massKg: 0
     property real speedMs: 0
     property var qc: null
+    // Choices carried over from the match page (v0.2.27): 0 keeps the
+    // "Unknown / to be decided" default, so the main-menu entry behaves
+    // exactly as before.
+    property int opTypeIdx: 0
+    property int groundIdx: 0
+    property int airIdx: 0
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))
@@ -116,7 +122,7 @@ Page {
                 id: opTypeCombo
                 width: parent.width
                 label: "Type of operation"
-                currentIndex: 0
+                currentIndex: page.opTypeIdx
                 menu: ContextMenu {
                     MenuItem { text: "VLOS" }
                     MenuItem { text: "EVLOS" }
@@ -131,7 +137,7 @@ Page {
                 id: groundCombo
                 width: parent.width
                 label: "Operational area on the ground"
-                currentIndex: 0
+                currentIndex: page.groundIdx
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     MenuItem { text: "Controlled ground area" }
@@ -214,7 +220,7 @@ Page {
                 id: airCombo
                 width: parent.width
                 label: "Airspace environment"
-                currentIndex: 0
+                currentIndex: page.airIdx
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     Repeater {

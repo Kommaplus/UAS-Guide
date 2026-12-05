@@ -459,7 +459,10 @@ Page {
                 onClicked: pageStack.push("SoraSailPage.qml", {
                         dimM: page.matchData.dimM !== null ? page.matchData.dimM : 0.9,
                         massKg: page.matchData.massKg,
-                        speedMs: page.matchData.speedMs })
+                        speedMs: page.matchData.speedMs,
+                        opTypeIdx: Math.max(0, ['VLOS', 'EVLOS', 'BVLOS'].indexOf(page.matchData.opType)),
+                        groundIdx: page.groundCombo.currentIndex,
+                        airIdx: page.airCombo.currentIndex })
             }
 
             Button {
