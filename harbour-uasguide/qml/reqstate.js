@@ -84,24 +84,55 @@ function countTotal(entry) {
     return n
 }
 
-// Plain-text export of the checklist, readable in any email client
-// regardless of font: one block per requirement with the status first,
-// the reference inline, and evidence / mitigation indented below. Only
-// the sections the reqSections filter kept relevant appear.
+// Readable timestamp for exports: '2026-12-05 17:45 UTC'.
+function exportStamp() {
+    function p(n) { return (n < 10 ? '0' : '') + n }
+    var d = new Date()
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) +
+           ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC'
+}
+
+// Word-wrap at the given width; returns an array of lines.
+function wrapText(t, width) {
+    var words = String(t).split(' ')
+    var lines = [], cur = ''
+    for (var w = 0; w < words.length; ++w) {
+        var cand = cur === '' ? words[w] : cur + ' ' + words[w]
+        if (cand.length > width && cur !== '') {
+            lines.push(cur)
+            cur = words[w]
+        } else {
+            cur = cand
+        }
+    }
+    if (cur !== '')
+        lines.push(cur)
+    return lines
+}
+
+// Plain-text export of the checklist, readable in any email client and
+// text file regardless of font: one airy block per requirement with
+// the fields on their own labelled lines, blank lines between the
+// items, and long texts word-wrapped so the indentation survives
+// every mail program. Only the sections the reqSections filter kept
+// relevant appear.
 function exportText(entry) {
     var done = countChecked(entry)
     var total = countTotal(entry)
     var lines = []
-    lines.push('UAS Guide - Requirements and evidence')
+    lines.push('UAS GUIDE - REQUIREMENTS AND EVIDENCE')
     lines.push('Category: ' + entry.label)
-    lines.push('Exported: ' + new Date().toISOString())
     lines.push('Documented: ' + done + ' of ' + total + ' requirements')
-    lines.push('Status: DOCUMENTED = documentation available; MISSING = not documented (with its mitigation)')
+    lines.push('Exported: ' + exportStamp())
+    lines.push('')
+    lines.push('Legend: DOCUMENTED = documentation available.')
+    lines.push('        MISSING = not documented, with its mitigation.')
     lines.push('')
     var num = 0
     var missing = 0
     for (var s = 0; s < entry.sections.length; ++s) {
-        lines.push('-- ' + entry.sections[s].title + ' --')
+        lines.push('--- ' + entry.sections[s].title + ' ---')
+        lines.push('')
         for (var i = 0; i < entry.sections[s].items.length; ++i) {
             var it = entry.sections[s].items[i]
             var sec = origSec(it, s), item = origItem(it, i)
@@ -110,24 +141,43 @@ function exportText(entry) {
             var ev = getEvidence(entry.id, sec, item)
             if (!checked)
                 ++missing
-            lines.push(num + ') ' + (checked ? 'DOCUMENTED: ' : 'MISSING: ') +
-                       it.req + '  (' + it.ref + ')')
-            if (ev !== '')
-                lines.push('   Evidence: ' + ev)
-            if (!checked && it.mit)
-                lines.push('   If not documented: ' + it.mit)
+            // Requirement text on the numbered line, wrapped to width
+            var reqLines = wrapText(num + '. ' + it.req, 72)
+            lines.push(reqLines[0])
+            for (var r = 1; r < reqLines.length; ++r)
+                lines.push('   ' + reqLines[r])
+            lines.push('   Reference: ' + it.ref)
+            lines.push('   Status: ' + (checked ? 'DOCUMENTED' : 'MISSING'))
+            if (ev !== '') {
+                var evLines = wrapText('Evidence: ' + ev, 68)
+                lines.push('   ' + evLines[0])
+                for (var e = 1; e < evLines.length; ++e)
+                    lines.push('   ' + evLines[e])
+            }
+            if (!checked && it.mit) {
+                var mitLines = wrapText('If not documented: ' + it.mit, 66)
+                lines.push('   ' + mitLines[0])
+                for (var m = 1; m < mitLines.length; ++m)
+                    lines.push('   ' + mitLines[m])
+            }
+            lines.push('')
         }
-        lines.push('')
     }
     if (missing === 0)
-        lines.push('Missing: (none - all requirements documented)')
+        lines.push('Summary: all ' + total + ' requirements documented.')
     else
-        lines.push('Missing: ' + missing + ' of ' + total + ' requirements (see the MISSING rows above)')
+        lines.push('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING items).')
     lines.push('')
-    lines.push(entry.intro)
-    lines.push('Advisory only - the class requirements live in the Annex to Delegated ' +
-               'Regulation (EU) 2019/945 and the operational rules in Regulation (EU) ' +
-               '2019/947; the SORA references follow JARUS SORA 2.5 (2024).')
+    var introLines = wrapText(entry.intro, 72)
+    for (var t = 0; t < introLines.length; ++t)
+        lines.push(introLines[t])
+    lines.push('')
+    var adv = 'Advisory only - the class requirements live in the Annex to Delegated ' +
+              'Regulation (EU) 2019/945 and the operational rules in Regulation (EU) ' +
+              '2019/947; the SORA references follow JARUS SORA 2.5 (2024).'
+    var advLines = wrapText(adv, 72)
+    for (var a = 0; a < advLines.length; ++a)
+        lines.push(advLines[a])
     return lines.join('\n')
 }
 
@@ -162,7 +212,7 @@ function exportHtml(entry) {
     h.push('</style></head><body>')
     h.push('<h1>UAS Guide - Requirements and evidence</h1>')
     h.push('<p class="meta">Category: ' + escHtml(entry.label) + '</p>')
-    h.push('<p class="meta">Exported: ' + escHtml(new Date().toISOString()) +
+    h.push('<p class="meta">Exported: ' + escHtml(exportStamp()) +
            ' - Documented: ' + done + ' of ' + total + ' requirements</p>')
     h.push('<p class="meta">Status: DOCUMENTED = documentation available; MISSING = not documented (with its mitigation)</p>')
     var num = 0
