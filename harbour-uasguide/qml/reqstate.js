@@ -11,20 +11,52 @@
 
 var CHECKED = {}
 var EVIDENCE = {}
+// Third state (v0.2.30): met in practice but not documented yet. Keeps
+// practice and paperwork apart - a very different conversation with the
+// authority than a requirement that is not met.
+var OK = {}
 
 function key(id, secIdx, itemIdx) {
     return id + ':' + secIdx + ':' + itemIdx
 }
 
+// Status of one requirement: 'doc' (documentation available),
+// 'ok' (complied, documentation still missing) or 'missing' (not complied).
+function statusOf(id, secIdx, itemIdx) {
+    var k = key(id, secIdx, itemIdx)
+    if (CHECKED[k])
+        return 'doc'
+    if (OK[k])
+        return 'ok'
+    return 'missing'
+}
+
+function setStatus(id, secIdx, itemIdx, st) {
+    var k = key(id, secIdx, itemIdx)
+    if (st === 'doc')
+        CHECKED[k] = true
+    else
+        delete CHECKED[k]
+    if (st === 'ok')
+        OK[k] = true
+    else
+        delete OK[k]
+}
+
+// The status button on the requirements page cycles: missing -> ok -> doc.
+function cycleStatus(id, secIdx, itemIdx) {
+    var st = statusOf(id, secIdx, itemIdx)
+    var next = st === 'missing' ? 'ok' : (st === 'ok' ? 'doc' : 'missing')
+    setStatus(id, secIdx, itemIdx, next)
+    return next
+}
+
 function isChecked(id, secIdx, itemIdx) {
-    return !!CHECKED[key(id, secIdx, itemIdx)]
+    return statusOf(id, secIdx, itemIdx) === 'doc'
 }
 
 function setChecked(id, secIdx, itemIdx, b) {
-    if (b)
-        CHECKED[key(id, secIdx, itemIdx)] = true
-    else
-        delete CHECKED[key(id, secIdx, itemIdx)]
+    setStatus(id, secIdx, itemIdx, b ? 'doc' : 'missing')
 }
 
 // Evidence text per item: what document, measurement or appendix
@@ -47,6 +79,10 @@ function clear(id) {
     for (var k in CHECKED) {
         if (k.indexOf(id + ':') === 0)
             delete CHECKED[k]
+    }
+    for (var o in OK) {
+        if (o.indexOf(id + ':') === 0)
+            delete OK[o]
     }
     for (var e in EVIDENCE) {
         if (e.indexOf(id + ':') === 0)
@@ -72,6 +108,18 @@ function countChecked(entry) {
         for (var i = 0; i < entry.sections[s].items.length; ++i) {
             var it = entry.sections[s].items[i]
             if (isChecked(entry.id, origSec(it, s), origItem(it, i)))
+                ++n
+        }
+    return n
+}
+
+// Requirements met in practice but without documentation (v0.2.30).
+function countOk(entry) {
+    var n = 0
+    for (var s = 0; s < entry.sections.length; ++s)
+        for (var i = 0; i < entry.sections[s].items.length; ++i) {
+            var it = entry.sections[s].items[i]
+            if (statusOf(entry.id, origSec(it, s), origItem(it, i)) === 'ok')
                 ++n
         }
     return n
@@ -144,7 +192,9 @@ function evidenceList(entry) {
 // relevant appear.
 function exportText(entry) {
     var done = countChecked(entry)
+    var okc = countOk(entry)
     var total = countTotal(entry)
+    var notc = total - done - okc
     var lines = []
     lines.push('UAS GUIDE - REQUIREMENTS AND EVIDENCE')
     lines.push('Category: ' + entry.label)
@@ -152,10 +202,10 @@ function exportText(entry) {
     lines.push('Exported: ' + exportStamp())
     lines.push('')
     lines.push('Legend: DOCUMENTED = documentation available.')
-    lines.push('        MISSING = not documented, with its mitigation.')
+    lines.push('        COMPLIED = met in practice, documentation still missing (find it).')
+    lines.push('        NOT COMPLIED = not met, with its mitigation.')
     lines.push('')
     var num = 0
-    var missing = 0
     for (var s = 0; s < entry.sections.length; ++s) {
         lines.push('--- ' + entry.sections[s].title + ' ---')
         lines.push('')
@@ -163,25 +213,30 @@ function exportText(entry) {
             var it = entry.sections[s].items[i]
             var sec = origSec(it, s), item = origItem(it, i)
             ++num
-            var checked = isChecked(entry.id, sec, item)
+            var st = statusOf(entry.id, sec, item)
             var ev = getEvidence(entry.id, sec, item)
-            if (!checked)
-                ++missing
             // Requirement text on the numbered line, wrapped to width
             var reqLines = wrapText(num + '. ' + it.req, 72)
             lines.push(reqLines[0])
             for (var r = 1; r < reqLines.length; ++r)
                 lines.push('   ' + reqLines[r])
             lines.push('   Reference: ' + it.ref)
-            lines.push('   Status: ' + (checked ? 'DOCUMENTED' : 'MISSING'))
+            lines.push('   Status: ' + (st === 'doc' ? 'DOCUMENTED'
+                                   : st === 'ok' ? 'COMPLIED' : 'NOT COMPLIED'))
+            if (st === 'ok') {
+                var needLines = wrapText('Still needed: documentation proving this - a measurement, test record or appendix.', 66)
+                lines.push('   ' + needLines[0])
+                for (var n1 = 1; n1 < needLines.length; ++n1)
+                    lines.push('   ' + needLines[n1])
+            }
             if (ev !== '') {
                 var evLines = wrapText('Evidence: ' + ev, 68)
                 lines.push('   ' + evLines[0])
                 for (var e = 1; e < evLines.length; ++e)
                     lines.push('   ' + evLines[e])
             }
-            if (!checked && it.mit) {
-                var mitLines = wrapText('If not documented: ' + it.mit, 66)
+            if (st === 'missing' && it.mit) {
+                var mitLines = wrapText('If not complied: ' + it.mit, 66)
                 lines.push('   ' + mitLines[0])
                 for (var m = 1; m < mitLines.length; ++m)
                     lines.push('   ' + mitLines[m])
@@ -189,10 +244,11 @@ function exportText(entry) {
             lines.push('')
         }
     }
-    if (missing === 0)
+    if (okc === 0 && notc === 0)
         lines.push('Summary: all ' + total + ' requirements documented.')
     else
-        lines.push('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING items).')
+        lines.push('Summary: ' + done + ' documented, ' + okc +
+                   ' complied without documentation, ' + notc + ' not complied.')
     lines.push('')
     var appList = evidenceList(entry)
     if (appList.length > 0) {
@@ -275,15 +331,17 @@ function pdfWrap(t, maxChars) {
 // a finished, styled table with colored status, no special program needed.
 function exportPdf(entry) {
     var done = countChecked(entry)
+    var okc = countOk(entry)
     var total = countTotal(entry)
-    var missing = total - done
+    var notc = total - done - okc
     var M = 40, W = 595, H = 842
     // Column x positions: # / Status / Requirement / Reference / Evidence.
     // The Status column is 84 pt wide: bold 9 pt "DOCUMENTED" measures
-    // 64.5 pt in Helvetica-Bold, so it ends 15.5 pt before the cell border
-    // and fits comfortably even if the viewer substitutes a wider font.
+    // 64.5 pt and "NOT COMPLIED" 71.9 pt in Helvetica-Bold, so both end
+    // well before the cell border even if the viewer substitutes a wider
+    // font.
     var colX = [M, 58, 142, 402, 482, 555]
-    var GREEN = '0.25 0.75 0.35', RED = '0.95 0.32 0.29'
+    var GREEN = '0.25 0.75 0.35', RED = '0.95 0.32 0.29', AMBER = '0.82 0.56 0.04'
     var GREY = '0.4 0.4 0.4', DARK = '0 0 0'
     var pages = [], cur = '', y = 0
 
@@ -384,8 +442,10 @@ function exportPdf(entry) {
     y -= 28
     flowLine('Category: ' + entry.label, 9, 'F1', DARK)
     flowLine('Documented: ' + done + ' of ' + total + ' requirements', 9, 'F1', DARK)
+    flowLine('Complied without documentation: ' + okc + ' requirements', 9, 'F1', DARK)
     flowLine('Exported: ' + exportStamp(), 9, 'F1', DARK)
-    flowLine('Legend: DOCUMENTED = documentation available; MISSING = not documented, with its mitigation.', 9, 'F1', DARK)
+    flowLine('Legend: DOCUMENTED = documentation available; COMPLIED = met in practice, documentation still missing;', 9, 'F1', DARK)
+    flowLine('NOT COMPLIED = not met, with its mitigation.', 9, 'F1', DARK)
     y -= 8
 
     var num = 0
@@ -401,18 +461,25 @@ function exportPdf(entry) {
             var it = entry.sections[s].items[i]
             var sec = origSec(it, s), item = origItem(it, i)
             ++num
-            var checked = isChecked(entry.id, sec, item)
+            var st = statusOf(entry.id, sec, item)
             var ev = getEvidence(entry.id, sec, item)
             var reqCell = wrapCell(it.req, colX[3] - colX[2], 9)
-            if (!checked && it.mit) {
-                var mitLines = pdfWrap('If not documented: ' + it.mit,
+            if (st === 'missing' && it.mit) {
+                var mitLines = pdfWrap('If not complied: ' + it.mit,
                                        Math.floor((colX[3] - colX[2] - 12) / (8 * 0.52)))
                 for (var ml = 0; ml < mitLines.length; ++ml)
                     reqCell.push([mitLines[ml], 8, 'F1', GREY])
             }
+            if (st === 'ok') {
+                var needLines = pdfWrap('Documentation still needed: measurement, test record or appendix.',
+                                        Math.floor((colX[3] - colX[2] - 12) / (8 * 0.52)))
+                for (var nl = 0; nl < needLines.length; ++nl)
+                    reqCell.push([needLines[nl], 8, 'F1', GREY])
+            }
             var cells = [
                 [[String(num), 9, 'F1', DARK]],
-                [[checked ? 'DOCUMENTED' : 'MISSING', 9, 'F2', checked ? GREEN : RED]],
+                [[st === 'doc' ? 'DOCUMENTED' : st === 'ok' ? 'COMPLIED' : 'NOT COMPLIED',
+                   9, 'F2', st === 'doc' ? GREEN : st === 'ok' ? AMBER : RED]],
                 reqCell,
                 wrapCell(it.ref, colX[4] - colX[3], 8),
                 ev !== '' ? wrapCell(ev, colX[5] - colX[4], 8) : [['-', 8, 'F3', GREY]]
@@ -428,10 +495,11 @@ function exportPdf(entry) {
         y -= 6
     }
 
-    if (missing === 0)
+    if (okc === 0 && notc === 0)
         flowLine('Summary: all ' + total + ' requirements documented.', 9, 'F2', DARK)
     else
-        flowLine('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING rows).', 9, 'F2', DARK)
+        flowLine('Summary: ' + done + ' documented, ' + okc +
+                 ' complied without documentation, ' + notc + ' not complied.', 9, 'F2', DARK)
 
     // ---- appendix list: every evidence entry collected after the table ----
     var appList = evidenceList(entry)

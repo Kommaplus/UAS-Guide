@@ -8,8 +8,10 @@ import "../reqstate.js" as ReqState
 // sections relevant to the data entered on the match page are shown -
 // e.g. the swarm section appears only for swarm operations and STS
 // shows either the C5/C6 class checklist or just the PDRA route - and
-// a note explains whenever several options remain open. The tick state
-// stays stable because every item keeps its original section/item
+// a note explains whenever several options remain open. Each requirement
+// is answered with one of three statuses (documented / complied without
+// documentation / not complied, v0.2.30); the answer state stays stable
+// because every item keeps its original section/item
 // index under the filter. Reached from the category match page via
 // its verdict.
 Page {
@@ -19,6 +21,7 @@ Page {
     property var matchData: null
     property var display: null
     property int documented: 0
+    property int compliedNoDoc: 0
     property int total: 0
 
     SilicaFlickable {
@@ -70,7 +73,10 @@ Page {
                 visible: page.total > 0
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
-                text: "Documented: " + page.documented + " of " + page.total + " requirements"
+                text: "Documented: " + page.documented + ", complied without documentation: " +
+                      page.compliedNoDoc + ", not complied: " +
+                      (page.total - page.documented - page.compliedNoDoc) +
+                      ", of " + page.total + " requirements"
             }
 
             Label {
@@ -80,7 +86,7 @@ Page {
                 visible: page.total > 0
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: "Evidence / appendix: write what proves each requirement - e.g. 'DoC', 'manual 7.2', 'weighed 12.11' or 'Bilag 3: weight log'. Everything you enter goes into the exported requirements-and-evidence table."
+                text: "Answer every requirement with one of three statuses: tap 'Change status' to cycle between documented, complied without documentation (you meet it in practice but need proof) and not complied. Evidence / appendix: write what proves each requirement - e.g. 'DoC', 'manual 7.2', 'weighed 12.11' or 'Bilag 3: weight log'. Everything you enter goes into the exported requirements-and-evidence table."
             }
 
             Repeater {
@@ -94,26 +100,67 @@ Page {
                     Repeater {
                         model: modelData.items
                         Column {
+                            id: itemRow
                             width: parent.width
-                            TextSwitch {
-                                id: sw
-                                width: parent.width
+                            spacing: Theme.paddingSmall
+
+                            property string st: ''
+                            Component.onCompleted: st = ReqState.statusOf(page.verdictId, modelData.s, modelData.i)
+
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                wrapMode: Text.Wrap
+                                font.pixelSize: Theme.fontSizeSmall
+                                color: Theme.highlightColor
                                 text: modelData.req
-                                description: modelData.ref
-                                Component.onCompleted: checked = ReqState.isChecked(page.verdictId, modelData.s, modelData.i)
-                                onCheckedChanged: {
-                                    ReqState.setChecked(page.verdictId, modelData.s, modelData.i, checked)
+                            }
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                                text: modelData.ref
+                            }
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                wrapMode: Text.Wrap
+                                visible: itemRow.st !== ''
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.bold: true
+                                color: itemRow.st === 'doc' ? '#3fb950'
+                                        : itemRow.st === 'ok' ? '#d29922' : '#f85149'
+                                text: itemRow.st === 'doc' ? 'Status: DOCUMENTED'
+                                     : itemRow.st === 'ok' ? 'Status: COMPLIED - met in practice, documentation still missing'
+                                     : 'Status: NOT COMPLIED'
+                            }
+                            Button {
+                                text: "Change status"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                preferredWidth: Theme.buttonWidthMedium
+                                onClicked: {
+                                    itemRow.st = ReqState.cycleStatus(page.verdictId, modelData.s, modelData.i)
                                     page.updateCount()
                                 }
                             }
                             Label {
                                 x: Theme.paddingLarge
                                 width: parent.width - 2 * Theme.paddingLarge
-                                visible: !sw.checked && modelData.mit !== undefined
+                                visible: itemRow.st === 'missing' && modelData.mit !== undefined
                                 wrapMode: Text.Wrap
                                 font.pixelSize: Theme.fontSizeExtraSmall
                                 color: Theme.secondaryColor
-                                text: "If not documented: " + modelData.mit
+                                text: "If not complied: " + modelData.mit
+                            }
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                visible: itemRow.st === 'ok'
+                                wrapMode: Text.Wrap
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                                text: "Still needed: documentation proving this - a measurement, test record or appendix."
                             }
                             TextField {
                                 width: parent.width
@@ -171,6 +218,7 @@ Page {
 
     function updateCount() {
         documented = display !== null ? ReqState.countChecked(display) : 0
+        compliedNoDoc = display !== null ? ReqState.countOk(display) : 0
         total = display !== null ? ReqState.countTotal(display) : 0
     }
 }

@@ -17,6 +17,7 @@ Page {
     property var checkEntry: null
     property string pdfText: ""
     property int tblDone: 0
+    property int tblOk: 0
     property int tblTotal: 0
 
     FileIO { id: fileio }
@@ -26,9 +27,11 @@ Page {
     function updateTblCounts() {
         if (checkEntry !== null && checkEntry !== undefined) {
             tblDone = ReqState.countChecked(checkEntry)
+            tblOk = ReqState.countOk(checkEntry)
             tblTotal = ReqState.countTotal(checkEntry)
         } else {
             tblDone = 0
+            tblOk = 0
             tblTotal = 0
         }
     }
@@ -76,8 +79,10 @@ Page {
                 visible: page.checkEntry !== null
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
-                text: "Documented: " + page.tblDone + " of " + page.tblTotal +
-                      " requirements"
+                text: "Documented: " + page.tblDone + ", complied without documentation: " +
+                      page.tblOk + ", not complied: " +
+                      (page.tblTotal - page.tblDone - page.tblOk) +
+                      ", of " + page.tblTotal + " requirements"
             }
 
             Label {
@@ -87,7 +92,7 @@ Page {
                 visible: page.checkEntry !== null
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: "DOCUMENTED = documentation available. MISSING = not documented, with its mitigation."
+                text: "DOCUMENTED = documentation available. COMPLIED = met in practice, documentation still missing. NOT COMPLIED = not met, with its mitigation."
             }
 
             Repeater {
@@ -102,7 +107,7 @@ Page {
                         Column {
                             width: parent.width
 
-                            property bool itemChecked: ReqState.isChecked(
+                            property string itemSt: ReqState.statusOf(
                                 page.checkEntry.id, modelData.s, modelData.i)
                             property string itemEv: ReqState.getEvidence(
                                 page.checkEntry.id, modelData.s, modelData.i)
@@ -110,8 +115,10 @@ Page {
                             Label {
                                 x: Theme.paddingLarge
                                 width: parent.width - 2 * Theme.paddingLarge
-                                text: parent.itemChecked ? "DOCUMENTED" : "MISSING"
-                                color: parent.itemChecked ? "#3fb950" : "#f85149"
+                                text: parent.itemSt === 'doc' ? "DOCUMENTED"
+                                     : parent.itemSt === 'ok' ? "COMPLIED" : "NOT COMPLIED"
+                                color: parent.itemSt === 'doc' ? "#3fb950"
+                                      : parent.itemSt === 'ok' ? "#d29922" : "#f85149"
                                 font.pixelSize: Theme.fontSizeExtraSmall
                                 font.bold: true
                             }
@@ -144,8 +151,18 @@ Page {
                                 x: Theme.paddingLarge
                                 width: parent.width - 2 * Theme.paddingLarge
                                 wrapMode: Text.Wrap
-                                visible: !parent.itemChecked && modelData.mit !== undefined
-                                text: "If not documented: " + modelData.mit
+                                visible: parent.itemSt === 'missing' && modelData.mit !== undefined
+                                text: "If not complied: " + modelData.mit
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                            }
+
+                            Label {
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                wrapMode: Text.Wrap
+                                visible: parent.itemSt === 'ok'
+                                text: "Still needed: documentation proving this - a measurement, test record or appendix."
                                 font.pixelSize: Theme.fontSizeExtraSmall
                                 color: Theme.secondaryColor
                             }
