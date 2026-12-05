@@ -73,6 +73,16 @@ Page {
                 text: "Documented: " + page.documented + " of " + page.total + " requirements"
             }
 
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                visible: page.total > 0
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Evidence / appendix: write what proves each requirement - e.g. 'DoC', 'manual 7.2', 'weighed 12.11' or 'Bilag 3: weight log'. Everything you enter goes into the exported requirements-and-evidence table."
+            }
+
             Repeater {
                 model: page.display ? page.display.sections : []
                 Column {
@@ -104,6 +114,12 @@ Page {
                                 font.pixelSize: Theme.fontSizeExtraSmall
                                 color: Theme.secondaryColor
                                 text: "If not documented: " + modelData.mit
+                            }
+                            TextField {
+                                width: parent.width
+                                placeholderText: "Evidence / appendix (optional)"
+                                text: ReqState.getEvidence(page.verdictId, modelData.s, modelData.i)
+                                onTextChanged: ReqState.setEvidence(page.verdictId, modelData.s, modelData.i, text)
                             }
                         }
                     }
