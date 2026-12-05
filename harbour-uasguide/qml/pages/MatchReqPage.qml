@@ -136,11 +136,18 @@ Page {
 
     function updateReq() {
         var e = Category.uaReq(verdictId)
-        display = e !== null
-            ? { id: e.id, label: e.label, intro: e.intro,
+        if (e === null) {
+            display = null
+            updateCount()
+            return
+        }
+        // For STS-01 / STS-02 the page title states the actual route:
+        // declaration with a C5 / C6 marking, otherwise PDRA-S0x.
+        var lbl = (verdictId === "STS01" || verdictId === "STS02")
+            ? Category.verdictLabel(verdictId, matchData) : e.label
+        display = { id: e.id, label: lbl, intro: e.intro,
                 notes: Category.reqNotes(e, matchData),
                 sections: Category.reqSections(e, matchData) }
-            : null
         updateCount()
     }
 

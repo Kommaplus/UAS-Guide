@@ -135,6 +135,18 @@ Page {
                 onCurrentIndexChanged: page.recalc()
             }
 
+            Repeater {
+                model: page.match ? page.match.warnings : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.errorColor
+                    text: modelData
+                }
+            }
+
             ComboBox {
                 id: opTypeCombo
                 width: parent.width
@@ -279,7 +291,9 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeHuge
                 color: Theme.highlightColor
-                text: page.match ? page.match.verdict.label : ""
+                text: page.match ? (page.match.verdict.status === 'unknown'
+                        ? "Cannot conclude yet"
+                        : page.match.verdict.label) : ""
             }
 
             Label {

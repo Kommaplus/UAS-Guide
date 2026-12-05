@@ -111,6 +111,12 @@ eq('cross-check STS-01', stsOf(mk({ massKg: 10, nearAssemblies150m: false, speed
 var m15 = matchCategory(mk({ massKg: 10, nearAssemblies150m: false, speedMs: 4, controlledArea: true }))
 eq('PDRA-S01 as verdict', m15.verdict.id, 'STS01')
 eq('STS-01 reasons mention PDRA-S01', m15.rows[3].reasons[0].indexOf('PDRA-S01') !== -1, true)
+eq('STS-01 verdict label states the declaration route', m14.verdict.label, 'Specific: STS-01 (declaration)')
+eq('PDRA-S01 verdict label states the authorisation route', m15.verdict.label, 'Specific: PDRA-S01 (operational authorisation)')
+// Peter's test case: C1 marking, 1.1 kg, 4 m/s, controlled area
+var m15b = matchCategory(mk({ massKg: 1.1, nearAssemblies150m: false, speedMs: 4, controlledArea: true, classIdx: 2, classMarked: true }))
+eq('C1 with 1.1 kg in controlled area: PDRA-S01 verdict', m15b.verdict.id, 'STS01')
+eq('C1 verdict label shows PDRA-S01, not declaration', m15b.verdict.label, 'Specific: PDRA-S01 (operational authorisation)')
 
 var m16 = matchCategory(mk({ massKg: 5, bvlos: true, controlledArea: true, sparselyPopulated: true, within1km: true, classC6: true, uninvolved30m: false, nearAssemblies150m: false }))
 eq('STS-02 as verdict', m16.verdict.id, 'STS02')
@@ -119,10 +125,27 @@ eq('cross-check STS-02', stsOf(mk({ massKg: 5, bvlos: true, controlledArea: true
 var m17 = matchCategory(mk({ massKg: 5, bvlos: true, controlledArea: true, sparselyPopulated: true, within1km: true, uninvolved30m: false, nearAssemblies150m: false }))
 eq('PDRA-S02 as verdict', m17.verdict.id, 'STS02')
 eq('STS-02 reasons mention PDRA-S02', m17.rows[4].reasons[0].indexOf('PDRA-S02') !== -1, true)
+eq('STS-02 verdict label states the declaration route', m16.verdict.label, 'Specific: STS-02 (declaration)')
+eq('PDRA-S02 verdict label states the authorisation route', m17.verdict.label, 'Specific: PDRA-S02 (operational authorisation)')
 
 var m18 = matchCategory(mk({ massKg: 10, nearAssemblies150m: false, speedMs: 6, controlledArea: true }))
 eq('STS-01 too fast: SORA', m18.verdict.id, 'SORA')
 has('STS-01 speed reason', m18.rows[3].reasons, 'max 5 m/s')
+
+// drop blocks the STS rows too, even with everything else in place
+var m18b = matchCategory(mk({ massKg: 10, nearAssemblies150m: false, speedMs: 4, controlledArea: true, classC5: true, dropObjects: true }))
+eq('drop blocks STS-01 even with C5 and controlled area', m18b.verdict.id, 'SORA')
+eq('STS-01 drop reason cites the PDRA exclusion', m18b.rows[3].reasons.join('|').indexOf('PDRA conditions exclude dropping') !== -1, true)
+has('STS-01 drop reason mentions the agri exception', m18b.rows[3].reasons, 'agricultural')
+
+var m18c = matchCategory(mk({ massKg: 5, bvlos: true, controlledArea: true, sparselyPopulated: true, within1km: true, classC6: true, uninvolved30m: false, nearAssemblies150m: false, dropObjects: true }))
+eq('drop blocks STS-02 even with C6', m18c.verdict.id, 'SORA')
+has('STS-02 drop reason cites the PDRA exclusion', m18c.rows[4].reasons, 'PDRA conditions exclude dropping')
+
+// Peter's test point 6: drop on + controlled area -> SORA, not PDRA-S01
+var m18d = matchCategory(mk({ massKg: 1.1, nearAssemblies150m: false, speedMs: 4, controlledArea: true, dropObjects: true }))
+eq('drop + controlled area: SORA verdict', m18d.verdict.id, 'SORA')
+has('drop + controlled area: SORA req page shows the FTB drop section', dispTitles('SORA', mk({ dropObjects: true })), 'Drop function')
 
 // Open beats STS when both fit
 var m19 = matchCategory(mk({ massKg: 3, speedMs: 4, controlledArea: true, classC5: true }))
@@ -291,6 +314,66 @@ var m31 = matchCategory(mk({ swarm: true, speedMs: 4, controlledArea: true, clas
 eq('swarm blocks STS-01 even with C5 and controlled area', m31.verdict.id, 'SORA')
 has('STS-01 swarm reason mentions no swarm ops', m31.rows[3].reasons, 'no swarm operations')
 
+// --- class speed limits: 19 m/s (C0-C2) and 50 m/s (C6) ---
+var m32 = matchCategory(mk({ massKg: 1.1, speedMs: 55 }))
+eq('1.1 kg at 55 m/s with 150 m confirmed: A3', m32.verdict.id, 'A3')
+eq('A1 blocked by mass at 1.1 kg', m32.rows[0].status, 'no')
+has('A2 blocked by the C2 19 m/s limit', m32.rows[1].reasons, '19 m/s')
+has('A3 verdict notes the speed caveat', m32.verdict.reasons, 'above 19 m/s')
+has('A1 change suggests 19 m/s', m32.rows[0].changes, '19 m/s')
+has('A2 change suggests 19 m/s', m32.rows[1].changes, '19 m/s')
+
+var m33 = matchCategory(mk({ massKg: 1.1, speedMs: 55, classIdx: 2 }))
+eq('A3 with a C1 marking at 55 m/s: SORA', m33.verdict.id, 'SORA')
+has('A3 speed reason names the design limit', m33.rows[2].reasons, 'design-limited')
+has('A3 change suggests C3/C4 or privately built', m33.rows[2].changes, 'privately built UA for A3')
+
+var m34 = matchCategory(mk({ massKg: 0.8, speedMs: 25 }))
+eq('0.8 kg at 25 m/s: A1 is closed', m34.rows[0].status, 'no')
+has('A1 speed reason cites UAS.open.010(1)(c)', m34.rows[0].reasons, 'UAS.open.010(1)(c)')
+eq('0.8 kg at 25 m/s: verdict A3', m34.verdict.id, 'A3')
+
+var m35 = matchCategory(mk({ massKg: 5, bvlos: true, controlledArea: true, sparselyPopulated: true, within1km: true, classC6: true, classIdx: 7, speedMs: 55, uninvolved30m: false, nearAssemblies150m: false }))
+eq('STS-02 with C6 above 50 m/s: SORA', m35.verdict.id, 'SORA')
+has('C6 50 m/s reason', m35.rows[4].reasons, '50 m/s')
+has('STS-02 change mentions PDRA-S02', m35.rows[4].changes, 'PDRA-S02')
+
+var m36 = matchCategory(mk({ massKg: 5, bvlos: true, controlledArea: true, sparselyPopulated: true, within1km: true, classIdx: 0, speedMs: 55, uninvolved30m: false, nearAssemblies150m: false }))
+eq('PDRA-S02 still fits above 50 m/s', m36.verdict.id, 'STS02')
+has('STS-02 speed note shown without C6', m36.rows[4].reasons, '50 m/s')
+
+var m37 = matchCategory(mk({ massKg: 1.1, speedMs: 19 }))
+eq('exactly 19 m/s still fits A2', m37.verdict.id, 'A2')
+var m38 = matchCategory(mk({ massKg: 5, bvlos: true, controlledArea: true, sparselyPopulated: true, within1km: true, classC6: true, classIdx: 7, speedMs: 50, uninvolved30m: false, nearAssemblies150m: false }))
+eq('exactly 50 m/s still fits STS-02', m38.verdict.id, 'STS02')
+
+// --- the class marking must match the subcategory ---
+var m39 = matchCategory(mk({ massKg: 0.5, classIdx: 4, speedMs: 10 }))
+eq('C3 marking blocks A1', m39.rows[0].status, 'no')
+has('A1 class reason cites UAS.open.010', m39.rows[0].reasons, 'UAS.open.010')
+eq('C3 marking blocks A2', m39.rows[1].status, 'no')
+has('A2 class reason cites UAS.open.020', m39.rows[1].reasons, 'UAS.open.020')
+eq('C3 marking with 150 m confirmed: verdict A3', m39.verdict.id, 'A3')
+has('A1 change suggests C0/C1', m39.rows[0].changes, 'C0/C1')
+has('A2 change suggests C2', m39.rows[1].changes, 'C2-marked')
+
+var m40 = matchCategory(mk({ massKg: 0.5, classIdx: 3, speedMs: 10 }))
+eq('C2 marking at 500 g: verdict A2', m40.verdict.id, 'A2')
+var m41 = matchCategory(mk({ massKg: 0.5, classIdx: 2, speedMs: 10 }))
+eq('C1 marking at 500 g: verdict A1', m41.verdict.id, 'A1')
+var m41b = matchCategory(mk({ massKg: 0.5, classIdx: 1, speedMs: 10 }))
+eq('C0 marking at 500 g: verdict A1', m41b.verdict.id, 'A1')
+
+var m42 = matchCategory(mk({ massKg: 2, classIdx: 6, classC5: true }))
+eq('C5 marking cannot fly Open', m42.verdict.id, 'SORA')
+has('A3 class reason for C5', m42.rows[2].reasons, 'C0-C4')
+var m42b = matchCategory(mk({ massKg: 2, classIdx: 7, classC6: true }))
+eq('C6 marking cannot fly Open', m42b.verdict.id, 'SORA')
+
+var m43 = matchCategory(mk({ massKg: 0.5, classIdx: 4, speedMs: 55 }))
+eq('Peters testpunkt 4: C3 at 0.5 kg, 55 m/s: A3', m43.verdict.id, 'A3')
+has('A3 speed caveat present', m43.verdict.reasons, 'above 19 m/s')
+
 // --- relevance filter reqSections (v0.2.14) ---
 function dispTitles(id, d) {
     return reqSections(uaReq(id), d).map(function (s) { return s.title })
@@ -360,6 +443,23 @@ eq('STS01 no note without C5', reqNotes(uaReq('STS01'), mk({ classIdx: 1, classC
 eq('STS02 no note without C6', reqNotes(uaReq('STS02'), mk({ classIdx: 1, classC6: false })).length, 0)
 eq('SORA never needs a note', reqNotes(uaReq('SORA'), mk({})).length, 0)
 has('STS01 note also without any data', reqNotes(uaReq('STS01'), null), 'Class marking not selected')
+
+// --- class/mass consistency warnings (matchCategory result carries them) ---
+var mW = matchCategory(mk({ massKg: 1.1, classIdx: 2, classMarked: true }))
+eq('Peter case: C1 at 1.1 kg gives one warning', mW.warnings.length, 1)
+has('C1 at 1.1 kg warning cites the 900 g limit', mW.warnings, 'under 900 g')
+eq('C1 at 0.2 kg no warning', classMassWarnings(mk({ massKg: 0.2, classIdx: 2 })).length, 0)
+has('C0 at 300 g warns', classMassWarnings(mk({ massKg: 0.3, classIdx: 1 })), 'under 250 g')
+eq('C0 at 249 g no warning', classMassWarnings(mk({ massKg: 0.249, classIdx: 1 })).length, 0)
+has('C2 at 5 kg warns', classMassWarnings(mk({ massKg: 5, classIdx: 3 })), 'under 4 kg')
+has('C3 at 30 kg warns', classMassWarnings(mk({ massKg: 30, classIdx: 4 })), 'under 25 kg')
+has('C4 at 30 kg warns', classMassWarnings(mk({ massKg: 30, classIdx: 5 })), 'under 25 kg')
+eq('C5 at 30 kg no warning', classMassWarnings(mk({ massKg: 30, classIdx: 6 })).length, 0)
+has('C5 at 10 kg warns', classMassWarnings(mk({ massKg: 10, classIdx: 6 })), 'above 25 kg')
+has('C6 at 10 kg warns', classMassWarnings(mk({ massKg: 10, classIdx: 7 })), 'above 25 kg')
+eq('unknown class no warning', classMassWarnings(mk({ massKg: 10, classIdx: 0 })).length, 0)
+eq('unknown mass no warning', classMassWarnings(mk({ massKg: null, classIdx: 2 })).length, 0)
+eq('null data no warning', classMassWarnings(null).length, 0)
 
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')

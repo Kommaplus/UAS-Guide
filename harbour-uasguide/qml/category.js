@@ -43,6 +43,46 @@ function rowLabel(id) {
     return id
 }
 
+// Route-specific verdict label: STS-01 needs a C5 class marking, and
+// STS-02 a C6 marking. Without the marking the same operation runs as
+// PDRA-S01 / PDRA-S02, which is an operational authorisation, not a
+// declaration. The verdict states the route the entered data fits.
+function verdictLabel(id, d) {
+    if (id === 'STS01')
+        return (d && d.classC5)
+            ? 'Specific: STS-01 (declaration)'
+            : 'Specific: PDRA-S01 (operational authorisation)'
+    if (id === 'STS02')
+        return (d && d.classC6)
+            ? 'Specific: STS-02 (declaration)'
+            : 'Specific: PDRA-S02 (operational authorisation)'
+    return rowLabel(id)
+}
+
+// Class/mass consistency: the class marking implies a mass range
+// (Annex to Delegated Regulation (EU) 2019/945: C0 under 250 g, C1 under
+// 900 g, C2 under 4 kg, C3/C4 under 25 kg, C5/C6 above 25 kg). An entered
+// mass outside the range means the marking or the mass is wrong. The
+// verdict stays as it is; these are warnings for the operator.
+function classMassWarnings(d) {
+    var w = []
+    if (!d || d.massKg === null || d.classIdx === undefined || d.classIdx < 1)
+        return w
+    var m = d.massKg
+    // classIdx: 1 C0, 2 C1, 3 C2, 4 C3, 5 C4, 6 C5, 7 C6
+    if (d.classIdx === 1 && m >= 0.25)
+        w.push('Class C0 only covers UAS under 250 g, but the mass entered is ' + m + ' kg - check the class label or the mass')
+    if (d.classIdx === 2 && m >= 0.9)
+        w.push('Class C1 only covers UAS under 900 g, but the mass entered is ' + m + ' kg - check the class label or the mass')
+    if (d.classIdx === 3 && m >= 4)
+        w.push('Class C2 only covers UAS under 4 kg, but the mass entered is ' + m + ' kg - check the class label or the mass')
+    if ((d.classIdx === 4 || d.classIdx === 5) && m >= 25)
+        w.push('Class C3/C4 only cover UAS under 25 kg, but the mass entered is ' + m + ' kg - check the class label or the mass')
+    if ((d.classIdx === 6 || d.classIdx === 7) && m <= 25)
+        w.push('Class C5/C6 only exist for UAS above 25 kg, but the mass entered is ' + m + ' kg - check the class label or the mass')
+    return w
+}
+
 // Absolute limits that block the whole Open category.
 function openGateReasons(d) {
     var r = []
@@ -71,22 +111,32 @@ function rowStatus(id, d) {
 
     if (id === 'A1') {
         if (!gatesOk) return { status: 'no', reasons: gates }
+        if (d.classIdx >= 3)
+            return { status: 'no', reasons: ['A1 only covers class C0/C1 UA or a privately built UA under 250 g (UAS.open.010) - the selected class marking cannot fly A1'] }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass to check A1 (under 900 g)'] }
-        if (d.massKg < 0.9)
+        if (d.massKg < 0.9) {
+            if (d.speedMs !== null && d.speedMs > 19)
+                return { status: 'no',
+                         reasons: ['A1 UA are limited to 19 m/s (C0/C1 design limit; privately built under 250 g per UAS.open.010(1)(c)) - this UA is faster'] }
             return { status: 'yes',
                      reasons: [d.massKg < 0.25
                         ? 'Under 250 g (C0/C1 or privately built): may fly close to uninvolved persons, never over assemblies'
                         : 'Under 900 g with C1 marking: no overflight of uninvolved persons'] }
+        }
         return { status: 'no', reasons: ['A1 needs a UA under 900 g (under 250 g with C0 marking, 250-900 g with C1 marking)'] }
     }
 
     if (id === 'A2') {
         if (!gatesOk) return { status: 'no', reasons: gates }
+        if (d.classIdx !== 0 && d.classIdx !== 3)
+            return { status: 'no', reasons: ['A2 requires a class C2 marking (UAS.open.020) - the selected class marking cannot fly A2'] }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass to check A2 (under 4 kg)'] }
         if (d.massKg > 4)
             return { status: 'no', reasons: ['A2 needs a UA under 4 kg with C2 class marking'] }
+        if (d.speedMs !== null && d.speedMs > 19)
+            return { status: 'no', reasons: ['A2 requires a class C2 marking, and C2 UA are limited to 19 m/s (Annex Part 3) - this UA is faster'] }
         if (d.uninvolved30m)
             return { status: 'yes', reasons: ['C2 UA under 4 kg, 30 m lateral distance from uninvolved persons'] }
         if (d.lowSpeed5ms)
@@ -96,12 +146,22 @@ function rowStatus(id, d) {
 
     if (id === 'A3') {
         if (!gatesOk) return { status: 'no', reasons: gates }
+        if (d.classIdx === 6 || d.classIdx === 7)
+            return { status: 'no', reasons: ['Open A3 only covers class C0-C4 UA or a privately built UA (UAS.open.040) - C5/C6 markings belong to the Specific category'] }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass to check A3 (under 25 kg)'] }
         if (d.massKg > 25)
             return { status: 'no', reasons: ['A3 needs a UA under 25 kg'] }
-        if (d.nearAssemblies150m)
-            return { status: 'yes', reasons: ['Stay 150 m away from residential, commercial, industrial and recreational areas, where no uninvolved persons are expected within range'] }
+        var fast = d.speedMs !== null && d.speedMs > 19
+        if (fast && d.classIdx >= 1 && d.classIdx <= 3)
+            return { status: 'no',
+                     reasons: ['C0, C1 and C2 class UA are design-limited to 19 m/s (Annex Parts 1-3) - at this speed only a C3/C4 class UA (no speed limit in the marking) or a privately built UA can be used in A3'] }
+        if (d.nearAssemblies150m) {
+            var r3 = ['Stay 150 m away from residential, commercial, industrial and recreational areas, where no uninvolved persons are expected within range']
+            if (fast)
+                r3.push('Speed above 19 m/s: only a class C3/C4 UA (no speed limit in the marking) or a privately built UA can be used')
+            return { status: 'yes', reasons: r3 }
+        }
         return { status: 'no', reasons: ['A3 requires at least 150 m from residential, commercial, industrial and recreational areas and assemblies'] }
     }
 
@@ -111,6 +171,7 @@ function rowStatus(id, d) {
         if (d.bvlos) r.push('STS-01 requires VLOS - the operation needs BVLOS')
         if (!d.maxHeightOk) r.push('STS-01 requires max 120 m')
         if (!d.controlledArea) r.push('STS-01 requires flight over a controlled ground area (only involved persons)')
+        if (d.dropObjects) r.push('STS-01/PDRA-S01 does not cover dropping: the PDRA conditions exclude dropping of items (except in connection with agricultural, horticultural or forestry activities), and no class marking covers a drop mechanism - a SORA authorisation is needed (Art. 4(1)(f) bans it in Open)')
         if (d.swarm) r.push('STS-01 allows only one unmanned aircraft at a time (UAS.STS-01.040(2)(d)) - no swarm operations under STS-01/PDRA-S01')
         if (r.length > 0) return { status: 'no', reasons: r }
         if (d.massKg === null)
@@ -131,11 +192,19 @@ function rowStatus(id, d) {
         if (!d.controlledArea) r2.push('STS-02 requires a controlled ground area')
         if (!d.sparselyPopulated) r2.push('STS-02 requires a sparsely populated environment')
         if (!d.within1km) r2.push('STS-02 requires max 1 km from the remote pilot (2 km with airspace observers)')
+        if (d.dropObjects) r2.push('STS-02/PDRA-S02 does not cover dropping: the PDRA conditions exclude dropping of items (except in connection with agricultural, horticultural or forestry activities), and no class marking covers a drop mechanism - a SORA authorisation is needed (Art. 4(1)(f) bans it in Open)')
         if (d.swarm) r2.push('STS-02 allows only one unmanned aircraft at a time (UAS.STS-02.040(2)(c)) - no swarm operations under STS-02/PDRA-S02')
         if (r2.length > 0) return { status: 'no', reasons: r2 }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass (STS-02 allows up to 25 kg)'] }
         if (d.massKg > 25) return { status: 'no', reasons: ['STS-02 allows a UA up to 25 kg'] }
+        if (d.speedMs !== null && d.speedMs > 50) {
+            if (d.classC6)
+                return { status: 'no',
+                         reasons: ['C6 class UA are limited to 50 m/s ground speed (Annex Part 17) - this UA is faster, so only the PDRA-S02 route or a SORA authorisation remains'] }
+            return { status: 'yes',
+                     reasons: ['Fits PDRA-S02 without the C6 marking - note that the C6 marking itself is limited to 50 m/s ground speed (Annex Part 17), which this UA exceeds'] }
+        }
         return { status: 'yes',
                  reasons: [d.classC6
                     ? 'Fits STS-02: BVLOS over a controlled ground area, sparsely populated, on a C6 UA - declaration (Art. 5)'
@@ -155,12 +224,18 @@ function rowChanges(id, d) {
     if (d.dropObjects) c.push('Stop dropping or disseminating objects')
     if (d.swarm) c.push('Operate only one UA per remote pilot at a time')
     if (id === 'A1') {
+        if (d.classIdx >= 3) c.push('Use a C0/C1 class UA (or a privately built UA under 250 g) for A1')
+        if (d.speedMs !== null && d.speedMs > 19) c.push('Use a UA limited to 19 m/s for A1 (C0/C1 design limit)')
         if (d.massKg === null) c.push('Enter the UA mass - under 900 g fits A1')
         else if (d.massKg >= 0.9) c.push('Use a UA under 900 g (under 250 g: C0/C1, overflight of uninvolved persons allowed only under 250 g; 250-900 g: C1 marking)')
     } else if (id === 'A2') {
+        if (d.classIdx !== 0 && d.classIdx !== 3) c.push('Use a C2-marked UA for A2')
+        if (d.speedMs !== null && d.speedMs > 19) c.push('Use a UA limited to 19 m/s with a C2 marking for A2')
         if (d.massKg !== null && d.massKg > 4) c.push('Use a UA under 4 kg with C2 class marking')
         else if (!d.uninvolved30m && !d.lowSpeed5ms) c.push('Keep 30 m lateral distance from uninvolved persons (or fly in low-speed mode, max 5 m/s)')
     } else if (id === 'A3') {
+        if (d.classIdx === 6 || d.classIdx === 7) c.push('Use a C0-C4 class UA or a privately built UA for A3')
+        if (d.speedMs !== null && d.speedMs > 19 && d.classIdx >= 1 && d.classIdx <= 3) c.push('Use a C3/C4 class UA (no speed limit in the marking) or a privately built UA for A3 at this speed')
         if (d.massKg !== null && d.massKg > 25) c.push('Use a UA under 25 kg')
         if (!d.nearAssemblies150m) c.push('Fly at least 150 m from residential, commercial, industrial and recreational areas')
     } else if (id === 'STS01') {
@@ -169,6 +244,7 @@ function rowChanges(id, d) {
         if (!d.vlos) c.push('Fly VLOS (STS-01 does not allow BVLOS)')
         if (!d.classC5) c.push('Use a C5-marked UA for the declaration (without C5: PDRA-S01 authorisation)')
     } else if (id === 'STS02') {
+        if (d.speedMs !== null && d.speedMs > 50 && d.classC6) c.push('Use a UA within 50 m/s ground speed for the C6 marking (or run PDRA-S02)')
         if (!d.controlledArea) c.push('Establish a controlled ground area')
         if (!d.sparselyPopulated) c.push('Operate in a sparsely populated environment')
         if (!d.within1km) c.push('Stay within 1 km of the remote pilot (2 km with airspace observers)')
@@ -191,6 +267,7 @@ function missingData(d) {
 function matchCategory(d) {
     var rows = []
     var firstYes = null
+    var yesReasons = null
     var firstUnknown = null
     var order = ['A1', 'A2', 'A3', 'STS01', 'STS02']
     for (var i = 0; i < order.length; ++i) {
@@ -199,15 +276,18 @@ function matchCategory(d) {
                     status: st.status, reasons: st.reasons,
                     changes: st.status === 'no' ? rowChanges(order[i], d) : [] }
         rows.push(row)
-        if (st.status === 'yes' && firstYes === null)
+        if (st.status === 'yes' && firstYes === null) {
             firstYes = order[i]
+            yesReasons = st.reasons
+        }
         if (st.status === 'unknown' && firstUnknown === null)
             firstUnknown = order[i]
     }
 
     var verdict
     if (firstYes !== null) {
-        verdict = { id: firstYes, label: rowLabel(firstYes), status: 'yes' }
+        verdict = { id: firstYes, label: verdictLabel(firstYes, d), status: 'yes',
+                    reasons: yesReasons }
     } else if (firstUnknown !== null) {
         verdict = { id: firstUnknown, label: rowLabel(firstUnknown), status: 'unknown',
                     reasons: ['Cannot conclude yet - fill in the missing data listed below'] }
@@ -224,7 +304,8 @@ function matchCategory(d) {
                 reasons: ['Always available as the fallback: operational authorisation based on the SORA risk assessment'],
                 changes: [] })
 
-    return { verdict: verdict, rows: rows, missing: missingData(d) }
+    return { verdict: verdict, rows: rows, missing: missingData(d),
+             warnings: classMassWarnings(d) }
 }
 
 // Manufacturer-documented technical UA requirements per verdict

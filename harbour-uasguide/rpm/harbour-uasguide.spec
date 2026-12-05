@@ -2,7 +2,7 @@ Name:       harbour-uasguide
 
 Summary:    My Sailfish OS Application
 Version:    0.1
-Release:    15
+Release:    16
 License:    LICENSE
 URL:        http://example.org/
 Source0:    %{name}-%{version}.tar.bz2
