@@ -132,7 +132,9 @@ Page {
                 preferredWidth: Theme.buttonWidthLarge
                 visible: page.total > 0
                 onClicked: pageStack.push("ReportPage.qml",
-                        { reportText: ReqState.exportText(page.display) })
+                        { checkEntry: page.display,
+                          htmlText: ReqState.exportHtml(page.display),
+                          reportText: ReqState.exportText(page.display) })
             }
 
             Label {
