@@ -279,9 +279,10 @@ function exportPdf(entry) {
     var missing = total - done
     var M = 40, W = 595, H = 842
     // Column x positions: # / Status / Requirement / Reference / Evidence.
-    // The Status column is 72 pt wide: bold 9 pt "DOCUMENTED" measures
-    // 64.5 pt in Helvetica-Bold, so it fits the cell with padding.
-    var colX = [M, 58, 130, 402, 482, 555]
+    // The Status column is 84 pt wide: bold 9 pt "DOCUMENTED" measures
+    // 64.5 pt in Helvetica-Bold, so it ends 15.5 pt before the cell border
+    // and fits comfortably even if the viewer substitutes a wider font.
+    var colX = [M, 58, 142, 402, 482, 555]
     var GREEN = '0.25 0.75 0.35', RED = '0.95 0.32 0.29'
     var GREY = '0.4 0.4 0.4', DARK = '0 0 0'
     var pages = [], cur = '', y = 0
