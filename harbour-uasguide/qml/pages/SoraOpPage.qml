@@ -31,6 +31,17 @@ Dialog {
     // Fields persist across checks (PageStack reuses this page instance),
     // so a half-finished analysis can be picked up again.
 
+    // Prefill from the match page (v0.2.26): the entered UA data fills the
+    // fields. Left at 0 when the page is opened from the main menu.
+    Component.onCompleted: {
+        if (dimM > 0)
+            dimField.text = String(dimM)
+        if (massKg > 0)
+            massField.text = String(massKg)
+        if (speedMs > 0)
+            speedField.text = String(speedMs)
+    }
+
     onAccepted: {
         var configs = ['Conventional airplane', 'Helicopter', 'Multirotor',
                        'Hybrid/VTOL', 'Lighter than air', 'Other']

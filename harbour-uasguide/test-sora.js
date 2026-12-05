@@ -223,6 +223,36 @@ for (var i8 = 0; i8 < qc8.groundOptions.length; ++i8)
 eq('QC8 five bands in scope', qc8ok, 5)
 eq('QC8 baseline SAIL VI', qc8.baseSail, 'VI')
 
+// --- containment estimate in the quick check (v0.2.26) ---
+// Direct table lookups: which robustness range the estimated SAIL points at.
+var ce1 = containEstimate(0.9, 900, 15, 0)
+eq('CE1 uses Table 8', ce1.tableId, 8)
+eq('CE1 SAIL I spans Low to High', [ce1.min, ce1.max], ['Low', 'High'])
+eq('CE1 text names the table', ce1.text.indexOf('Table 8') !== -1, true)
+
+var ce2 = containEstimate(2.5, 3000, 15, 2)
+eq('CE2 3 m UA uses Table 10 (shelter not assumed)', ce2.tableId, 10)
+eq('CE2 SAIL III spans Low to Medium', [ce2.min, ce2.max], ['Low', 'Medium'])
+
+var ce3 = containEstimate(15, 20000, 30, 0)
+eq('CE3 20 m UA uses Table 12', ce3.tableId, 12)
+eq('CE3 SAIL I spans Medium to High', [ce3.min, ce3.max], ['Medium', 'High'])
+
+var ce4 = containEstimate(0.9, 200, 15, 1)
+eq('CE4 small UA', ce4.small, true)
+eq('CE4 text states 250 g', ce4.text.indexOf('250 g') !== -1, true)
+
+// adjacent area: 3 minutes at 15 m/s is 2.7 km, clamped to the 5 km floor
+eq('CE5 adjacent area floor', ce1.adjacentKm, 5)
+
+// wired into quickCheck: the estimate follows the baseline SAIL
+eq('qc1 contain Low at SAIL IV', [qc1.contain.min, qc1.contain.max], ['Low', 'Low'])
+eq('qc1 contain text names Table 8', qc1.contain.text.indexOf('Table 8') !== -1, true)
+eq('qc4 contain uses Table 10', qc4.contain.tableId, 10)
+eq('qc5 small UA containment', qc5.contain.small, true)
+eq('qc6 error has no contain', qc6.contain, null)
+
+
 // regression for the residual ARC clamp: atypical airspace stays ARC a
 eq('residualArc atypical stays a', residualArc('a', {vlosCrew:false, other:false}), 'a')
 eq('residualArc atypical with mitigation stays a', residualArc('a', {vlosCrew:true, other:false}), 'a')

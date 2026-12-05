@@ -36,6 +36,17 @@ Page {
         })
     }
 
+    // Prefill from the match page (v0.2.26): the entered UA data fills the
+    // fields; at page completion every combo exists, so recalc runs cleanly.
+    Component.onCompleted: {
+        if (dimM > 0)
+            dimField.text = String(dimM)
+        if (massKg > 0)
+            massField.text = String(massKg)
+        if (speedMs > 0)
+            speedField.text = String(speedMs)
+    }
+
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
@@ -66,6 +77,7 @@ Page {
                 color: Theme.highlightColor
             }
             TextField {
+                id: dimField
                 width: parent.width
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 placeholderText: "e.g. 0.9"
@@ -79,6 +91,7 @@ Page {
                 color: Theme.highlightColor
             }
             TextField {
+                id: massField
                 width: parent.width
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 placeholderText: "e.g. 0.9"
@@ -92,6 +105,7 @@ Page {
                 color: Theme.highlightColor
             }
             TextField {
+                id: speedField
                 width: parent.width
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 placeholderText: "e.g. 15"
@@ -287,6 +301,16 @@ Page {
                 color: Theme.secondaryHighlightColor
                 text: page.qc ? ("Assuming the most conservative case: SAIL " + page.qc.baseSail +
                                  " (final GRC " + page.qc.baseGrc + ", residual ARC " + page.qc.baseArc + "). TMPR: " + page.qc.tmpr) : ""
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error === '' && page.qc.contain !== null
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: page.qc ? page.qc.contain.text : ""
             }
 
             SectionHeader {

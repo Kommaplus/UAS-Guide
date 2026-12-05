@@ -444,6 +444,39 @@ Page {
             Label {
                 x: Theme.paddingLarge
                 width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error === '' && page.qc.contain !== null
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.highlightColor
+                text: page.qc ? page.qc.contain.text : ""
+            }
+
+            Button {
+                text: "Refine this in the SAIL quick check"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                visible: page.qc !== null && page.qc.error === ''
+                onClicked: pageStack.push("SoraSailPage.qml", {
+                        dimM: page.matchData.dimM !== null ? page.matchData.dimM : 0.9,
+                        massKg: page.matchData.massKg,
+                        speedMs: page.matchData.speedMs })
+            }
+
+            Button {
+                text: "Start the full SORA wizard"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                visible: page.qc !== null && page.qc.error === ''
+                onClicked: pageStack.push("SoraOpPage.qml", {
+                        dimM: page.matchData.dimM !== null ? page.matchData.dimM : 0.9,
+                        massKg: page.matchData.massKg,
+                        speedMs: page.matchData.speedMs,
+                        opTypeIdx: Math.max(0, ['VLOS', 'EVLOS', 'BVLOS'].indexOf(page.matchData.opType)) })
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
                 visible: page.qc !== null && page.qc.error !== ''
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall

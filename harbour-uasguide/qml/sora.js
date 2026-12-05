@@ -318,6 +318,38 @@ function limitLabel(col) {
     return d + ', ' + a
 }
 
+// Containment (CSP) estimate for the quick check: which robustness level
+// the estimated SAIL points at in the applicable containment table
+// (Tables 8-13). The adjacent area is not known here, so the level is
+// varied over the table's columns; for a 3 m UA sheltering is not
+// assumed (worst case: Table 10 instead of Table 9).
+function containEstimate(dimM, mtomG, speedMs, sailIdx) {
+    var km = adjacentAreaKm(speedMs)
+    if (mtomG <= 250)
+        return { small: true, tableId: 0, adjacentKm: km, min: 'Low', max: 'Low',
+                 text: 'Containment: only low robustness - the UA is 250 g or less, nothing specifically required (Annex E)' }
+    var t = containmentTable(dimM, false)
+    var rank = { L: 0, M: 1, H: 2 }, names = ['Low', 'Medium', 'High']
+    var mn = 99, mx = -1
+    for (var c = 0; c < t.cols.length; ++c) {
+        var v = t.rows[sailIdx][c]
+        if (v === 'X')
+            continue
+        if (rank[v] < mn)
+            mn = rank[v]
+        if (rank[v] > mx)
+            mx = rank[v]
+    }
+    if (mx < 0)
+        return { small: false, tableId: t.id, adjacentKm: km, min: '', max: '',
+                 text: 'Containment (Table ' + t.id + '): out of scope for this UA and SAIL at every adjacent area - discuss the certified category' }
+    return { small: false, tableId: t.id, adjacentKm: km,
+             min: names[mn], max: names[mx],
+             text: 'Containment (Table ' + t.id + '): ' +
+                   (mn === mx ? names[mx] : names[mn] + ' to ' + names[mx]) +
+                   ' robustness, depending on the adjacent area within ' + km + ' km' }
+}
+
 // ----------------------------------------------- Step 9: operational safety
 
 // Main Body Table 14 - recommended OSO robustness per SAIL (I..VI).
@@ -692,6 +724,7 @@ function quickCheck(qc) {
     var strat = qc.strat || { vlosCrew: false, other: false }
     var r = { ready: false, sail: null, range: { min: null, max: null },
               grc: 0, arc: '', tmpr: '', baseSail: null, baseGrc: 0, baseArc: '',
+              contain: null,
               unknownGround: qc.popIdx < 0, unknownAir: qc.airIdx < 0,
               groundOptions: [], airOptions: [], reach: [], error: '' }
 
@@ -712,6 +745,8 @@ function quickCheck(qc) {
     if (!b.ok) { r.error = b.note; return r }
     r.baseSail = b.sail; r.baseGrc = b.grc; r.baseArc = b.arcResidual
     r.tmpr = b.tmpr
+    // Containment estimate at the most conservative valid SAIL
+    r.contain = containEstimate(qc.dimM, qc.mtomG, qc.speedMs, SAIL_ORDER.indexOf(b.sail))
 
     if (!r.unknownGround && !r.unknownAir) {
         r.ready = true
