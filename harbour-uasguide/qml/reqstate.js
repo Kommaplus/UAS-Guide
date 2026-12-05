@@ -181,75 +181,99 @@ function exportText(entry) {
     return lines.join('\n')
 }
 
-// Escape text for RTF output: backslash and braces are RTF control
-// characters, characters above 127 become \'hh (cp1252) or \uN?.
-function escRtf(t) {
+// Escape text for the flat ODS spreadsheet: XML entities only,
+// Danish letters pass straight through as UTF-8.
+function escXml(t) {
     var s = String(t === undefined || t === null ? '' : t)
-    var out = ''
-    for (var i = 0; i < s.length; ++i) {
-        var c = s.charCodeAt(i)
-        if (c === 92 || c === 123 || c === 125)
-            out += '\\' + s.charAt(i)
-        else if (c < 128)
-            out += s.charAt(i)
-        else if (c <= 255)
-            out += "\\'" + (c < 16 ? '0' : '') + c.toString(16)
-        else
-            out += '\\u' + (c > 32767 ? c - 65536 : c) + '?'
-    }
-    return out
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
 
-// RTF table export. Save as .rtf, open directly in Word or LibreOffice:
-// the file opens as a finished, styled table ready to attach or paste
-// into an email or document - no browser detour needed.
-function exportRtf(entry) {
+// Flat ODS spreadsheet export (.fods): a single XML file, no zip, so the
+// app can write it as plain text. Opens directly in Euro-Office or
+// LibreOffice as a real spreadsheet: editable cells, colored status and
+// sortable columns - ready for Nextcloud, the PC or an email attachment.
+function exportOds(entry) {
     var done = countChecked(entry)
     var total = countTotal(entry)
     var missing = total - done
     var o = []
-    // Colour table: 1 = green (documented), 2 = red (missing),
-    // 3 = grey (mitigation text)
-    o.push('{\\rtf1\\ansi\\ansicpg1252\\deff0')
-    o.push('{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}}')
-    o.push('{\\colortbl;\\red63\\green185\\blue80;\\red248\\green81\\blue73;\\red85\\green85\\blue85;}')
-    o.push('\\viewkind4\\uc1\\pard\\f0\\fs28\\b UAS GUIDE - REQUIREMENTS AND EVIDENCE\\b0\\fs20\\par')
-    o.push('Category: ' + escRtf(entry.label) + '\\par')
-    o.push('Documented: ' + done + ' of ' + total + ' requirements\\par')
-    o.push('Exported: ' + escRtf(exportStamp()) + '\\par')
-    o.push('Legend: DOCUMENTED = documentation available; MISSING = not documented, with its mitigation.\\par')
-    o.push('\\par')
+    o.push('<?xml version="1.0" encoding="UTF-8"?>')
+    o.push('<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.2">')
+    var BORDER = 'fo:border="0.5pt solid #999999" fo:wrap-option="wrap"'
+    o.push('<office:automatic-styles>')
+    o.push('<style:style style:name="cTitle" style:family="table-cell"><style:text-properties fo:font-size="14pt" fo:font-weight="bold"/></style:style>')
+    o.push('<style:style style:name="cMeta" style:family="table-cell"/>')
+    o.push('<style:style style:name="cHdr" style:family="table-cell"><style:table-cell-properties fo:background-color="#e0e0e0" ' + BORDER + '/><style:text-properties fo:font-weight="bold"/></style:style>')
+    o.push('<style:style style:name="cNum" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/></style:style>')
+    o.push('<style:style style:name="cTxt" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/></style:style>')
+    o.push('<style:style style:name="cDoc" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#3fb950" fo:font-weight="bold"/></style:style>')
+    o.push('<style:style style:name="cMiss" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#f85149" fo:font-weight="bold"/></style:style>')
+    o.push('<style:style style:name="cMit" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#555555"/></style:style>')
+    o.push('<style:style style:name="cEv" style:family="table-cell"><style:table-cell-properties ' + BORDER + '/><style:text-properties fo:color="#555555" fo:font-style="italic"/></style:style>')
+    var widths = ['1.2cm', '3.5cm', '2.2cm', '9cm', '4cm', '4cm', '6cm']
+    for (var w = 0; w < widths.length; ++w)
+        o.push('<style:style style:name="co' + (w + 1) + '" style:family="table-column"><style:column-properties style:column-width="' + widths[w] + '"/></style:style>')
+    o.push('</office:automatic-styles>')
+    o.push('<office:body>')
+    o.push('<office:spreadsheet>')
+    o.push('<table:table table:name="Requirements">')
+    for (var c = 0; c < widths.length; ++c)
+        o.push('<table:table-column table:style-name="co' + (c + 1) + '"/>')
+
+    function metaRow(style, s) {
+        o.push('<table:table-row><table:table-cell office:value-type="string" table:style-name="' +
+               style + '"><text:p>' + escXml(s) + '</text:p></table:table-cell></table:table-row>')
+    }
+    function cell(style, s) {
+        return '<table:table-cell office:value-type="string" table:style-name="' + style +
+               '"><text:p>' + escXml(s) + '</text:p></table:table-cell>'
+    }
+    function numCell(n) {
+        return '<table:table-cell office:value-type="float" office:value="' + n +
+               '" table:style-name="cNum"><text:p>' + n + '</text:p></table:table-cell>'
+    }
+
+    metaRow('cTitle', 'UAS Guide - Requirements and evidence')
+    metaRow('cMeta', 'Category: ' + entry.label)
+    metaRow('cMeta', 'Documented: ' + done + ' of ' + total + ' requirements')
+    metaRow('cMeta', 'Exported: ' + exportStamp())
+    metaRow('cMeta', 'Legend: DOCUMENTED = documentation available; MISSING = not documented, with its suggested mitigation.')
+    if (missing === 0)
+        metaRow('cMeta', 'Summary: all ' + total + ' requirements documented.')
+    else
+        metaRow('cMeta', 'Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING rows).')
+    metaRow('cMeta', entry.intro)
+    metaRow('cMeta', 'Advisory only - the class requirements live in the Annex to Delegated Regulation (EU) 2019/945 and the operational rules in Regulation (EU) 2019/947; the SORA references follow JARUS SORA 2.5 (2024).')
+    o.push('<table:table-row><table:table-cell/></table:table-row>')
+    o.push('<table:table-row>' +
+           cell('cHdr', '#') + cell('cHdr', 'Section') + cell('cHdr', 'Status') +
+           cell('cHdr', 'Requirement') + cell('cHdr', 'Reference') +
+           cell('cHdr', 'Evidence / appendix') +
+           cell('cHdr', 'Suggested mitigation if not documented') +
+           '</table:table-row>')
     var num = 0
     for (var s = 0; s < entry.sections.length; ++s) {
-        o.push('\\fs22\\b ' + escRtf(entry.sections[s].title) + '\\b0\\fs20\\par')
-        // Column widths in twips: # / Status / Requirement / Reference / Evidence
-        var rowdef = '\\trowd\\trgaph60\\cellx500\\cellx2400\\cellx8000\\cellx9600\\cellx10000'
-        o.push(rowdef)
-        o.push('\\b #\\b0\\cell\\b Status\\b0\\cell\\b Requirement\\b0\\cell\\b Reference\\b0\\cell\\b Evidence / appendix\\b0\\cell\\row')
         for (var i = 0; i < entry.sections[s].items.length; ++i) {
             var it = entry.sections[s].items[i]
             var sec = origSec(it, s), item = origItem(it, i)
             ++num
             var checked = isChecked(entry.id, sec, item)
             var ev = getEvidence(entry.id, sec, item)
-            var reqRtf = escRtf(it.req)
-            if (!checked && it.mit)
-                reqRtf += '\\line\\fs16\\cf3 If not documented: ' + escRtf(it.mit) + '\\fs20\\cf0'
-            o.push(rowdef)
-            o.push(num + '\\cell' +
-                   (checked ? '\\cf1\\b DOCUMENTED\\b0\\cf0' : '\\cf2\\b MISSING\\b0\\cf0') + '\\cell' +
-                   reqRtf + '\\cell' +
-                   escRtf(it.ref) + '\\cell' +
-                   (ev !== '' ? escRtf(ev) : '-') + '\\cell\\row')
+            o.push('<table:table-row>' +
+                   numCell(num) +
+                   cell('cTxt', entry.sections[s].title) +
+                   cell(checked ? 'cDoc' : 'cMiss', checked ? 'DOCUMENTED' : 'MISSING') +
+                   cell('cTxt', it.req) +
+                   cell('cTxt', it.ref) +
+                   cell('cEv', ev) +
+                   cell('cMit', (!checked && it.mit) ? it.mit : '') +
+                   '</table:table-row>')
         }
-        o.push('\\pard\\par')
     }
-    if (missing === 0)
-        o.push('Summary: all ' + total + ' requirements documented.\\par')
-    else
-        o.push('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING rows).\\par')
-    o.push('\\par' + escRtf(entry.intro) + '\\par')
-    o.push('\\parAdvisory only - the class requirements live in the Annex to Delegated Regulation (EU) 2019/945 and the operational rules in Regulation (EU) 2019/947; the SORA references follow JARUS SORA 2.5 (2024).\\par')
-    o.push('}')
-    return o.join('\r\n')
+    o.push('</table:table>')
+    o.push('</office:spreadsheet>')
+    o.push('</office:body>')
+    o.push('</office:document>')
+    return o.join('\n')
 }

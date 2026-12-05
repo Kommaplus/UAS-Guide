@@ -7,15 +7,15 @@ import "../reqstate.js" as ReqState
 // assessment (email / save / copy). With checkEntry set (v0.2.18, the
 // requirements-and-evidence export) it renders a native table instead:
 // colored status per requirement, reference, evidence and mitigation
-// under each other, thin separators between the rows. rtfText enables
-// saving the same table as a styled RTF file for mail or documents.
+// under each other, thin separators between the rows. odsText enables
+// saving the same table as a flat ODS spreadsheet for mail and documents.
 Page {
     id: page
 
     property string reportText: ""
     property string savedPath: ""
     property var checkEntry: null
-    property string rtfText: ""
+    property string odsText: ""
     property int tblDone: 0
     property int tblTotal: 0
 
@@ -177,8 +177,8 @@ Page {
                 visible: page.checkEntry !== null
                 onClicked: {
                     var path = fileio.documentsPath() + "/uas-requirements-" +
-                               new Date().toISOString().replace(/[:.]/g, "-") + ".rtf"
-                    fileio.text = page.rtfText
+                               new Date().toISOString().replace(/[:.]/g, "-") + ".fods"
+                    fileio.text = page.odsText
                     page.savedPath = fileio.write(path) ? path : ""
                 }
             }
@@ -203,8 +203,8 @@ Page {
                 visible: savedPath !== ""
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: "Saved: " + savedPath + (savedPath.indexOf('.rtf') !== -1
-                        ? " - opens as a finished table directly in Word or LibreOffice; attach it or paste it into your email."
+                text: "Saved: " + savedPath + (savedPath.indexOf('.fods') !== -1
+                        ? " - opens in Euro-Office or LibreOffice as an editable spreadsheet with colored status, ready for Nextcloud or email."
                         : " - attach it in any email app or copy it to your drive.")
             }
 
@@ -212,10 +212,10 @@ Page {
                 x: Theme.paddingLarge
                 width: parent.width - 2 * Theme.paddingLarge
                 wrapMode: Text.Wrap
-                visible: page.rtfText !== "" && savedPath === ""
+                visible: page.odsText !== "" && savedPath === ""
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: "The table file opens directly in Word or LibreOffice as a finished, styled table."
+                text: "The table file is a spreadsheet (.fods): it opens in Euro-Office or LibreOffice with editable cells and colored status."
             }
 
             TextArea {
