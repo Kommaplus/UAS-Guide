@@ -14,13 +14,6 @@ Page {
     property real massKg: 0
     property real speedMs: 0
     property var qc: null
-    // Choices carried over from the match page: 0 keeps the "Unknown / to
-    // be decided" default, so the main-menu entry behaves as before. They
-    // are applied to the combos in Component.onCompleted below, not by
-    // bindings (see the comment there).
-    property int opTypeIdx: 0
-    property int groundIdx: 0
-    property int airIdx: 0
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))
@@ -45,9 +38,9 @@ Page {
 
     // Prefill from the match page (v0.2.26): the entered UA data fills the
     // fields; at page completion every combo exists, so recalc runs cleanly.
-    // The combo choices are set imperatively here too (v0.2.28): binding
-    // currentIndex during construction breaks the page when the menu is
-    // still being populated (the airspace menu is built by a Repeater).
+    // The combo choices arrive through the shared Sora.HANDOVER object
+    // (v0.2.29) instead of push arguments, and are applied here exactly as
+    // a user tap would do, with every menu fully built.
     Component.onCompleted: {
         if (dimM > 0)
             dimField.text = String(dimM)
@@ -55,12 +48,16 @@ Page {
             massField.text = String(massKg)
         if (speedMs > 0)
             speedField.text = String(speedMs)
-        if (opTypeIdx > 0)
-            opTypeCombo.currentIndex = opTypeIdx
-        if (groundIdx > 0)
-            groundCombo.currentIndex = groundIdx
-        if (airIdx > 0)
-            airCombo.currentIndex = airIdx
+        var h = Sora.HANDOVER
+        Sora.HANDOVER = null
+        if (h !== null) {
+            if (h.opTypeIdx > 0)
+                opTypeCombo.currentIndex = h.opTypeIdx
+            if (h.groundIdx > 0)
+                groundCombo.currentIndex = h.groundIdx
+            if (h.airIdx > 0)
+                airCombo.currentIndex = h.airIdx
+        }
     }
 
     SilicaFlickable {

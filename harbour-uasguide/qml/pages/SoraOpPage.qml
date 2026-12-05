@@ -1,5 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import "../sora.js" as Sora
 
 // SORA 2.5 Step #1 - Documentation of the proposed operation.
 // Collects the data of the UAS and operation (Annex A, A.2 section 0 and 1).
@@ -32,7 +33,9 @@ Dialog {
     // so a half-finished analysis can be picked up again.
 
     // Prefill from the match page (v0.2.26): the entered UA data fills the
-    // fields. Left at 0 when the page is opened from the main menu.
+    // fields. Left at 0 when the page is opened from the main menu. The
+    // operation type arrives through the shared Sora.HANDOVER object
+    // (v0.2.29) instead of a push argument.
     Component.onCompleted: {
         if (dimM > 0)
             dimField.text = String(dimM)
@@ -40,6 +43,9 @@ Dialog {
             massField.text = String(massKg)
         if (speedMs > 0)
             speedField.text = String(speedMs)
+        var h = Sora.HANDOVER
+        if (h !== null && h.opTypeIdx > 0)
+            opTypeIdx = h.opTypeIdx
     }
 
     onAccepted: {

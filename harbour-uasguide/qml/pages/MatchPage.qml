@@ -456,13 +456,15 @@ Page {
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge
                 visible: page.qc !== null && page.qc.error === ''
-                onClicked: pageStack.push("SoraSailPage.qml", {
-                        dimM: page.matchData.dimM !== null ? page.matchData.dimM : 0.9,
-                        massKg: page.matchData.massKg,
-                        speedMs: page.matchData.speedMs,
-                        opTypeIdx: Math.max(0, ['VLOS', 'EVLOS', 'BVLOS'].indexOf(page.matchData.opType)),
-                        groundIdx: page.groundCombo.currentIndex,
-                        airIdx: page.airCombo.currentIndex })
+                onClicked: {
+                    Sora.HANDOVER = { opTypeIdx: opTypeCombo.currentIndex,
+                                      groundIdx: groundCombo.currentIndex,
+                                      airIdx: airCombo.currentIndex }
+                    pageStack.push("SoraSailPage.qml", {
+                            dimM: page.matchData.dimM !== null ? page.matchData.dimM : 0.9,
+                            massKg: page.matchData.massKg,
+                            speedMs: page.matchData.speedMs })
+                }
             }
 
             Button {
@@ -470,11 +472,13 @@ Page {
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge
                 visible: page.qc !== null && page.qc.error === ''
-                onClicked: pageStack.push("SoraOpPage.qml", {
-                        dimM: page.matchData.dimM !== null ? page.matchData.dimM : 0.9,
-                        massKg: page.matchData.massKg,
-                        speedMs: page.matchData.speedMs,
-                        opTypeIdx: Math.max(0, ['VLOS', 'EVLOS', 'BVLOS'].indexOf(page.matchData.opType)) })
+                onClicked: {
+                    Sora.HANDOVER = { opTypeIdx: opTypeCombo.currentIndex }
+                    pageStack.push("SoraOpPage.qml", {
+                            dimM: page.matchData.dimM !== null ? page.matchData.dimM : 0.9,
+                            massKg: page.matchData.massKg,
+                            speedMs: page.matchData.speedMs })
+                }
             }
 
             Label {

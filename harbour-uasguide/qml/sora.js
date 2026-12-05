@@ -569,6 +569,13 @@ function buildApplication(a, r) {
 
 var SAIL_ORDER = ['I', 'II', 'III', 'IV', 'V', 'VI']
 
+// Handover from the match page to the SAIL quick check and the wizard
+// (v0.2.29): the match page fills this shared object right before pushing
+// the page; the pushed page reads and clears it in Component.onCompleted.
+// A .pragma library is shared between every importer, so this carries the
+// choices without extending the page push arguments.
+var HANDOVER = null
+
 function qcArcIdx(a) {
     return ['a', 'b', 'c', 'd'].indexOf(a)
 }

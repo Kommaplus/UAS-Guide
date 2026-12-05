@@ -252,6 +252,13 @@ eq('qc4 contain uses Table 10', qc4.contain.tableId, 10)
 eq('qc5 small UA containment', qc5.contain.small, true)
 eq('qc6 error has no contain', qc6.contain, null)
 
+// --- handover channel to the quick check / wizard (v0.2.29) ---
+eq('HANDOVER starts null', HANDOVER, null)
+HANDOVER = { opTypeIdx: 2, groundIdx: 4, airIdx: 2 }
+eq('HANDOVER roundtrip', HANDOVER, { opTypeIdx: 2, groundIdx: 4, airIdx: 2 })
+HANDOVER = null
+eq('HANDOVER clears', HANDOVER, null)
+
 
 // regression for the residual ARC clamp: atypical airspace stays ARC a
 eq('residualArc atypical stays a', residualArc('a', {vlosCrew:false, other:false}), 'a')
