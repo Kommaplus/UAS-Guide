@@ -110,6 +110,32 @@ function wrapText(t, width) {
     return lines
 }
 
+// Collect the evidence entries as an ordered, de-duplicated list with
+// the requirement numbers that reference each one. Items without
+// evidence are skipped; identical evidence texts merge into one post
+// listing every requirement they document.
+function evidenceList(entry) {
+    var list = []
+    var byText = {}
+    var num = 0
+    for (var s = 0; s < entry.sections.length; ++s) {
+        for (var i = 0; i < entry.sections[s].items.length; ++i) {
+            var it = entry.sections[s].items[i]
+            var sec = origSec(it, s), item = origItem(it, i)
+            ++num
+            var ev = getEvidence(entry.id, sec, item)
+            if (ev === '')
+                continue
+            if (byText[ev] === undefined) {
+                byText[ev] = list.length
+                list.push({ text: ev, nums: [] })
+            }
+            list[byText[ev]].nums.push(num)
+        }
+    }
+    return list
+}
+
 // Plain-text export of the checklist, readable in any email client and
 // text file regardless of font: one airy block per requirement with
 // the fields on their own labelled lines, blank lines between the
@@ -168,6 +194,21 @@ function exportText(entry) {
     else
         lines.push('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING items).')
     lines.push('')
+    var appList = evidenceList(entry)
+    if (appList.length > 0) {
+        lines.push('Appendices / evidence referenced:')
+        for (var ap = 0; ap < appList.length; ++ap) {
+            var numsTxt = appList[ap].nums.join(', ')
+            var refTxt = appList[ap].nums.length === 1
+                ? '(requirement ' + numsTxt + ')'
+                : '(requirements ' + numsTxt + ')'
+            var apLines = wrapText((ap + 1) + '. ' + appList[ap].text + ' ' + refTxt, 66)
+            lines.push('   ' + apLines[0])
+            for (var al = 1; al < apLines.length; ++al)
+                lines.push('   ' + apLines[al])
+        }
+        lines.push('')
+    }
     var introLines = wrapText(entry.intro, 72)
     for (var t = 0; t < introLines.length; ++t)
         lines.push(introLines[t])
@@ -237,8 +278,10 @@ function exportPdf(entry) {
     var total = countTotal(entry)
     var missing = total - done
     var M = 40, W = 595, H = 842
-    // Column x positions: # / Status / Requirement / Reference / Evidence
-    var colX = [M, 60, 122, 406, 486, 555]
+    // Column x positions: # / Status / Requirement / Reference / Evidence.
+    // The Status column is 72 pt wide: bold 9 pt "DOCUMENTED" measures
+    // 64.5 pt in Helvetica-Bold, so it fits the cell with padding.
+    var colX = [M, 58, 130, 402, 482, 555]
     var GREEN = '0.25 0.75 0.35', RED = '0.95 0.32 0.29'
     var GREY = '0.4 0.4 0.4', DARK = '0 0 0'
     var pages = [], cur = '', y = 0
@@ -388,6 +431,29 @@ function exportPdf(entry) {
         flowLine('Summary: all ' + total + ' requirements documented.', 9, 'F2', DARK)
     else
         flowLine('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING rows).', 9, 'F2', DARK)
+
+    // ---- appendix list: every evidence entry collected after the table ----
+    var appList = evidenceList(entry)
+    if (appList.length > 0) {
+        y -= 8
+        if (y - 30 < M + 26) {
+            endPage()
+            startPage()
+        }
+        drawText(M, y - 11, 11, 'F2', DARK, 'Appendices / evidence referenced')
+        y -= 16
+        for (var ap = 0; ap < appList.length; ++ap) {
+            var numsTxt = appList[ap].nums.join(', ')
+            var refTxt = appList[ap].nums.length === 1
+                ? '(requirement ' + numsTxt + ')'
+                : '(requirements ' + numsTxt + ')'
+            var apLines = pdfWrap((ap + 1) + '. ' + appList[ap].text + ' ' + refTxt,
+                                  Math.floor(515 / 4.68))
+            for (var al = 0; al < apLines.length; ++al)
+                flowLine(apLines[al], 9, 'F1', DARK)
+        }
+    }
+
     y -= 4
     var introLines = pdfWrap(entry.intro, Math.floor(515 / 4.68))
     for (var t2 = 0; t2 < introLines.length; ++t2)
