@@ -199,6 +199,18 @@ Page {
                 onCheckedChanged: page.recalc()
             }
 
+            Repeater {
+                model: page.match ? page.match.speedWarnings : []
+                Label {
+                    x: Theme.paddingLarge
+                    width: parent.width - 2 * Theme.paddingLarge
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    color: Theme.errorColor
+                    text: modelData
+                }
+            }
+
             TextSwitch {
                 id: stay150Switch
                 text: "Can stay 150 m from built-up areas"

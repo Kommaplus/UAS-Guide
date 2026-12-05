@@ -61,9 +61,11 @@ function verdictLabel(id, d) {
 
 // Class/mass consistency: the class marking implies a mass range
 // (Annex to Delegated Regulation (EU) 2019/945: C0 under 250 g, C1 under
-// 900 g, C2 under 4 kg, C3/C4 under 25 kg, C5/C6 above 25 kg). An entered
-// mass outside the range means the marking or the mass is wrong. The
-// verdict stays as it is; these are warnings for the operator.
+// 900 g, C2 under 4 kg, C3/C4 under 25 kg). C5/C6 build on the C3
+// (Part 4) limits, so they too only cover UAS under 25 kg, and the STS
+// scenarios cap the UA at 25 kg. An entered mass outside the range
+// means the marking or the mass is wrong. The verdict stays as it is;
+// these are warnings for the operator.
 function classMassWarnings(d) {
     var w = []
     if (!d || d.massKg === null || d.classIdx === undefined || d.classIdx < 1)
@@ -76,10 +78,19 @@ function classMassWarnings(d) {
         w.push('Class C1 only covers UAS under 900 g, but the mass entered is ' + m + ' kg - check the class label or the mass')
     if (d.classIdx === 3 && m >= 4)
         w.push('Class C2 only covers UAS under 4 kg, but the mass entered is ' + m + ' kg - check the class label or the mass')
-    if ((d.classIdx === 4 || d.classIdx === 5) && m >= 25)
-        w.push('Class C3/C4 only cover UAS under 25 kg, but the mass entered is ' + m + ' kg - check the class label or the mass')
-    if ((d.classIdx === 6 || d.classIdx === 7) && m <= 25)
-        w.push('Class C5/C6 only exist for UAS above 25 kg, but the mass entered is ' + m + ' kg - check the class label or the mass')
+    if (d.classIdx >= 4 && m >= 25)
+        w.push('Class C3/C4/C5/C6 only cover UAS under 25 kg, but the mass entered is ' + m + ' kg - check the class label or the mass')
+    return w
+}
+
+// Low-speed mode switch vs the speed field: the switch confirms the
+// operator can limit the UA to 5 m/s (the A2 privilege). A higher speed
+// in the field contradicts that confirmation - the entered data says
+// the UA flies faster than the confirmed mode.
+function speedModeWarnings(d) {
+    var w = []
+    if (d && d.lowSpeed5ms && d.speedMs !== null && d.speedMs > 5)
+        w.push('The low-speed mode confirmation (max 5 m/s) contradicts the maximum speed entered (' + d.speedMs + ' m/s) - the UA is faster than the confirmed mode')
     return w
 }
 
@@ -305,7 +316,8 @@ function matchCategory(d) {
                 changes: [] })
 
     return { verdict: verdict, rows: rows, missing: missingData(d),
-             warnings: classMassWarnings(d) }
+             warnings: classMassWarnings(d),
+             speedWarnings: speedModeWarnings(d) }
 }
 
 // Manufacturer-documented technical UA requirements per verdict
