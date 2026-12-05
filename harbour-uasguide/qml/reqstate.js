@@ -181,67 +181,75 @@ function exportText(entry) {
     return lines.join('\n')
 }
 
-// Escape text for HTML output.
-function escHtml(t) {
-    return String(t === undefined || t === null ? '' : t)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+// Escape text for RTF output: backslash and braces are RTF control
+// characters, characters above 127 become \'hh (cp1252) or \uN?.
+function escRtf(t) {
+    var s = String(t === undefined || t === null ? '' : t)
+    var out = ''
+    for (var i = 0; i < s.length; ++i) {
+        var c = s.charCodeAt(i)
+        if (c === 92 || c === 123 || c === 125)
+            out += '\\' + s.charAt(i)
+        else if (c < 128)
+            out += s.charAt(i)
+        else if (c <= 255)
+            out += "\\'" + (c < 16 ? '0' : '') + c.toString(16)
+        else
+            out += '\\u' + (c > 32767 ? c - 65536 : c) + '?'
+    }
+    return out
 }
 
-// Self-contained HTML export with a real styled table. Save as .html,
-// open in a browser and copy the rendered table straight into an email
-// or document - the formatting travels with it.
-function exportHtml(entry) {
+// RTF table export. Save as .rtf, open directly in Word or LibreOffice:
+// the file opens as a finished, styled table ready to attach or paste
+// into an email or document - no browser detour needed.
+function exportRtf(entry) {
     var done = countChecked(entry)
     var total = countTotal(entry)
     var missing = total - done
-    var h = []
-    h.push('<!DOCTYPE html>')
-    h.push('<html><head><meta charset="utf-8">')
-    h.push('<title>UAS Guide - Requirements and evidence</title>')
-    h.push('<style>')
-    h.push('body{font-family:sans-serif;margin:24px;color:#222}')
-    h.push('h1{font-size:20px;margin:0 0 4px}')
-    h.push('.meta{color:#666;font-size:13px;margin:2px 0}')
-    h.push('table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px}')
-    h.push('th,td{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}')
-    h.push('th{background:#eee}')
-    h.push('.doc{color:#177c2a;font-weight:bold;white-space:nowrap}')
-    h.push('.miss{color:#b3261e;font-weight:bold;white-space:nowrap}')
-    h.push('.ev{color:#555;font-style:italic}')
-    h.push('.mit{color:#555;font-size:12px}')
-    h.push('</style></head><body>')
-    h.push('<h1>UAS Guide - Requirements and evidence</h1>')
-    h.push('<p class="meta">Category: ' + escHtml(entry.label) + '</p>')
-    h.push('<p class="meta">Exported: ' + escHtml(exportStamp()) +
-           ' - Documented: ' + done + ' of ' + total + ' requirements</p>')
-    h.push('<p class="meta">Status: DOCUMENTED = documentation available; MISSING = not documented (with its mitigation)</p>')
+    var o = []
+    // Colour table: 1 = green (documented), 2 = red (missing),
+    // 3 = grey (mitigation text)
+    o.push('{\\rtf1\\ansi\\ansicpg1252\\deff0')
+    o.push('{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}}')
+    o.push('{\\colortbl;\\red63\\green185\\blue80;\\red248\\green81\\blue73;\\red85\\green85\\blue85;}')
+    o.push('\\viewkind4\\uc1\\pard\\f0\\fs28\\b UAS GUIDE - REQUIREMENTS AND EVIDENCE\\b0\\fs20\\par')
+    o.push('Category: ' + escRtf(entry.label) + '\\par')
+    o.push('Documented: ' + done + ' of ' + total + ' requirements\\par')
+    o.push('Exported: ' + escRtf(exportStamp()) + '\\par')
+    o.push('Legend: DOCUMENTED = documentation available; MISSING = not documented, with its mitigation.\\par')
+    o.push('\\par')
     var num = 0
     for (var s = 0; s < entry.sections.length; ++s) {
-        h.push('<h2 style="font-size:15px;margin:16px 0 4px">' + escHtml(entry.sections[s].title) + '</h2>')
-        h.push('<table><tr><th>#</th><th>Status</th><th>Requirement</th><th>Reference</th><th>Evidence / appendix</th></tr>')
+        o.push('\\fs22\\b ' + escRtf(entry.sections[s].title) + '\\b0\\fs20\\par')
+        // Column widths in twips: # / Status / Requirement / Reference / Evidence
+        var rowdef = '\\trowd\\trgaph60\\cellx500\\cellx2400\\cellx8000\\cellx9600\\cellx10000'
+        o.push(rowdef)
+        o.push('\\b #\\b0\\cell\\b Status\\b0\\cell\\b Requirement\\b0\\cell\\b Reference\\b0\\cell\\b Evidence / appendix\\b0\\cell\\row')
         for (var i = 0; i < entry.sections[s].items.length; ++i) {
             var it = entry.sections[s].items[i]
             var sec = origSec(it, s), item = origItem(it, i)
             ++num
             var checked = isChecked(entry.id, sec, item)
             var ev = getEvidence(entry.id, sec, item)
-            var reqHtml = escHtml(it.req)
+            var reqRtf = escRtf(it.req)
             if (!checked && it.mit)
-                reqHtml += '<br><span class="mit">If not documented: ' + escHtml(it.mit) + '</span>'
-            h.push('<tr><td>' + num + '</td>' +
-                   '<td class="' + (checked ? 'doc' : 'miss') + '">' + (checked ? 'DOCUMENTED' : 'MISSING') + '</td>' +
-                   '<td>' + reqHtml + '</td>' +
-                   '<td>' + escHtml(it.ref) + '</td>' +
-                   '<td>' + (ev !== '' ? escHtml(ev) : '-') + '</td></tr>')
+                reqRtf += '\\line\\fs16\\cf3 If not documented: ' + escRtf(it.mit) + '\\fs20\\cf0'
+            o.push(rowdef)
+            o.push(num + '\\cell' +
+                   (checked ? '\\cf1\\b DOCUMENTED\\b0\\cf0' : '\\cf2\\b MISSING\\b0\\cf0') + '\\cell' +
+                   reqRtf + '\\cell' +
+                   escRtf(it.ref) + '\\cell' +
+                   (ev !== '' ? escRtf(ev) : '-') + '\\cell\\row')
         }
-        h.push('</table>')
+        o.push('\\pard\\par')
     }
     if (missing === 0)
-        h.push('<p class="meta">Missing: (none - all requirements documented)</p>')
+        o.push('Summary: all ' + total + ' requirements documented.\\par')
     else
-        h.push('<p class="meta">Missing: ' + missing + ' of ' + total + ' requirements (see the MISSING rows)</p>')
-    h.push('<p class="meta" style="margin-top:14px">' + escHtml(entry.intro) + '</p>')
-    h.push('<p class="meta">Advisory only - the class requirements live in the Annex to Delegated Regulation (EU) 2019/945 and the operational rules in Regulation (EU) 2019/947; the SORA references follow JARUS SORA 2.5 (2024).</p>')
-    h.push('</body></html>')
-    return h.join('\n')
+        o.push('Summary: ' + missing + ' of ' + total + ' requirements still missing (see the MISSING rows).\\par')
+    o.push('\\par' + escRtf(entry.intro) + '\\par')
+    o.push('\\parAdvisory only - the class requirements live in the Annex to Delegated Regulation (EU) 2019/945 and the operational rules in Regulation (EU) 2019/947; the SORA references follow JARUS SORA 2.5 (2024).\\par')
+    o.push('}')
+    return o.join('\r\n')
 }
