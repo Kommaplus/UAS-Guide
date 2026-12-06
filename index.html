@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAS Guide - Open &amp; Specific category check</title>
+<meta name="description" content="Check which EU UAS category your operation fits: Open A1/A2/A3, STS/PDRA standard scenarios, or a SORA operational authorisation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b2740'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'%3EUAS%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f6f8; --card: #ffffff; --ink: #16232e; --mut: #5b6b78;
+  --acc: #0b6e8f; --acc2: #0b2740; --ok: #1d7a3a; --okbg: #e6f4ea;
+  --bad: #a52a2a; --badbg: #fbeaea; --warn: #8a6d00; --warnbg: #fdf6dd;
+  --line: #dde4ea; --radius: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+       background: var(--bg); color: var(--ink); line-height: 1.45; }
+header { background: linear-gradient(135deg, var(--acc2), var(--acc)); color: #fff;
+         padding: 18px 16px 14px; position: sticky; top: 0; z-index: 5; }
+header h1 { margin: 0; font-size: 1.25rem; }
+header p { margin: 4px 0 10px; font-size: .8rem; opacity: .85; }
+nav { display: flex; gap: 6px; }
+nav button { flex: 1; border: 0; border-radius: 10px; padding: 9px 4px; font-size: .85rem;
+             background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
+nav button.active { background: #fff; color: var(--acc2); font-weight: 600; }
+main { max-width: 720px; margin: 0 auto; padding: 14px 14px 60px; }
+section[role=tabpanel] > div { background: var(--card); border: 1px solid var(--line);
+       border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+h4 { margin: 18px 0 8px; color: var(--acc2); }
+h5 { margin: 14px 0 6px; font-size: .9rem; color: var(--acc2); }
+.intro, .small { color: var(--mut); font-size: .82rem; }
+label.field { display: block; font-size: .85rem; color: var(--mut); margin: 10px 0 2px; }
+input[type=number], input[type=text] { width: 100%; padding: 10px; font-size: 1rem;
+       border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.switch { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line);
+          cursor: pointer; align-items: flex-start; }
+.switch:last-child { border-bottom: 0; }
+.switch input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--acc); flex: none; }
+.switch .t { font-size: .9rem; font-weight: 600; }
+.switch .d { font-size: .78rem; color: var(--mut); }
+button.primary { background: var(--acc); color: #fff; border: 0; border-radius: 12px;
+       padding: 12px 20px; font-size: 1rem; cursor: pointer; margin-top: 12px; width: 100%; }
+.actions button { background: var(--acc2); color: #fff; border: 0; border-radius: 10px;
+       padding: 8px 14px; font-size: .85rem; cursor: pointer; margin: 10px 8px 0 0; }
+.verdict { font-size: 1.15rem; font-weight: 700; padding: 12px 14px; border-radius: 10px; }
+.verdict.ok { color: var(--ok); background: var(--okbg); }
+.verdict.bad { color: var(--bad); background: var(--badbg); }
+.verdict.warnv { color: var(--warn); background: var(--warnbg); }
+.warn { color: var(--bad); font-size: .85rem; }
+ul.reasons { margin: 8px 0; padding-left: 20px; }
+ul.reasons li { margin: 4px 0; font-size: .86rem; color: var(--mut); }
+ul.conds { margin: 8px 0; padding-left: 20px; }
+ul.conds li { margin: 6px 0; font-size: .86rem; }
+details.ladder { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+details.ladder summary { cursor: pointer; font-size: .88rem; font-weight: 600; }
+details.ladder.rowyes summary { color: var(--ok); }
+details.ladder.rowno summary { color: var(--bad); }
+details.ladder.rowunk summary { color: var(--warn); }
+.reqitem { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line);
+           cursor: pointer; align-items: flex-start; font-size: .84rem; }
+.reqitem:last-child { border-bottom: 0; }
+.reqitem input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--acc); flex: none; }
+.reqitem em { color: var(--mut); font-style: normal; font-size: .76rem; }
+.reqitem.done span strong { text-decoration: line-through; color: var(--mut); }
+.report pre { background: #f2f5f7; border: 1px solid var(--line); border-radius: 10px;
+       padding: 12px; font-size: .78rem; white-space: pre-wrap; overflow-x: auto; }
+#historyWrap ul { margin: 8px 0 0; padding: 0; list-style: none; }
+#historyWrap li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .85rem; }
+.hdate { color: var(--mut); }
+#appError { background: var(--badbg); color: var(--bad); padding: 14px; border-radius: 10px; display: none; }
+footer { text-align: center; color: var(--mut); font-size: .75rem; padding: 0 16px 30px; }
+footer a { color: var(--acc); }
+@media (min-width: 640px) { nav button { font-size: .95rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>UAS Guide</h1>
+  <p>Which category fits your drone operation? Open A1/A2/A3, STS/PDRA or SORA.</p>
+  <nav>
+    <button id="nav-open" class="active">Open category check</button>
+    <button id="nav-match">Which category fits?</button>
+    <button id="nav-about">About</button>
+  </nav>
+</header>
+<main>
+  <p id="appError" role="alert"></p>
+
+  <section id="tab-open" role="tabpanel">
+    <div>
+      <p class="intro">Check whether your flight fits the Open category (A1/A2/A3) under Regulation (EU) 2019/947. If it does not, the standard scenarios STS-01/STS-02 (or PDRA-S01/S02) in the Specific category are checked automatically.</p>
+      <div id="openForm">
+        <h4>Unmanned aircraft</h4>
+        <label class="field" for="oMass">Maximum take-off mass (grams)</label>
+        <input type="number" id="oMass" placeholder="e.g. 899" min="1" inputmode="numeric">
+        <label class="field" for="oSpeed">Maximum speed (m/s)</label>
+        <input type="number" id="oSpeed" placeholder="e.g. 16" min="0" step="any" inputmode="decimal">
+        <p class="small">Use the worst-case values of the intended UA and operation. Speed: the UA maximum speed - not the speed limit you plan to fly with (exception: a C5 UA with a selectable speed limit may enter the configured limit). Mass: include payload, batteries and any fixed equipment.</p>
+
+        <h4>How will you fly?</h4>
+        <label class="switch"><input type="checkbox" id="vlos" checked><span><span class="t">Operation is VLOS</span><br><span class="d">The remote pilot keeps the UA in unaided visual contact</span></span></label>
+        <label class="switch"><input type="checkbox" id="height" checked><span><span class="t">Operation stays at or below 120 m AGL</span><br><span class="d">400 ft above ground, the height limit of the Open category</span></span></label>
+        <label class="switch"><input type="checkbox" id="drop"><span><span class="t">Objects will be dropped or disseminated</span></span></label>
+
+        <h4>Proximity to people</h4>
+        <label class="switch"><input type="checkbox" id="assemblies"><span><span class="t">Flight goes over assemblies of people</span><br><span class="d">Sports events, gatherings, crowds - never allowed in Open</span></span></label>
+        <label class="switch"><input type="checkbox" id="d30"><span><span class="t">Can keep 30 m lateral distance from uninvolved persons</span><br><span class="d">Needed for subcategory A2 (5 m in low-speed mode)</span></span></label>
+        <label class="switch"><input type="checkbox" id="low"><span><span class="t">Can fly in low-speed mode (max 5 m/s)</span><br><span class="d">Reduces the A2 distance to 5 m</span></span></label>
+        <label class="switch"><input type="checkbox" id="d150"><span><span class="t">Can stay 150 m from assemblies and built-up areas</span><br><span class="d">Residential, commercial, industrial, recreational areas - needed for A3</span></span></label>
+
+        <h4>Visibility</h4>
+        <label class="switch"><input type="checkbox" id="bvlos"><span><span class="t">Operation requires BVLOS</span><br><span class="d">Beyond visual line of sight sends the operation to the Specific category</span></span></label>
+
+        <h4>Specific category - STS standard scenarios</h4>
+        <label class="switch"><input type="checkbox" id="c5"><span><span class="t">UA is C5 class-marked</span><br><span class="d">Class marking per Del. Reg. (EU) 2019/945 - required for STS-01</span></span></label>
+        <label class="switch"><input type="checkbox" id="c6"><span><span class="t">UA is C6 class-marked</span><br><span class="d">Required for STS-02</span></span></label>
+        <label class="switch"><input type="checkbox" id="controlled"><span><span class="t">Flight over a controlled ground area</span><br><span class="d">Only involved persons present; area cordoned and controlled - required for both STS</span></span></label>
+        <label class="switch"><input type="checkbox" id="sparse"><span><span class="t">Sparsely populated environment</span><br><span class="d">Required for STS-02</span></span></label>
+        <label class="switch"><input type="checkbox" id="within1km"><span><span class="t">UA stays within 1 km of the remote pilot</span><br><span class="d">2 km is allowed with airspace observers - STS-02</span></span></label>
+      </div>
+      <button class="primary" id="oRun">Check my flight</button>
+      <div id="openResult"></div>
+    </div>
+    <div id="historyWrap" style="display:none">
+      <h4>Previous assessments</h4>
+      <ul id="history"></ul>
+      <div class="actions"><button id="hClear">Clear history</button></div>
+    </div>
+  </section>
+
+  <section id="tab-match" role="tabpanel" style="display:none">
+    <div>
+      <p class="intro">Fill in what you have. The guide shows the category your UAS and operation fit best - Open A1/A2/A3, Specific (STS/PDRA or a SORA authorisation) - and what it would take to move to a lighter category. Anything you cannot confirm counts as not confirmed, and missing data is listed at the bottom.</p>
+      <h4>Your UAS</h4>
+      <label class="field" for="mMass">Maximum take-off mass (kg)</label>
+      <input type="text" id="mMass" placeholder="e.g. 2" inputmode="decimal">
+      <label class="field" for="mSpeed">Maximum speed (m/s)</label>
+      <input type="text" id="mSpeed" placeholder="e.g. 15" inputmode="decimal">
+      <label class="field" for="mDim">Maximum dimension (m) - for the SORA estimate</label>
+      <input type="text" id="mDim" placeholder="e.g. 0.9" inputmode="decimal">
+      <label class="field" for="mClass">Class marking</label>
+      <select id="mClass">
+        <option value="0">Unknown / not relevant</option>
+        <option value="1">C0</option><option value="2">C1</option><option value="3">C2</option>
+        <option value="4">C3</option><option value="5">C4</option>
+        <option value="6">C5</option><option value="7">C6</option>
+      </select>
+
+      <h4>Your operation</h4>
+      <label class="field" for="mOpType">Type of operation</label>
+      <select id="mOpType">
+        <option value="0">VLOS</option>
+        <option value="1">EVLOS (observer)</option>
+        <option value="2">BVLOS</option>
+      </select>
+      <label class="switch"><input type="checkbox" id="mHeight" checked><span><span class="t">Maximum height 120 m or less</span><br><span class="d">The Open category and STS are limited to 120 m (400 ft)</span></span></label>
+      <label class="switch"><input type="checkbox" id="mAssemblies"><span><span class="t">Overflight of assemblies of people</span><br><span class="d">Tick only if you must fly over assemblies - this blocks the whole Open category</span></span></label>
+      <label class="switch"><input type="checkbox" id="mDrop"><span><span class="t">Dropping objects during flight</span><br><span class="d">Dropping or disseminating objects requires the Specific category</span></span></label>
+      <label class="switch"><input type="checkbox" id="m30"><span><span class="t">Can keep 30 m from uninvolved persons</span><br><span class="d">Lateral distance for A2 (a controlled ground area counts too)</span></span></label>
+      <label class="switch"><input type="checkbox" id="mLow"><span><span class="t">Can fly in low-speed mode (max 5 m/s)</span><br><span class="d">A2: reduces the distance to uninvolved persons to 5 m</span></span></label>
+      <label class="switch"><input type="checkbox" id="m150"><span><span class="t">Can stay 150 m from built-up areas</span><br><span class="d">A3: 150 m from residential, commercial, industrial and recreational areas</span></span></label>
+      <label class="switch"><input type="checkbox" id="mControlled"><span><span class="t">Controlled ground area</span><br><span class="d">Only involved persons present - required for STS-01/STS-02</span></span></label>
+      <label class="switch"><input type="checkbox" id="mSparse"><span><span class="t">Sparsely populated environment</span><br><span class="d">Required for STS-02</span></span></label>
+      <label class="switch"><input type="checkbox" id="m1km"><span><span class="t">Within 1 km of the remote pilot</span><br><span class="d">STS-02: max 1 km (2 km with airspace observers)</span></span></label>
+      <label class="switch"><input type="checkbox" id="mSwarm"><span><span class="t">Swarm: more than one UA at a time</span><br><span class="d">One pilot flying several UA together. Blocks Open, STS and PDRA; swarm operations need a Specific-category authorisation</span></span></label>
+
+      <h4>Ground area and airspace (SORA estimate)</h4>
+      <p class="small">Leave either as Unknown to get a SAIL range instead of an exact SAIL. Only needed for the Specific-category estimate.</p>
+      <label class="field" for="mGround">Operational area on the ground</label>
+      <select id="mGround">
+        <option value="0">Unknown / to be decided</option>
+        <option value="1">Controlled ground area</option>
+        <option value="2">&lt; 5 people/km2 (remote)</option>
+        <option value="3">&lt; 50 people/km2 (lightly populated)</option>
+        <option value="4">&lt; 500 people/km2 (sparsely populated)</option>
+        <option value="5">&lt; 5,000 people/km2 (suburban)</option>
+        <option value="6">&lt; 50,000 people/km2 (metropolitan)</option>
+        <option value="7">&gt; 50,000 people/km2 (assemblies)</option>
+      </select>
+      <label class="field" for="mAir">Airspace environment</label>
+      <select id="mAir"><option value="0">Unknown / to be decided</option></select>
+      <div id="matchResult"></div>
+    </div>
+  </section>
+
+  <section id="tab-about" role="tabpanel" style="display:none">
+    <div>
+      <h4>What is this?</h4>
+      <p class="intro">UAS Guide checks which category an unmanned aircraft operation fits under Regulation (EU) 2019/947: the Open category (A1/A2/A3), the Specific category standard scenarios (STS-01/STS-02 and their PDRA equivalents), or a SORA operational authorisation. The evaluation logic is the same code as the UAS Guide app for Sailfish OS, reused directly from the shared repository - so the website and the app always give the same answer.</p>
+      <h4>Sources</h4>
+      <ul class="conds">
+        <li>Regulation (EU) 2019/947 (UAS operations, Open/Specific/Certified categories)</li>
+        <li>Delegated Regulation (EU) 2019/945 and 2020/1058 (UAS class markings C0-C6)</li>
+        <li>JARUS SORA 2.5 (Specific Operations Risk Assessment)</li>
+        <li>EASA PDRA standard scenarios; EDA Categorization Paper (military mirroring)</li>
+      </ul>
+      <h4>Disclaimer</h4>
+      <p class="small">This tool is advisory. It does not replace the regulations or an authorisation from your national aviation authority. Always verify the outcome against Regulation (EU) 2019/947, Delegated Regulation (EU) 2019/945 and applicable national rules before operating.</p>
+      <h4>Data and privacy</h4>
+      <p class="small">Everything you enter stays in your browser: no data is sent anywhere. Previous assessments and checklist ticks are stored locally on your device only. Clearing your browser data removes them.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>UAS Guide web - open source, logic shared with the <a href="https://github.com/Kommaplus/UAS-Guide" target="_blank" rel="noopener">UAS Guide app repository</a>.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
