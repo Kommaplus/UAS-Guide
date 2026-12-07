@@ -171,14 +171,13 @@ Page {
             Label {
                 x: Theme.paddingLarge
                 width: parent.width - 2 * Theme.paddingLarge
-                visible: page.answers && page.answers.sGrb > 0 && page.answers.hCv > 0
-                         && page.answers.sGrb < page.answers.hCv
+                visible: page.answers
+                         && Sora.opVolumeWarnings(page.answers).length > 0
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.errorColor
                 text: page.answers
-                      ? ("S_GRBmax (" + page.answers.sGrb + " m) is below H_CVmax (" + page.answers.hCv
-                         + " m) - the 1:1 principle (Annex E, Criterion #1) expects a ground risk buffer at least as wide as the maximum height of the operational volume.")
+                      ? Sora.opVolumeWarnings(page.answers).join("\n")
                       : ""
             }
 

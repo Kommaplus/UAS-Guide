@@ -329,6 +329,16 @@ Dialog {
                 }
             }
 
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: Sora.opVolumeWarnings({ hFg: hFg, hCv: hCv, sCv: sCv, sGrb: sGrb, hAv: hAv, sAv: sAv }).length > 0
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.errorColor
+                text: Sora.opVolumeWarnings({ hFg: hFg, hCv: hCv, sCv: sCv, sGrb: sGrb, hAv: hAv, sAv: sAv }).join("\n")
+            }
+
             SectionHeader { text: "Description of the operation (1.1)" }
 
             TextArea {
