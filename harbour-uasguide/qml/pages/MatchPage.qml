@@ -451,6 +451,15 @@ Page {
                 text: page.qc ? page.qc.contain.text : ""
             }
 
+            // ------------------------------- operational volume diagram
+            OpVolumeDiagram {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error === '' && page.qc.contain !== null
+                speedMs: page.matchData && page.matchData.speedMs ? page.matchData.speedMs : 0
+                compact: true
+            }
+
             Button {
                 text: "Refine this in the SAIL quick check"
                 anchors.horizontalCenter: parent.horizontalCenter
