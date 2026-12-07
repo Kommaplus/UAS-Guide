@@ -302,6 +302,39 @@ function adjacentAreaKm(speedMs) {
     return Math.round(d * 10) / 10
 }
 
+// ---- Operational volume dimensions derived from the SORA 2.5 rules ----
+
+// hCv = maximum height of the operational volume (top of the contingency
+// volume, m); speedMs = maximum operational speed (m/s).
+// 1:1 principle (Annex E section E.4, Criterion #1): the ground risk buffer
+// is at least as wide as the maximum height of the operational volume.
+// Medium/high containment robustness may require a bigger buffer (the
+// authority can ask for a refined size, Main Body 4.8).
+// Adjacent area lateral outer limit (Main Body 4.8, Figure 7): the distance
+// flown in 3 minutes at maximum cruise speed, minimum 5 km, measured from
+// the edge of the operational volume - use it as S_AV (the ground risk
+// buffer adds on top of the operational volume, so do not subtract it).
+// Special cases (Main Body 4.8): a ground risk buffer larger than the
+// adjacent area removes the adjacent area assessment; a buffer above 1 km
+// removes the assemblies-of-people consideration.
+// Flight geography and contingency volume sizes remain operator-defined
+// (Main Body 2.2.2/2.2.3) - SORA does not prescribe numbers for them.
+function opVolumeDims(hCv, speedMs) {
+    var grb = (hCv > 0) ? hCv : 0
+    var adjKm = adjacentAreaKm(speedMs || 0)
+    var notes = []
+    if (grb > 0)
+        notes.push('S_GRBmax: at least ' + grb + ' m - the 1:1 principle: the ground risk buffer is as wide as the maximum height of the operational volume (Annex E, Criterion #1). Medium/high containment robustness may require a bigger buffer.')
+    else
+        notes.push('Enter H_CVmax (the top of the operational volume) to derive the ground risk buffer from the 1:1 principle.')
+    notes.push('Adjacent area outer limit: ' + adjKm + ' km from the edge of the operational volume (3 minutes at maximum speed, minimum 5 km, Main Body 4.8) - use it as S_AV.')
+    if (grb >= adjKm * 1000)
+        notes.push('With this buffer (' + grb + ' m) the ground risk buffer is larger than the adjacent area - the adjacent area assessment is not required (Main Body 4.8).')
+    else if (grb > 1000)
+        notes.push('With a buffer above 1 km the assemblies-of-people consideration for the adjacent area does not apply (Main Body 4.8).')
+    return { grb: grb, adjKm: adjKm, adjM: adjKm * 1000, notes: notes }
+}
+
 function containmentLevel(table, sailIdx, colIdx) {
     var v = table.rows[sailIdx][colIdx]
     if (v === 'X')
@@ -881,3 +914,4 @@ var FTB_OSO = [
     { oso: 'OSO #24',
       note: 'Adverse-environment qualification: FTB hours proportionate to the SAIL demonstrate the environmental qualification at the corresponding assurance level.' }
 ]
+
