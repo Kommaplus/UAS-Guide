@@ -502,6 +502,75 @@ function renderHistory() {
     }).join('');
 }
 
+/* ---------- Operational volume diagram (SORA Main Body Figure 2) ---------- */
+
+/* Schematic top view + side view of the operational volume, ground risk
+ * buffer and adjacent area, labelled with the entered Step 1 dimensions
+ * and the computed adjacent-area distance. a = { hFg, hCv, sCv, sGrb,
+ * hAv, sAv, speedMs } (numbers, 0/undefined = not set); o = { adjacentKm,
+ * containment, sail, compact }. */
+function opVolumeHtml(a, o) {
+    a = a || {};
+    o = o || {};
+    var adjKm = o.adjacentKm || (a.speedMs ? Sora.adjacentAreaKm(a.speedMs) : null);
+    function f(v, unit) {
+        return (typeof v === 'number' && v > 0) ? (v + ' ' + unit) : 'not set';
+    }
+    function lbl(x, y, strong, rest, fill) {
+        return '<text x="' + x + '" y="' + y + '" font-size="12" fill="' + (fill || '#333') + '">' +
+               '<tspan font-weight="bold">' + esc(strong) + '</tspan>' +
+               (rest ? esc(' - ' + rest) : '') + '</text>';
+    }
+    function val(x, y, text) {
+        return '<text x="' + x + '" y="' + y + '" font-size="11" fill="#666">' + esc(text) + '</text>';
+    }
+    /* --- top view (plan) --- */
+    var s = '<svg viewBox="0 0 660 330" role="img" aria-label="Operational volume diagram" ' +
+            'style="width:100%;max-width:660px;height:auto;display:block;margin:0.4rem auto 0.6rem;border:1px solid #d8dce2;border-radius:8px;background:#fff">';
+    s += '<text x="165" y="305" text-anchor="middle" font-size="11" fill="#888">Top view</text>';
+    s += '<text x="495" y="305" text-anchor="middle" font-size="11" fill="#888">Side view</text>';
+    s += '<rect x="12" y="12" width="306" height="282" rx="16" fill="none" stroke="#9aa0a8" stroke-width="1.5" stroke-dasharray="6 4"/>';
+    s += lbl(22, 30, 'Adjacent area');
+    s += val(22, 45, adjKm ? adjKm + ' km around the operational volume (3 min at max speed)' : 'distance depends on the maximum speed');
+    s += '<rect x="42" y="52" width="246" height="212" rx="12" fill="#fff3e0" stroke="#e0a458" stroke-width="1.5"/>';
+    s += lbl(52, 70, 'Ground risk buffer');
+    s += val(52, 85, 'S_GRBmax: ' + f(a.sGrb, 'm'));
+    s += '<rect x="76" y="94" width="178" height="128" rx="10" fill="#e3edf7" stroke="#4a7fb5" stroke-width="1.5"/>';
+    s += lbl(86, 112, 'Contingency volume');
+    s += val(86, 127, 'S_CVmax: ' + f(a.sCv, 'm'));
+    s += '<rect x="112" y="132" width="106" height="52" rx="6" fill="#e2f2e6" stroke="#4d9660" stroke-width="1.5"/>';
+    s += '<text x="165" y="162" text-anchor="middle" font-size="12" font-weight="bold" fill="#2c5d3a">Flight geography</text>';
+    /* --- side view (section) --- */
+    s += '<line x1="352" y1="284" x2="648" y2="284" stroke="#666" stroke-width="2"/>';
+    s += '<text x="500" y="298" text-anchor="middle" font-size="11" fill="#888">ground</text>';
+    s += '<rect x="380" y="188" width="150" height="96" fill="#e2f2e6" stroke="#4d9660"/>';
+    s += '<line x1="352" y1="188" x2="552" y2="188" stroke="#4d9660" stroke-dasharray="4 3"/>';
+    s += lbl(560, 192, 'H_FGmax', f(a.hFg, 'm'), '#2c5d3a');
+    s += '<rect x="364" y="128" width="182" height="156" fill="none" stroke="#4a7fb5" stroke-dasharray="5 3"/>';
+    s += '<line x1="352" y1="128" x2="584" y2="128" stroke="#4a7fb5" stroke-dasharray="4 3"/>';
+    s += lbl(352, 122, 'H_CVmax', f(a.hCv, 'm'), '#2a5d88');
+    s += '<rect x="352" y="72" width="210" height="212" fill="none" stroke="#9aa0a8" stroke-dasharray="6 4"/>';
+    s += '<line x1="352" y1="72" x2="618" y2="72" stroke="#9aa0a8" stroke-dasharray="4 3"/>';
+    s += lbl(352, 66, 'H_AV (adjacent volume)', f(a.hAv, 'm'), '#555');
+    s += '</svg>';
+    /* --- legend --- */
+    var li = [];
+    li.push('<strong>Flight geography</strong>: where the operation is planned. Height H_FGmax ' + esc(f(a.hFg, 'm')) + '.');
+    li.push('<strong>Contingency volume</strong>: surrounds the flight geography - the UA is brought back or the flight ended here. Height H_CVmax ' + esc(f(a.hCv, 'm')) + ', width S_CVmax ' + esc(f(a.sCv, 'm')) + '.');
+    li.push('<strong>Ground risk buffer</strong>: around the contingency volume, sized for the required containment (1:1 rule at low robustness). Width S_GRBmax ' + esc(f(a.sGrb, 'm')) + '.');
+    li.push('<strong>Operational volume</strong> = flight geography + contingency volume (+ its ground risk buffer around it).');
+    li.push('<strong>Adjacent area / adjacent volume</strong>: everything the UA could reach in 3 minutes at maximum speed - ' +
+            (adjKm ? '<strong>' + adjKm + ' km</strong> laterally' : 'distance depends on the maximum speed') +
+            ', up to H_AV ' + esc(f(a.hAv, 'm')) + ' vertically. The population limits here decide the containment robustness (Step 8).');
+    if (o.containment)
+        li.push('<strong>Required containment robustness</strong>: ' + esc(o.containment) + '.');
+    var h = '<h4>Operational volume, buffers and adjacent area</h4>' + s;
+    if (!o.compact)
+        h += '<p class="small">Schematic view (not to scale). Enter the real dimensions in Step 1 of the wizard to see them here and in the application text.</p>';
+    h += ul(li, 'reasons');
+    return h;
+}
+
 /* ---------- Which category fits? (matcher) ---------- */
 
 function parseNum(s) {
@@ -592,6 +661,7 @@ function renderMatch(d, match, qc) {
             }), 'reasons');
         }
         if (qc.contain) h += '<p class="small">' + esc(qc.contain.text) + '</p>';
+        h += opVolumeHtml(d, { adjacentKm: qc.contain ? qc.contain.adjacentKm : null, compact: true });
         h += '<p class="small">Advisory estimate only. The full SORA wizard is on the SORA tab.</p>';
     } else if (qc && qc.error !== '') {
         h += '<h4>Specific category: SORA estimate</h4><p class="warn">' + esc(qc.error) + '</p>' +
@@ -908,6 +978,12 @@ function renderSoraResult(r, contTable, labels) {
     h += '<p class="small">Final GRC ' + r.grc.grc + ' x residual ARC ' + r.residualArc +
          ' (Main Body Table 7). The SAIL drives the OSO robustness levels and the evidence expected in Phase 2.</p>';
     r.mitWarnings.forEach(function (w) { h += '<p class="warn">' + esc(w) + '</p>'; });
+
+    h += opVolumeHtml(soraA, {
+        adjacentKm: r.adjacentKm,
+        containment: r.smallUa ? 'Low (UA of 250 g or less)' :
+            (r.containment.outOfScope ? 'out of scope for this combination' : r.containment.level)
+    });
 
     h += '<h4>Step 8 - Containment</h4>';
     h += '<p class="small">Adjacent area: ' + r.adjacentKm + ' km from the operational volume (3 minutes at maximum speed, min 5 km, max 35 km).</p>';
