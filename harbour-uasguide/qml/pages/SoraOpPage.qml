@@ -27,6 +27,8 @@ Dialog {
     property real hCv: 0
     property real sCv: 0
     property real sGrb: 0
+    property real hAv: 0
+    property real sAv: 0
     property string desc: ""
 
     // Fields persist across checks (PageStack reuses this page instance),
@@ -67,6 +69,8 @@ Dialog {
         answers.hCv = hCv
         answers.sCv = sCv
         answers.sGrb = sGrb
+        answers.hAv = hAv
+        answers.sAv = sAv
         answers.desc = desc
         pageStack.push("SoraGroundPage.qml", { answers: answers })
     }
@@ -155,7 +159,7 @@ Dialog {
                 currentIndex: page.opTypeIdx
                 menu: ContextMenu {
                     MenuItem { text: "VLOS" }
-                    MenuItem { text: "EVLOS" }
+                    MenuItem { text: "EVLOS (observer)" }
                     MenuItem { text: "BVLOS" }
                 }
                 onCurrentIndexChanged: page.opTypeIdx = currentIndex
@@ -245,7 +249,7 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: "Rounded up to first decimal place. The operational volume is the flight geography plus the contingency volume; the ground risk buffer surrounds it."
+                text: "Rounded up to first decimal place. The operational volume is the flight geography plus the contingency volume; the ground risk buffer surrounds it. The adjacent volume extends to the adjacent area (everything the UA could reach in 3 minutes at maximum speed)."
             }
 
             Grid {
@@ -286,6 +290,22 @@ Dialog {
                     placeholderText: "Width ground risk buffer"
                     onTextChanged: sGrb = parseNum(text)
                 }
+                TextField {
+                    id: hAvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "H_AV (m)"
+                    placeholderText: "Height adjacent volume"
+                    onTextChanged: hAv = parseNum(text)
+                }
+                TextField {
+                    id: sAvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "S_AV (m)"
+                    placeholderText: "Width adjacent volume"
+                    onTextChanged: sAv = parseNum(text)
+                }
             }
 
             SectionHeader { text: "Description of the operation (1.1)" }
@@ -301,4 +321,3 @@ Dialog {
         }
     }
 }
-
