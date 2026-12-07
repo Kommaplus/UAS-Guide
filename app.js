@@ -285,18 +285,136 @@ function fig(src, title) {
            '<img src="' + esc(QML_BASE + 'images/' + src) + '" alt="' + esc(title) + '"></details>';
 }
 
-/* Report box with copy/download, injected and wired in place. */
-function wireReport(container, text) {
-    container.innerHTML = '<pre>' + esc(text) + '</pre>' +
-        '<div class="actions"><button class="copyBtn">Copy</button>' +
-        '<button class="dlBtn">Download .txt</button></div>';
+/* ---------- readable HTML reports ---------- */
+
+var REPORT_CSS = 'body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
+    'color:#16232e;line-height:1.5;margin:0;background:#f4f6f8}' +
+    '.page{max-width:760px;margin:0 auto;padding:28px 20px 60px;background:#fff;min-height:100vh}' +
+    'h1{font-size:1.3rem;color:#0b2740;margin:0 0 4px;border-bottom:3px solid #0b6e8f;padding-bottom:8px}' +
+    'h2{font-size:1.05rem;color:#0b2740;margin:26px 0 8px;padding-bottom:4px;border-bottom:1px solid #dde4ea}' +
+    'h3{font-size:.95rem;color:#0b6e8f;margin:20px 0 6px}' +
+    'p{margin:4px 0;font-size:.88rem}' +
+    'ul{margin:6px 0;padding-left:22px}' +
+    'li{margin:4px 0;font-size:.88rem}' +
+    '.kv{font-size:.88rem;margin:3px 0}' +
+    '.kv b{color:#0b2740}' +
+    '.stamp{color:#5b6b78;font-size:.8rem}' +
+    '.item{border:1px solid #dde4ea;border-radius:10px;padding:10px 14px;margin:10px 0;background:#fbfcfd}' +
+    '.item .num{color:#0b6e8f;font-weight:700;margin-right:6px}' +
+    '.item .field{font-size:.82rem;color:#5b6b78;margin:2px 0}' +
+    '.badge{display:inline-block;padding:2px 10px;border-radius:8px;font-size:.76rem;font-weight:700}' +
+    '.b-doc{color:#1d7a3a;background:#e6f4ea}' +
+    '.b-ok{color:#8a6d00;background:#fdf6dd}' +
+    '.b-missing{color:#a52a2a;background:#fbeaea}' +
+    '.warn{color:#a52a2a}' +
+    '@media print{body{background:#fff}.page{padding:0}}';
+
+function badgeFor(status) {
+    if (status === 'DOCUMENTED') return '<span class="badge b-doc">DOCUMENTED</span>';
+    if (status === 'COMPLIED') return '<span class="badge b-ok">COMPLIED - documentation missing</span>';
+    if (status === 'NOT COMPLIED') return '<span class="badge b-missing">NOT COMPLIED</span>';
+    return esc(status);
+}
+
+/* Convert a plain-text report (the same text exported as .txt) into
+ * readable structured HTML. Handles the conventions shared by all four
+ * reports: CAPS headers, === section === lines, STEP #x lines,
+ * numbered items with indented fields, "- " bullets and "Key: value"
+ * lines. */
+function reportToHtml(title, text) {
+    var lines = String(text).split('\n');
+    var out = [];
+    var i = 0;
+    var bulletOpen = false;
+    function closeBullets() { if (bulletOpen) { out.push('</ul>'); bulletOpen = false; } }
+    function bullets(items) {
+        if (!bulletOpen) { out.push('<ul>'); bulletOpen = true; }
+        out.push('<li>' + esc(items) + '</li>');
+    }
+    while (i < lines.length) {
+        var ln = lines[i];
+        var t = ln.trim();
+        if (t === '') { closeBullets(); i++; continue; }
+
+        /* numbered requirement item: "N. text" followed by indented fields */
+        var m = t.match(/^(\d+)\.\s+(.*)$/);
+        if (m && lines[i + 1] !== undefined && /^\s{3}\S/.test(lines[i + 1])) {
+            closeBullets();
+            var card = '<div class="item"><span class="num">' + m[1] + '.</span><b>' + esc(m[2]) + '</b>';
+            i++;
+            while (i < lines.length && /^\s{3}\S/.test(lines[i])) {
+                var f = lines[i].trim();
+                var fm = f.match(/^(Reference|Status|Evidence|Still needed|Note):\s*(.*)$/);
+                if (fm && fm[1] === 'Status') card += '<div class="field">' + fm[1] + ': ' + badgeFor(fm[2]) + '</div>';
+                else if (fm) card += '<div class="field"><b>' + fm[1] + ':</b> ' + esc(fm[2]) + '</div>';
+                else card += '<div class="field">' + esc(f) + '</div>';
+                i++;
+            }
+            card += '</div>';
+            out.push(card);
+            continue;
+        }
+
+        if (/^===\s*(.+?)\s*===?$/.test(t)) {
+            closeBullets();
+            out.push('<h2>' + esc(t.replace(/^===?\s*|\s*===?$/g, '')) + '</h2>');
+        } else if (/^---\s*(.+?)\s*---$/.test(t)) {
+            closeBullets();
+            out.push('<h3>' + esc(t.replace(/^---\s*|\s*---$/g, '')) + '</h3>');
+        } else if (/^STEP #/.test(t)) {
+            closeBullets();
+            out.push('<h3>' + esc(t) + '</h3>');
+        } else if (i === 0 || (i < 3 && t === t.toUpperCase() && t.indexOf(':') < 0 && t.length > 6)) {
+            closeBullets();
+            out.push('<h1>' + esc(t) + '</h1>');
+        } else if (/^-\s/.test(t)) {
+            bullets(t.replace(/^-\s*/, ''));
+        } else {
+            /* key: value line gets a bold key */
+            var kv = t.match(/^([A-Z0-9][^:]{2,70}):\s+(.+)$/);
+            if (kv && !/^https?:/.test(kv[1]))
+                out.push((bulletOpen ? '' : '') + '<p class="kv"><b>' + esc(kv[1]) + ':</b> ' + esc(kv[2]) + '</p>');
+            else
+                out.push('<p>' + esc(t) + '</p>');
+        }
+        i++;
+    }
+    closeBullets();
+    return '<div class="page"><h1>' + esc(title) + '</h1>' +
+           '<p class="stamp">Generated by UAS Guide (web) - ' + esc(new Date().toLocaleString()) + '</p>' +
+           out.join('\n') + '</div>';
+}
+
+/* Standalone, self-contained HTML document for download / print. */
+function reportDoc(title, text) {
+    return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>' + esc(title) + '</title>\n<style>' + REPORT_CSS + '</style>\n</head>\n<body>' +
+        reportToHtml(title, text) + '\n</body>\n</html>';
+}
+
+/* Report container: readable HTML view + copy/plain-text + both downloads. */
+var reportSeq = 0;
+function wireReport(container, text, title) {
+    var ttl = title || 'UAS Guide report';
+    var id = 'rp' + (++reportSeq);
+    container.innerHTML = '<div class="reportView">' + reportToHtml(ttl, text) + '</div>' +
+        '<div class="actions"><button class="copyBtn">Copy as text</button>' +
+        '<button class="txtBtn">Download .txt</button>' +
+        '<button class="htmlBtn">Download .html</button></div>';
     container.querySelector('.copyBtn').onclick = function () {
         if (navigator.clipboard) navigator.clipboard.writeText(text);
     };
-    container.querySelector('.dlBtn').onclick = function () {
+    container.querySelector('.txtBtn').onclick = function () {
         var a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-        a.download = 'uas-guide-export.txt';
+        a.download = 'uas-guide-report.txt';
+        a.click();
+    };
+    container.querySelector('.htmlBtn').onclick = function () {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([reportDoc(ttl, text)], { type: 'text/html' }));
+        a.download = 'uas-guide-report.html';
         a.click();
     };
 }
@@ -361,7 +479,7 @@ function runOpenCheck() {
     el('openResult').innerHTML = h;
     el('oExport').onclick = function () {
         var r = el('oReport');
-        if (r.style.display === 'none') { wireReport(r, report); r.style.display = ''; }
+        if (r.style.display === 'none') { wireReport(r, report, 'UAS Guide - Assessment report'); r.style.display = ''; }
         else r.style.display = 'none';
     };
     el('oNew').onclick = function () {
@@ -575,7 +693,7 @@ function renderReqPanel(verdictId, matchData) {
     el('reqExport').onclick = function () {
         var box = el('reqExportBox');
         var display = buildReqDisplay(entry, matchData);
-        wireReport(box, ReqState.exportText(display));
+        wireReport(box, ReqState.exportText(display), 'UAS Guide - Requirements and evidence');
         box.style.display = '';
     };
 }
@@ -823,7 +941,7 @@ function renderSoraResult(r, contTable, labels) {
     el('soraResult').innerHTML = h;
     el('sAppBtn').onclick = function () {
         var box = el('sAppBox');
-        wireReport(box, Sora.buildApplication(soraA, r));
+        wireReport(box, Sora.buildApplication(soraA, r), 'SORA 2.5 - Phase 1 application');
         box.style.display = '';
     };
     el('sSaveBtn').onclick = function () {
@@ -1053,7 +1171,7 @@ function init() {
     });
     el('muGenerate').onclick = function () {
         var box = el('muReport');
-        wireReport(box, Muasta.muastaText(muastaCollect()));
+        wireReport(box, Muasta.muastaText(muastaCollect()), 'Military UAS technical approval - form data');
         box.style.display = '';
     };
     muastaRestore();
