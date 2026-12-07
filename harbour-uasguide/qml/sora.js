@@ -335,6 +335,24 @@ function opVolumeDims(hCv, speedMs) {
     return { grb: grb, adjKm: adjKm, adjM: adjKm * 1000, notes: notes }
 }
 
+/* Consistency warnings for the Step 1 volume dimensions (SORA 2.5 geometry:
+   flight geography inside contingency volume, ground risk buffer around the
+   operational volume, adjacent area/volume beyond it). */
+function opVolumeWarnings(a) {
+    var w = []
+    var hFg = a.hFg || 0, hCv = a.hCv || 0, sCv = a.sCv || 0
+    var sGrb = a.sGrb || 0, hAv = a.hAv || 0, sAv = a.sAv || 0
+    if (hFg > 0 && hCv > 0 && hFg > hCv)
+        w.push('H_FGmax (' + hFg + ' m) is above H_CVmax (' + hCv + ' m) - the flight geography must lie inside the contingency volume (SORA Main Body 2.2.3).')
+    if (hCv > 0 && sGrb > 0 && sGrb < hCv)
+        w.push('S_GRBmax (' + sGrb + ' m) is below H_CVmax (' + hCv + ' m) - the 1:1 principle (Annex E, Criterion #1) expects a ground risk buffer at least as wide as the maximum height of the operational volume.')
+    if (sGrb > 0 && sAv > 0 && sAv < sGrb)
+        w.push('S_AV (' + sAv + ' m) is smaller than S_GRBmax (' + sGrb + ' m) - the adjacent area must extend beyond the ground risk buffer (Main Body 4.8).')
+    if (hAv > 0 && hCv > 0 && hAv < hCv)
+        w.push('H_AV (' + hAv + ' m) is below H_CVmax (' + hCv + ' m) - the adjacent volume should reach at least as high as the operational volume.')
+    return w
+}
+
 function containmentLevel(table, sailIdx, colIdx) {
     var v = table.rows[sailIdx][colIdx]
     if (v === 'X')
