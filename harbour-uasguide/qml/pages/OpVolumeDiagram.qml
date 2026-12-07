@@ -119,3 +119,115 @@ Column {
             rr(fgx, fgy, fgw, fgh, 6)
             ctx.fill()
             ctx.stroke()
+            text("Flight geography", w / 2 - 55, fgy + fgh / 2 + fs / 3, "#ffffff", true)
+
+            ctx.font = fs + "px"
+            ctx.fillStyle = Theme.secondaryColor
+            ctx.fillText("Top view", w / 2 - 25, topH + fs + 2)
+
+            // ------------------------------------------------ side view
+            var sy = topH + fs + 10
+            var sh = h - sy - fs - 6
+            var groundY = sy + sh
+
+            // ground line
+            ctx.strokeStyle = Theme.secondaryColor
+            ctx.lineWidth = 2
+            ctx.beginPath()
+            ctx.moveTo(m, groundY)
+            ctx.lineTo(w - m, groundY)
+            ctx.stroke()
+            ctx.lineWidth = 1.5
+            ctx.fillStyle = Theme.secondaryColor
+            ctx.fillText("ground", w / 2 - 25, groundY + fs)
+
+            // flight geography ceiling
+            var fgTop = groundY - sh * 0.55
+            ctx.strokeStyle = "#4d9660"
+            ctx.setLineDash([4, 3])
+            ctx.beginPath()
+            ctx.moveTo(m, fgTop)
+            ctx.lineTo(w * 0.8, fgTop)
+            ctx.stroke()
+            text("H_FGmax: " + root.fmt(root.hFg), w * 0.8 + 6, fgTop + fs / 3, Theme.primaryColor)
+
+            // contingency volume ceiling
+            var cvTop = groundY - sh * 0.75
+            ctx.strokeStyle = "#5b93cf"
+            ctx.beginPath()
+            ctx.moveTo(m, cvTop)
+            ctx.lineTo(w * 0.8, cvTop)
+            ctx.stroke()
+            text("H_CVmax: " + root.fmt(root.hCv), w * 0.8 + 6, cvTop - 2, Theme.primaryColor)
+
+            // adjacent volume ceiling
+            var avTop = groundY - sh * 0.92
+            ctx.strokeStyle = "#9aa0a8"
+            ctx.beginPath()
+            ctx.moveTo(m, avTop)
+            ctx.lineTo(w * 0.8, avTop)
+            ctx.stroke()
+            text("H_AV: " + root.fmt(root.hAv), w * 0.8 + 6, avTop - 2, Theme.primaryColor)
+
+            ctx.setLineDash([])
+        }
+    }
+
+    Label {
+        x: Theme.paddingLarge
+        width: parent.width - 2 * Theme.paddingLarge
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryColor
+        text: "Flight geography: where the operation is planned. Height H_FGmax " + fmt(hFg) + "."
+    }
+
+    Label {
+        x: Theme.paddingLarge
+        width: parent.width - 2 * Theme.paddingLarge
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryColor
+        text: "Contingency volume: surrounds the flight geography - the UA is brought back or the flight ended here. Height H_CVmax " + fmt(hCv) + ", width S_CVmax " + fmt(sCv) + "."
+    }
+
+    Label {
+        x: Theme.paddingLarge
+        width: parent.width - 2 * Theme.paddingLarge
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryColor
+        text: "Ground risk buffer: around the contingency volume, sized for the required containment (1:1 rule at low robustness). Width S_GRBmax " + fmt(sGrb) + "."
+    }
+
+    Label {
+        x: Theme.paddingLarge
+        width: parent.width - 2 * Theme.paddingLarge
+        visible: !compact
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryColor
+        text: "Operational volume = flight geography + contingency volume (with the ground risk buffer around it)."
+    }
+
+    Label {
+        x: Theme.paddingLarge
+        width: parent.width - 2 * Theme.paddingLarge
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryColor
+        text: adjKm > 0
+              ? "Adjacent area / adjacent volume: everything the UA could reach in 3 minutes at maximum speed - " + adjKm + " km laterally, up to H_AV " + fmt(hAv) + " vertically. The population limits here decide the containment robustness (Step 8)."
+              : "Adjacent area / adjacent volume: everything the UA could reach in 3 minutes at maximum speed. The population limits here decide the containment robustness (Step 8)."
+    }
+
+    Label {
+        x: Theme.paddingLarge
+        width: parent.width - 2 * Theme.paddingLarge
+        visible: containmentText !== ""
+        wrapMode: Text.Wrap
+        font.pixelSize: Theme.fontSizeExtraSmall
+        color: Theme.secondaryColor
+        text: "Required containment robustness: " + containmentText + "."
+    }
+}

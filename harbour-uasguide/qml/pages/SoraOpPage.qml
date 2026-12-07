@@ -308,6 +308,27 @@ Dialog {
                 }
             }
 
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: Sora.opVolumeDims(hCv, speedMs).notes.join("  ")
+            }
+
+            Button {
+                text: "Fill S_GRBmax and S_AV per SORA 2.5"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: {
+                    var d = Sora.opVolumeDims(hCv, speedMs)
+                    if (d.grb > 0)
+                        sGrbField.text = String(d.grb)
+                    sAvField.text = String(d.adjM)
+                }
+            }
+
             SectionHeader { text: "Description of the operation (1.1)" }
 
             TextArea {
