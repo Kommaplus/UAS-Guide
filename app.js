@@ -29,7 +29,8 @@ function initModules() {
         ['sora.js', ['quickCheck', 'QC_AIR', 'analyse', 'buildApplication', 'POP_BANDS',
                      'ARC_LABELS', 'OSOS', 'OSO_DESC', 'FTB_OSO', 'ftbHours', 'containmentTable',
                      'limitLabel', 'computeIgrc', 'finalGrc', 'mitigationWarnings', 'initialArc',
-                     'residualArc', 'residualArcNote', 'tmpr', 'adjacentAreaKm', 'mitigationLine']],
+                     'residualArc', 'residualArcNote', 'tmpr', 'adjacentAreaKm', 'mitigationLine',
+                     'opVolumeDims']],
         ['muasta.js', ['MUASTA_UAV_TYPES', 'MUASTA_CATEGORIES', 'MUASTA_DOC', 'docApplies',
                        'kineticEnergyJ', 'round1', 'muastaText']],
         ['reqstate.js', ['statusOf', 'setStatus', 'cycleStatus', 'setEvidence', 'getEvidence',
@@ -894,6 +895,10 @@ function collectSoraStep1() {
 
 function recalcSora() {
     collectSoraStep1();
+
+    /* SORA 2.5 volume-size suggestions (1:1 rule + adjacent area) */
+    var sug = Sora.opVolumeDims(soraA.hCv, soraA.speedMs);
+    el('sSugHint').innerHTML = sug.notes.map(function (n) { return esc(n); }).join('<br>');
     ['m1a', 'm1b', 'm1c', 'm2'].forEach(function (k) {
         soraA.mitigations[k] = el('s' + k).value;
         var dEl = el('s' + k + 'Desc');
@@ -978,6 +983,9 @@ function renderSoraResult(r, contTable, labels) {
     h += '<p class="small">Final GRC ' + r.grc.grc + ' x residual ARC ' + r.residualArc +
          ' (Main Body Table 7). The SAIL drives the OSO robustness levels and the evidence expected in Phase 2.</p>';
     r.mitWarnings.forEach(function (w) { h += '<p class="warn">' + esc(w) + '</p>'; });
+    if (soraA.sGrb > 0 && soraA.hCv > 0 && soraA.sGrb < soraA.hCv)
+        h += '<p class="warn">S_GRBmax (' + soraA.sGrb + ' m) is below H_CVmax (' + soraA.hCv +
+             ' m) - the 1:1 principle (Annex E, Criterion #1) expects a ground risk buffer at least as wide as the maximum height of the operational volume.</p>';
 
     h += opVolumeHtml(soraA, {
         adjacentKm: r.adjacentKm,
@@ -1194,6 +1202,14 @@ function init() {
         el(id).addEventListener('change', recalcSora);
     });
 
+    /* Fill S_GRBmax and S_AV from the SORA 2.5 rules */
+    el('sSugBtn').onclick = function () {
+        var sug = Sora.opVolumeDims(soraA.hCv, soraA.speedMs);
+        if (sug.grb > 0) el('sSGrb').value = String(sug.grb);
+        el('sSAv').value = String(sug.adjM);
+        recalcSora();
+    };
+
     /* Restore a previous SORA session */
     resetSoraAnswers();
     var sv = lsJson('uasguide_sora_input', null);
@@ -1309,3 +1325,4 @@ if (typeof document !== 'undefined') {
         }
     });
 }
+
