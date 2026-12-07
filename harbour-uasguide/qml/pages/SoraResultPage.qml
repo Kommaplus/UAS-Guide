@@ -141,6 +141,33 @@ Page {
                 }
             }
 
+            // ------------------------------- operational volume diagram
+            SectionHeader {
+                text: "Operational volume, buffers and adjacent area"
+                visible: result !== null && result.sail.sail !== null
+            }
+
+            OpVolumeDiagram {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.result !== null && page.result.sail.sail !== null
+                hFg: page.answers && page.answers.hFg ? page.answers.hFg : 0
+                hCv: page.answers && page.answers.hCv ? page.answers.hCv : 0
+                sCv: page.answers && page.answers.sCv ? page.answers.sCv : 0
+                sGrb: page.answers && page.answers.sGrb ? page.answers.sGrb : 0
+                hAv: page.answers && page.answers.hAv ? page.answers.hAv : 0
+                speedMs: page.answers && page.answers.speedMs ? page.answers.speedMs : 0
+                containmentText: {
+                    if (!page.result)
+                        return ""
+                    if (page.result.smallUa)
+                        return "Low (UA of 250 g or less)"
+                    if (page.result.containment.outOfScope)
+                        return "out of scope for this combination"
+                    return page.result.containment.level
+                }
+            }
+
             // ------------------------------------------------ Step 8
             SectionHeader { text: "Step 8 - Containment" }
 
@@ -334,4 +361,3 @@ Page {
         }
     }
 }
-
