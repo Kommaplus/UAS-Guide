@@ -1183,7 +1183,7 @@ function init() {
     var air = el('mAir');
     Sora.QC_AIR.forEach(function (a, i) {
         var o = document.createElement('option');
-        o.value = String(i);
+        o.value = String(i + 1);
         o.textContent = a.label;
         air.appendChild(o);
     });
