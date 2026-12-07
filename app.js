@@ -30,7 +30,7 @@ function initModules() {
                      'ARC_LABELS', 'OSOS', 'OSO_DESC', 'FTB_OSO', 'ftbHours', 'containmentTable',
                      'limitLabel', 'computeIgrc', 'finalGrc', 'mitigationWarnings', 'initialArc',
                      'residualArc', 'residualArcNote', 'tmpr', 'adjacentAreaKm', 'mitigationLine',
-                     'opVolumeDims']],
+                     'opVolumeDims', 'opVolumeWarnings']],
         ['muasta.js', ['MUASTA_UAV_TYPES', 'MUASTA_CATEGORIES', 'MUASTA_DOC', 'docApplies',
                        'kineticEnergyJ', 'round1', 'muastaText']],
         ['reqstate.js', ['statusOf', 'setStatus', 'cycleStatus', 'setEvidence', 'getEvidence',
@@ -568,7 +568,7 @@ function opVolumeHtml(a, o) {
     var h = '<h4>Operational volume, buffers and adjacent area</h4>' + s;
     if (!o.compact)
         h += '<p class="small">Schematic view (not to scale). Enter the real dimensions in Step 1 of the wizard to see them here and in the application text.</p>';
-    h += ul(li, 'reasons');
+    h += '<ul class="reasons">' + li.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>';
     return h;
 }
 
@@ -899,6 +899,8 @@ function recalcSora() {
     /* SORA 2.5 volume-size suggestions (1:1 rule + adjacent area) */
     var sug = Sora.opVolumeDims(soraA.hCv, soraA.speedMs);
     el('sSugHint').innerHTML = sug.notes.map(function (n) { return esc(n); }).join('<br>');
+    var volWarn = Sora.opVolumeWarnings(soraA);
+    el('sVolWarn').innerHTML = volWarn.map(function (w) { return '<p class="warn">' + esc(w) + '</p>'; }).join('');
     ['m1a', 'm1b', 'm1c', 'm2'].forEach(function (k) {
         soraA.mitigations[k] = el('s' + k).value;
         var dEl = el('s' + k + 'Desc');
@@ -983,9 +985,7 @@ function renderSoraResult(r, contTable, labels) {
     h += '<p class="small">Final GRC ' + r.grc.grc + ' x residual ARC ' + r.residualArc +
          ' (Main Body Table 7). The SAIL drives the OSO robustness levels and the evidence expected in Phase 2.</p>';
     r.mitWarnings.forEach(function (w) { h += '<p class="warn">' + esc(w) + '</p>'; });
-    if (soraA.sGrb > 0 && soraA.hCv > 0 && soraA.sGrb < soraA.hCv)
-        h += '<p class="warn">S_GRBmax (' + soraA.sGrb + ' m) is below H_CVmax (' + soraA.hCv +
-             ' m) - the 1:1 principle (Annex E, Criterion #1) expects a ground risk buffer at least as wide as the maximum height of the operational volume.</p>';
+    Sora.opVolumeWarnings(soraA).forEach(function (w) { h += '<p class="warn">' + esc(w) + '</p>'; });
 
     h += opVolumeHtml(soraA, {
         adjacentKm: r.adjacentKm,
