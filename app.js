@@ -1,15 +1,13 @@
-/* UAS Guide - web version.
+/* UAS Guide - web version 1.1.
  * Reuses the Sailfish app's shared logic files (logic.js, category.js,
- * sora.js) directly from the repository, so the web app and the
- * Jolla app always evaluate the same rules.
- * Result text tables (operating conditions, product requirements,
- * operator/pilot requirements, STS conditions, declaration checklist)
- * are mirrored from ResultPage.qml.
+ * sora.js, muasta.js, reqstate.js) directly from the repository, so the
+ * web app and the Jolla app always evaluate the same rules.
+ * Result text tables and page texts are mirrored from the QML pages.
  */
 'use strict';
 
 var QML_BASE = 'harbour-uasguide/qml/';
-var Logic = null, Cat = null, Sora = null;
+var Logic = null, Cat = null, Sora = null, Muasta = null, ReqState = null;
 
 /* ---------- shared-logic loader (single source of truth) ---------- */
 
@@ -28,7 +26,15 @@ function initModules() {
     var files = [
         ['logic.js', ['massClass', 'classify', 'stsCheck']],
         ['category.js', ['matchCategory', 'rowLabel', 'verdictLabel', 'uaReq', 'reqSections', 'reqNotes']],
-        ['sora.js', ['quickCheck', 'QC_AIR', 'analyse']]
+        ['sora.js', ['quickCheck', 'QC_AIR', 'analyse', 'buildApplication', 'POP_BANDS',
+                     'ARC_LABELS', 'OSOS', 'OSO_DESC', 'FTB_OSO', 'ftbHours', 'containmentTable',
+                     'limitLabel', 'computeIgrc', 'finalGrc', 'mitigationWarnings', 'initialArc',
+                     'residualArc', 'residualArcNote', 'tmpr', 'adjacentAreaKm', 'mitigationLine']],
+        ['muasta.js', ['MUASTA_UAV_TYPES', 'MUASTA_CATEGORIES', 'MUASTA_DOC', 'docApplies',
+                       'kineticEnergyJ', 'round1', 'muastaText']],
+        ['reqstate.js', ['statusOf', 'setStatus', 'cycleStatus', 'setEvidence', 'getEvidence',
+                         'setDrone', 'droneName', 'loadDrone', 'forgetDrone', 'droneJson',
+                         'countChecked', 'countOk', 'countTotal', 'exportText', 'cur']]
     ];
     return Promise.all(files.map(function (f) {
         return fetch(QML_BASE + f[0]).then(function (r) {
@@ -38,9 +44,30 @@ function initModules() {
             return loadModule(t, f[1]);
         });
     })).then(function (mods) {
-        Logic = mods[0]; Cat = mods[1]; Sora = mods[2];
+        Logic = mods[0]; Cat = mods[1]; Sora = mods[2]; Muasta = mods[3]; ReqState = mods[4];
     });
 }
+
+/* ---------- generic localStorage helpers ---------- */
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function lsJson(k, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? fallback : v; }
+    catch (e) { return fallback; }
+}
+
+/* ---------- history (mirrors the app's storage) ---------- */
+
+function loadHistory() { return lsJson('uasguide_results', []); }
+function saveHistoryItem(item) {
+    var h = loadHistory();
+    h.unshift(item);
+    if (h.length > 20) h = h.slice(0, 20);
+    lsSet('uasguide_results', JSON.stringify(h));
+}
+function clearHistory() { lsDel('uasguide_results'); renderHistory(); }
 
 /* ---------- result text tables (mirrored from ResultPage.qml) ---------- */
 
@@ -243,34 +270,38 @@ function buildReport(answers, result, stsResult) {
     return L.join('\n');
 }
 
-/* ---------- history (localStorage, mirrors the app's storage) ---------- */
-
-function loadHistory() {
-    try { return JSON.parse(localStorage.getItem('uasguide_results') || '[]'); } catch (e) { return []; }
-}
-function saveHistoryItem(item) {
-    var h = loadHistory();
-    h.unshift(item);
-    if (h.length > 20) h = h.slice(0, 20);
-    try { localStorage.setItem('uasguide_results', JSON.stringify(h)); } catch (e) {}
-}
-function clearHistory() {
-    try { localStorage.removeItem('uasguide_results'); } catch (e) {}
-    renderHistory();
-}
-
 /* ---------- small DOM helpers ---------- */
 
 function el(id) { return document.getElementById(id); }
 function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function ul(items, cls) {
     return '<ul class="' + (cls || '') + '">' + items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>';
 }
 function visible(id, show) { el(id).style.display = show ? '' : 'none'; }
+function fig(src, title) {
+    return '<details class="fig"><summary>' + esc(title) + '</summary>' +
+           '<img src="' + esc(QML_BASE + 'images/' + src) + '" alt="' + esc(title) + '"></details>';
+}
 
-/* ---------- Open category check ---------- */
+/* Report box with copy/download, injected and wired in place. */
+function wireReport(container, text) {
+    container.innerHTML = '<pre>' + esc(text) + '</pre>' +
+        '<div class="actions"><button class="copyBtn">Copy</button>' +
+        '<button class="dlBtn">Download .txt</button></div>';
+    container.querySelector('.copyBtn').onclick = function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(text);
+    };
+    container.querySelector('.dlBtn').onclick = function () {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+        a.download = 'uas-guide-export.txt';
+        a.click();
+    };
+}
+
+/* ---------- Open category check (unchanged from v1.0) ---------- */
 
 var openAnswers = null;
 
@@ -326,23 +357,12 @@ function runOpenCheck() {
     var report = buildReport(openAnswers, res, sts);
     h += '<div class="actions"><button id="oExport">Export report</button>' +
          '<button id="oNew">New check</button></div>' +
-         '<div id="oReport" class="report" style="display:none"><pre>' + esc(report) + '</pre>' +
-         '<div class="actions"><button id="oCopy">Copy</button>' +
-         '<button id="oDownload">Download .txt</button></div></div>';
+         '<div id="oReport" class="report" style="display:none"></div>';
     el('openResult').innerHTML = h;
     el('oExport').onclick = function () {
         var r = el('oReport');
-        r.style.display = r.style.display === 'none' ? '' : 'none';
-    };
-    el('oCopy').onclick = function () {
-        if (navigator.clipboard) navigator.clipboard.writeText(report);
-        else el('oReport').querySelector('pre').textContent = report;
-    };
-    el('oDownload').onclick = function () {
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([report], { type: 'text/plain' }));
-        a.download = 'uas-guide-assessment.txt';
-        a.click();
+        if (r.style.display === 'none') { wireReport(r, report); r.style.display = ''; }
+        else r.style.display = 'none';
     };
     el('oNew').onclick = function () {
         resetOpenAnswers();
@@ -399,8 +419,15 @@ function collectMatch() {
     };
 }
 
+var lastMatchData = null;
+
 function recalcMatch() {
+    /* Do not re-render while the user types evidence into the checklist */
+    var ae = document.activeElement;
+    if (ae && el('matchResult').contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'))
+        return;
     var d = collectMatch();
+    lastMatchData = d;
     var match = Cat.matchCategory(d);
     var qc = (d.massKg !== null && d.speedMs !== null)
         ? Sora.quickCheck({ dimM: d.dimM !== null ? d.dimM : 0.9, speedMs: d.speedMs,
@@ -425,30 +452,8 @@ function renderMatch(d, match, qc) {
         h += '<p class="warn">Fill in the missing data at the bottom to get a definite verdict.</p>';
     h += ul(match.verdict.reasons, 'reasons');
 
-    /* Technical requirements checklist for the verdict */
-    var entry = Cat.uaReq(match.verdict.id);
-    if (entry && entry.sections.length) {
-        var secs = Cat.reqSections(entry, d);
-        var notes = Cat.reqNotes(entry, d);
-        var pre = 'reqBox';
-        h += '<h4>Technical requirements for the UA: ' + esc(entry.label) + '</h4>';
-        if (notes.length) h += '<p class="small">' + notes.map(esc).join('<br>') + '</p>';
-        h += '<p class="small">' + esc(entry.intro) + '</p><div class="reqs">';
-        secs.forEach(function (sec) {
-            h += '<h5>' + esc(sec.title) + '</h5>';
-            sec.items.forEach(function (it) {
-                var key = 'tick:' + match.verdict.id + ':' + it.s + ':' + it.i;
-                var checked = false;
-                try { checked = localStorage.getItem(key) === '1'; } catch (e) {}
-                h += '<label class="reqitem"><input type="checkbox" data-key="' + esc(key) + '"' +
-                     (checked ? ' checked' : '') + '> <span><strong>' + esc(it.req) + '</strong>' +
-                     ' <em>' + esc(it.ref) + '</em>' +
-                     (it.mit ? '<br><span class="small">If not: ' + esc(it.mit) + '</span>' : '') +
-                     '</span></label>';
-            });
-        });
-        h += '</div>';
-    }
+    h += '<div class="actions"><button id="mReqBtn">Technical requirements for the UA</button></div>' +
+         '<div id="reqPanel"></div>';
 
     h += '<h4>The category ladder</h4><p class="small">Each category, lightest first. Tap one to see why it fits or what blocks it:</p>';
     h += match.rows.map(function (row) {
@@ -469,7 +474,7 @@ function renderMatch(d, match, qc) {
             }), 'reasons');
         }
         if (qc.contain) h += '<p class="small">' + esc(qc.contain.text) + '</p>';
-        h += '<p class="small">Advisory estimate only. The full SORA wizard is available in the UAS Guide app.</p>';
+        h += '<p class="small">Advisory estimate only. The full SORA wizard is on the SORA tab.</p>';
     } else if (qc && qc.error !== '') {
         h += '<h4>Specific category: SORA estimate</h4><p class="warn">' + esc(qc.error) + '</p>' +
              '<p class="small">Outside SORA\'s scope this points to the certified category - a certified UA and operator are required.</p>';
@@ -479,17 +484,472 @@ function renderMatch(d, match, qc) {
         h += '<h4>Missing data</h4>' + ul(match.missing, 'reasons');
     }
     el('matchResult').innerHTML = h;
-    document.querySelectorAll('#matchResult input[type=checkbox][data-key]').forEach(function (c) {
-        c.onchange = function () {
-            try { localStorage.setItem(c.getAttribute('data-key'), c.checked ? '1' : '0'); } catch (e) {}
+    el('mReqBtn').onclick = function () { renderReqPanel(match.verdict.id, d); };
+}
+
+/* ---------- Technical requirements checklist (MatchReqPage mirror) ---------- */
+
+function droneList() { return lsJson('uasguide_drones', []); }
+
+function hydrateSharedReqState() {
+    var saved = lsJson('uasguide_req_shared', null);
+    if (!saved) return;
+    Object.keys(saved.checked || {}).forEach(function (k) {
+        var p = k.split(':');
+        ReqState.setStatus(p[0], p[1], p[2], 'doc');
+    });
+    Object.keys(saved.ok || {}).forEach(function (k) {
+        var p = k.split(':');
+        ReqState.setStatus(p[0], p[1], p[2], 'ok');
+    });
+    Object.keys(saved.evidence || {}).forEach(function (k) {
+        var p = k.split(':');
+        if (saved.evidence[k]) ReqState.setEvidence(p[0], p[1], p[2], saved.evidence[k]);
+    });
+}
+
+function saveReqStateNow() {
+    if (ReqState.droneName() !== '')
+        lsSet('uasguide_drone:' + ReqState.droneName(), ReqState.droneJson());
+    else {
+        var c = ReqState.cur();
+        lsSet('uasguide_req_shared', JSON.stringify({ checked: c.checked, ok: c.ok, evidence: c.evidence }));
+    }
+}
+
+var reqVerdictId = 'UNKNOWN';
+
+function renderReqPanel(verdictId, matchData) {
+    reqVerdictId = verdictId;
+    var entry = Cat.uaReq(verdictId);
+    var panel = el('reqPanel');
+    if (!entry) { panel.innerHTML = ''; return; }
+    var lbl = (verdictId === 'STS01' || verdictId === 'STS02')
+        ? Cat.verdictLabel(verdictId, matchData) : entry.label;
+    var secs = Cat.reqSections(entry, matchData);
+    var notes = Cat.reqNotes(entry, matchData);
+
+    var h = '<h4>Technical requirements for the UA: ' + esc(lbl) + '</h4>';
+    h += '<p class="small">' + esc(entry.intro) + '</p>';
+
+    /* Drone selector */
+    var drones = droneList();
+    var cur = ReqState.droneName();
+    h += '<label class="field" for="reqDroneSel">Checklist for:</label>' +
+         '<select id="reqDroneSel"><option value="">No specific drone</option>' +
+         drones.map(function (n) { return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') +
+         '</select>' +
+         '<div class="actions"><input type="text" id="reqNewDrone" placeholder="New drone name, e.g. Hexa 1">' +
+         '<button id="reqAddDrone">Add drone</button>' +
+         '<button id="reqDelDrone">Remove current</button></div>' +
+         '<p class="small">Keep this checklist per drone: each drone keeps its own answers and evidence in this browser, and the export says which drone it is for. \'No specific drone\' is the shared checklist.</p>';
+
+    if (notes.length) h += '<p class="note">' + notes.map(esc).join('<br>') + '</p>';
+
+    h += '<p class="reqcount" id="reqCount"></p>' +
+         '<p class="small">Answer every requirement with one of three statuses: tap \'Change status\' to cycle between documented, complied without documentation (you meet it in practice but need proof) and not complied. Evidence / appendix: write what proves each requirement - e.g. \'DoC\', \'manual 7.2\', \'weighed 12.11\' or \'Bilag 3: weight log\'. Everything you enter goes into the exported requirements-and-evidence table.</p><div class="reqs" id="reqList"></div>' +
+         '<div class="actions"><button id="reqExport">Export checklist</button></div>' +
+         '<div id="reqExportBox" class="report" style="display:none"></div>' +
+         '<p class="small">Advisory only - the class requirements live in the Annex to Delegated Regulation (EU) 2019/945 and the operational rules in Regulation (EU) 2019/947; the SORA references follow JARUS SORA 2.5 (2024).</p>';
+    panel.innerHTML = h;
+
+    renderReqItems(entry, secs, matchData);
+
+    el('reqDroneSel').onchange = function () { selectDrone(el('reqDroneSel').value, verdictId, matchData); };
+    el('reqAddDrone').onclick = function () {
+        var nm = el('reqNewDrone').value.trim();
+        if (!nm) return;
+        var dl = droneList();
+        if (dl.indexOf(nm) < 0) { dl.push(nm); lsSet('uasguide_drones', JSON.stringify(dl)); lsSet('uasguide_drone:' + nm, '{"checked":{},"ok":{},"evidence":{}}'); }
+        selectDrone(nm, verdictId, matchData);
+    };
+    el('reqDelDrone').onclick = function () {
+        var n = ReqState.droneName();
+        if (!n) return;
+        if (!window.confirm('Remove \'' + n + '\' and its saved answers?')) return;
+        lsDel('uasguide_drone:' + n);
+        ReqState.forgetDrone(n);
+        lsSet('uasguide_drones', JSON.stringify(droneList().filter(function (x) { return x !== n; })));
+        selectDrone('', verdictId, matchData);
+    };
+    el('reqExport').onclick = function () {
+        var box = el('reqExportBox');
+        var display = buildReqDisplay(entry, matchData);
+        wireReport(box, ReqState.exportText(display));
+        box.style.display = '';
+    };
+}
+
+function buildReqDisplay(entry, matchData) {
+    var lbl = (reqVerdictId === 'STS01' || reqVerdictId === 'STS02')
+        ? Cat.verdictLabel(reqVerdictId, matchData) : entry.label;
+    return { id: entry.id, label: lbl, intro: entry.intro,
+             notes: Cat.reqNotes(entry, matchData),
+             sections: Cat.reqSections(entry, matchData) };
+}
+
+function selectDrone(name, verdictId, matchData) {
+    ReqState.setDrone(name);
+    if (name !== '') ReqState.loadDrone(name, lsGet('uasguide_drone:' + name) || '{"checked":{},"ok":{},"evidence":{}}');
+    renderReqPanel(verdictId, matchData);
+    if (name !== '') el('reqDroneSel').value = name;
+}
+
+function renderReqItems(entry, secs, matchData) {
+    var h = '';
+    secs.forEach(function (sec) {
+        h += '<h5>' + esc(sec.title) + '</h5>';
+        sec.items.forEach(function (it) {
+            var st = ReqState.statusOf(reqVerdictId, it.s, it.i);
+            var ev = ReqState.getEvidence(reqVerdictId, it.s, it.i) || '';
+            h += '<div class="reqitem2" data-s="' + it.s + '" data-i="' + it.i + '">' +
+                 '<div class="reqtext"><strong>' + esc(it.req) + '</strong> <em>' + esc(it.ref) + '</em>' +
+                 (st === 'missing' && it.mit !== undefined ? '<br><span class="small">If not complied: ' + esc(it.mit) + '</span>' : '') +
+                 (st === 'ok' ? '<br><span class="small">Still needed: documentation proving this - a measurement, test record or appendix.</span>' : '') +
+                 '</div>' +
+                 '<div class="status st-' + st + '">' +
+                 (st === 'doc' ? 'DOCUMENTED' : st === 'ok' ? 'COMPLIED - met in practice, documentation still missing' : 'NOT COMPLIED') +
+                 '</div>' +
+                 '<div class="actions"><button class="cycleBtn">Change status</button></div>' +
+                 '<input type="text" class="evField" placeholder="Evidence / appendix (optional)" value="' + esc(ev) + '">' +
+                 '</div>';
+        });
+    });
+    el('reqList').innerHTML = h;
+
+    var done = ReqState.countChecked({ sections: secs, id: reqVerdictId });
+    var okc = ReqState.countOk({ sections: secs, id: reqVerdictId });
+    var total = ReqState.countTotal({ sections: secs, id: reqVerdictId });
+    el('reqCount').textContent = 'Documented: ' + done + ', complied without documentation: ' + okc +
+        ', not complied: ' + (total - done - okc) + ', of ' + total + ' requirements';
+
+    el('reqList').querySelectorAll('.cycleBtn').forEach(function (b) {
+        b.onclick = function () {
+            var row = b.closest('.reqitem2');
+            ReqState.cycleStatus(reqVerdictId, row.getAttribute('data-s'), row.getAttribute('data-i'));
+            saveReqStateNow();
+            renderReqItems(entry, secs, matchData);
         };
     });
+    el('reqList').querySelectorAll('.evField').forEach(function (f) {
+        f.addEventListener('input', function () {
+            var row = f.closest('.reqitem2');
+            ReqState.setEvidence(reqVerdictId, row.getAttribute('data-s'), row.getAttribute('data-i'), f.value);
+            saveReqStateNow();
+        });
+    });
+}
+
+/* ---------- SORA 2.5 wizard (SoraOp/Ground/Air/Result mirror) ---------- */
+
+var soraA = null;
+
+function resetSoraAnswers() {
+    soraA = {
+        operator: '', manufacturer: '', model: '',
+        config: 'Multirotor', opType: 'VLOS', propulsion: 'Electric',
+        tethered: false, dangerousGoods: false, multiUa: false,
+        dimM: 0, mtomKg: 0, mtomG: 0, speedMs: 0,
+        hFg: 0, hCv: 0, sCv: 0, sGrb: 0, hAv: 0, sAv: 0,
+        desc: '',
+        popIdx: 4,
+        mitigations: { m1a: 'none', m1b: 'none', m1c: 'none', m2: 'none' },
+        air: { atypical: false, airportEnv: false, controlled: false, tmz: false, urban: true, above150m: false, aboveFL600: false },
+        strategic: { vlosCrew: false, other: false },
+        shelterAdjacent: false,
+        limitCol: -1
+    };
+}
+
+var MIT_DESC = {
+    m1a: { none: 'No sheltering claimed. Typical when flying over open-air assemblies of people or areas without shelter.',
+           low: 'Low (-1): the area generally consists of structures providing shelter and, on average, a vast majority of uninvolved people are expected to be under a structure. Your UA should not be expected to penetrate structures. Claimed from the environment alone, with no operational restrictions added. Can be combined with M1(B).',
+           medium: 'Medium (-2): as low, plus time-based arguments - you restrict operating times and show that an even greater proportion of uninvolved people are sheltered. Cannot be combined with M1(B) mitigations.' },
+    m1b: { none: 'No operational restrictions claimed to reduce the number of people at risk.',
+           medium: 'Medium (-1): space-time restrictions (e.g. a market square when not crowded, industrial area at night or at weekends, temporal density data) show that the actual density during the operation is at least one population band lower than in Step 2 (~90%).',
+           high: 'High (-2): as medium, but the restrictions lower the at-risk population by at least two population bands (~99%), and the data sources and methods are accepted by the competent authority.' },
+    m1c: { none: 'No ground observation during the operation.',
+           low: 'Low (-1): the remote crew or a system observes the vast majority of the overflown area, identifies uninvolved people and areas of lower risk, and the pilot adjusts the flight path accordingly. Technical means (cameras, ground observers with radios) must allow reliable detection. Only robustness level available.' },
+    m2: { none: 'Nothing reduces the UA impact dynamics after loss of control.',
+          medium: 'Medium (-1): the UA reduces impact lethality or the critical area after loss of control (parachute, autorotation, frangible parts, stalled descent) with supporting evidence from testing, analysis or simulation. Crew trained if activation is manual. Recheck the ground risk buffer if the descent behaviour changes.',
+          high: 'High (-2): as medium with high reliability - typically automatic activation with demonstrated reliability and adequate evidence.' }
+};
+
+function numField(id) { return parseFloat(String(el(id).value).replace(/,/g, '.')) || 0; }
+
+function collectSoraStep1() {
+    soraA.operator = el('sOperator').value;
+    soraA.manufacturer = el('sManufacturer').value;
+    soraA.model = el('sModel').value;
+    var configs = ['Conventional airplane', 'Helicopter', 'Multirotor', 'Hybrid/VTOL', 'Lighter than air', 'Other'];
+    var propulsions = ['Electric', 'Combustion', 'Hybrid', 'Other'];
+    var opTypes = ['VLOS', 'EVLOS', 'BVLOS'];
+    soraA.config = configs[parseInt(el('sConfig').value, 10)];
+    soraA.opType = opTypes[parseInt(el('sOpType').value, 10)];
+    soraA.propulsion = propulsions[parseInt(el('sPropulsion').value, 10)];
+    soraA.tethered = el('sTethered').checked;
+    soraA.dangerousGoods = el('sDangerous').checked;
+    soraA.multiUa = el('sMultiUa').checked;
+    soraA.dimM = numField('sDim');
+    soraA.mtomKg = numField('sMass');
+    soraA.mtomG = Math.round(soraA.mtomKg * 1000);
+    soraA.speedMs = numField('sSpeed');
+    soraA.hFg = numField('sHFg');
+    soraA.hCv = numField('sHCv');
+    soraA.sCv = numField('sSCv');
+    soraA.sGrb = numField('sSGrb');
+    soraA.hAv = numField('sHAv');
+    soraA.sAv = numField('sSAv');
+    soraA.desc = el('sDesc').value;
+    soraA.popIdx = parseInt(el('sPop').value, 10);
+}
+
+function recalcSora() {
+    collectSoraStep1();
+    ['m1a', 'm1b', 'm1c', 'm2'].forEach(function (k) {
+        soraA.mitigations[k] = el('s' + k).value;
+        var dEl = el('s' + k + 'Desc');
+        if (dEl) dEl.textContent = MIT_DESC[k][soraA.mitigations[k]] || '';
+    });
+    ['atypical', 'airportEnv', 'controlled', 'tmz', 'urban', 'above150m', 'aboveFL600'].forEach(function (k) {
+        soraA.air[k] = el('sAir_' + k).checked;
+    });
+    soraA.strategic.vlosCrew = el('sVlos').checked;
+    soraA.strategic.other = el('sOther').checked;
+    soraA.shelterAdjacent = el('sShelter').checked;
+
+    /* Live intermediate displays */
+    var ig = null, grc = null;
+    if (soraA.dimM > 0 && soraA.speedMs > 0 && soraA.mtomG > 0) {
+        ig = Sora.computeIgrc({ dimM: soraA.dimM, speedMs: soraA.speedMs, mtomG: soraA.mtomG, popIdx: soraA.popIdx });
+        el('sIgrc').textContent = 'Intrinsic ground risk class: iGRC ' + ig.igrc +
+            (ig.note ? '  (' + ig.note + ')' : '');
+        grc = Sora.finalGrc(ig.igrc, ig.col, soraA.mitigations);
+        el('sGrc').textContent = 'Final ground risk class: GRC ' + grc.grc;
+        var notes = (ig.note ? [ig.note] : []).concat(Sora.mitigationWarnings(soraA.mitigations));
+        if (grc.outOfScope)
+            notes.push('Final GRC above 7 - outside the scope of SORA. Discuss the certified category with the competent authority.');
+        el('sGrcNotes').innerHTML = notes.map(function (n) { return '<p class="warn">' + esc(n) + '</p>'; }).join('');
+    } else {
+        el('sIgrc').textContent = 'Enter dimension, mass and speed to compute the iGRC.';
+        el('sGrc').textContent = '';
+        el('sGrcNotes').innerHTML = '';
+    }
+    var iArc = Sora.initialArc(soraA.air);
+    var rArc = Sora.residualArc(iArc, soraA.strategic);
+    el('sInitialArc').textContent = 'Initial air risk class: ' + Sora.ARC_LABELS[iArc];
+    el('sResidualArc').textContent = 'Residual air risk class: ' + Sora.ARC_LABELS[rArc];
+    var note = Sora.residualArcNote(iArc, soraA.strategic);
+    el('sArcNote').textContent = note || '';
+    var tm = Sora.tmpr(rArc, soraA.opType);
+    el('sTmpr').textContent = 'Requirement: ' + tm.req + '  |  Robustness: ' + tm.robustness;
+
+    /* Result: settle limitCol, then analyse */
+    var valid = soraA.dimM > 0 && soraA.mtomKg > 0 && soraA.speedMs > 0;
+    var shelterRow = el('sShelterRow');
+    if (soraA.dimM > 1 && soraA.dimM <= 3) shelterRow.style.display = '';
+    else shelterRow.style.display = 'none';
+
+    if (!valid) {
+        el('soraResult').innerHTML = '<p class="warn">Fill in the UAS data (Step 1) to derive the SAIL and the containment requirements.</p>';
+        return;
+    }
+    var t = Sora.containmentTable(soraA.dimM, soraA.shelterAdjacent);
+    var labels = t.cols.map(function (c) { return Sora.limitLabel(c); });
+    var sel = el('sLimit');
+    if (sel.options.length !== labels.length || Array.prototype.some.call(sel.options, function (o, i) { return o.textContent !== labels[i]; })) {
+        sel.innerHTML = labels.map(function (l, i) { return '<option value="' + i + '">' + esc(l) + '</option>'; }).join('');
+    }
+    if (soraA.limitCol < 0 || soraA.limitCol >= labels.length) soraA.limitCol = Math.max(0, labels.length - 1);
+    sel.value = String(soraA.limitCol);
+    if (el('sLimitRow')) visible('sLimitRow', soraA.mtomG > 250);
+
+    var r = Sora.analyse(soraA);
+    renderSoraResult(r, t, labels);
+    lsSet('uasguide_sora_input', JSON.stringify({
+        operator: soraA.operator, manufacturer: soraA.manufacturer, model: soraA.model,
+        config: soraA.config, opType: soraA.opType, propulsion: soraA.propulsion,
+        tethered: soraA.tethered, dangerousGoods: soraA.dangerousGoods, multiUa: soraA.multiUa,
+        dimM: soraA.dimM, mtomKg: soraA.mtomKg, speedMs: soraA.speedMs,
+        hFg: soraA.hFg, hCv: soraA.hCv, sCv: soraA.sCv, sGrb: soraA.sGrb, hAv: soraA.hAv, sAv: soraA.sAv,
+        desc: soraA.desc, popIdx: soraA.popIdx, mitigations: soraA.mitigations,
+        air: soraA.air, strategic: soraA.strategic, shelterAdjacent: soraA.shelterAdjacent,
+        limitCol: soraA.limitCol
+    }));
+}
+
+function renderSoraResult(r, contTable, labels) {
+    var h = '';
+    if (r.sail.sail === null) {
+        h += '<p class="warn">No SAIL could be derived - the operation is outside the scope of SORA. Discuss the certified category or an alternative method with the competent authority.</p>';
+        el('soraResult').innerHTML = h;
+        return;
+    }
+    h += '<h4>Step 7 - SAIL</h4>';
+    h += '<p class="verdict ok">SAIL ' + esc(r.sail.sail) + '</p>';
+    h += '<p class="small">Final GRC ' + r.grc.grc + ' x residual ARC ' + r.residualArc +
+         ' (Main Body Table 7). The SAIL drives the OSO robustness levels and the evidence expected in Phase 2.</p>';
+    r.mitWarnings.forEach(function (w) { h += '<p class="warn">' + esc(w) + '</p>'; });
+
+    h += '<h4>Step 8 - Containment</h4>';
+    h += '<p class="small">Adjacent area: ' + r.adjacentKm + ' km from the operational volume (3 minutes at maximum speed, min 5 km, max 35 km).</p>';
+    if (r.smallUa) {
+        h += '<p class="verdict ok">UA is 250 g or less: low containment robustness with no required operational limits for the population in the adjacent area.</p>';
+    } else {
+        h += '<p class="small">Choose the operational limits you commit to for the adjacent area (average population density and outdoor assemblies within 1 km of the operational volume).</p>';
+        if (r.containment.outOfScope)
+            h += '<p class="verdict bad">Out of scope for this combination - adjust the operational limits or the location, or discuss with the authority.</p>';
+        else
+            h += '<p class="verdict ok">Required containment robustness: ' + esc(r.containment.level) + ' (Table ' + contTable.id + ', ' + esc(labels[soraA.limitCol]) + ')</p>';
+        h += '<p class="small">Criteria per Annex E section E.4: Low - no probable single failure exits the operational volume (or <= 1E-3/FH) + immediate end of flight on exit + 1:1 ground risk buffer. Medium adds: no remote single failure exits the volume (or <= 1E-4/FH) and containment of the ground risk buffer (e.g. independent FTS). High: automated activation and a factor-10 lower exit probability. Medium/high may require a bigger ground risk buffer - recheck Step 2 if so.</p>';
+    }
+
+    h += '<h4>Step 9 - Operational safety objectives</h4>';
+    h += '<p class="small">Required robustness per OSO (Main Body Table 14, criteria per Annex E). Tap an OSO to see what it covers and what evidence is expected:</p>';
+    if (r.sailIdx >= 0) {
+        h += Sora.OSOS.map(function (o) {
+            var id = 'OSO#' + (o.id < 10 ? '0' : '') + o.id + ' ' + o.text + ': ' + o.levels[r.sailIdx];
+            return '<details class="ladder"><summary>' + esc(id) + '</summary>' +
+                   '<p class="small">' + esc(Sora.OSO_DESC[o.id] || '') + '</p></details>';
+        }).join('');
+        h += '<p class="small">NR = not required to show to the authority (still consider at low integrity). Address the Cyber Safety Extension OSOs for higher SAIL. Evidence for each OSO goes into the Comprehensive Safety Portfolio (Step 10).</p>';
+    }
+
+    h += '<h4>Step 10 - Send to the competent authority</h4>';
+    h += '<p class="small">The application text follows the SORA 2.5 Annex A (doc 26) risk assessment template: all Phase 1 results with your input, ready to send with the operational authorisation application. In Denmark submit via Trafikstyrelsen\'s drone portal; military operations follow the national military aviation authority instead. Phase 2 (operations manual, compliance matrix, safety portfolio) must be prepared per Annex A A.3/A.4 before submission.</p>';
+    h += '<div class="actions"><button id="sAppBtn">Generate application text</button>' +
+         '<button id="sSaveBtn">Save result to history</button></div>' +
+         '<div id="sAppBox" class="report" style="display:none"></div>';
+    el('soraResult').innerHTML = h;
+    el('sAppBtn').onclick = function () {
+        var box = el('sAppBox');
+        wireReport(box, Sora.buildApplication(soraA, r));
+        box.style.display = '';
+    };
+    el('sSaveBtn').onclick = function () {
+        saveHistoryItem({ t: new Date().toISOString(),
+            verdict: 'SORA ' + r.sail.sail + ' (GRC ' + r.grc.grc + ', ARC ' + r.residualArc + ')',
+            answers: null });
+        el('sSaveBtn').textContent = 'Saved to history';
+        renderHistory();
+    };
+}
+
+/* ---------- FTB reliability route (SoraFtbPage mirror) ---------- */
+
+var FTB_ROUTES = [
+    ['1. The vendor (UAS designer) builds an FTB design appraisal',
+     'The designer demonstrates operational reliability by testing instead of paperwork: functional tests at the limits and corners of the flight envelope, plus (case-by-case) induced failure tests - e.g. triggering the payload-release mechanism to show it never causes loss of control or a containment breach. Ground tests may document MTBF values. Authorities often apply principles like ASTM F3478. The result is an FTB design appraisal with its limitations (envelope, sample size, safe-life limits from the fleet-leader UA).'],
+    ['2. The operator takes credit for the vendor\'s appraisal',
+     'Even without a full relationship with the designer, the operator can claim the appraisal if all of these hold: the tests were flown within the full operational scope/envelope the operator intends; they followed the operational procedures and remote-crew training of the operational authorisation; the operator\'s maintenance follows the designer\'s instructions; any configuration differences (e.g. a modified payload-release unit) are confirmed by the designer not to impair the appraisal; the hours are proportionate to the SAIL; and the authority accepts the standards used (e.g. ASTM F3478).'],
+    ['3. Safe operations over time can justify a higher SAIL',
+     'Start with a lower-SAIL approval, then use demonstrated reliability to expand it - e.g. SAIL II over up to 500 people/km2, and after 3,000 hours with no loss of control the authority may allow SAIL III over up to 5,000 people/km2 under otherwise identical conditions. Conditions: representative operating conditions (no new strategic or tactical mitigations), the next band introduces no new or unique hazards (or they are mitigated by test/analysis), the reliability is demonstrated at the higher SAIL, and the configuration is unchanged. Hours may be accumulated between operators if configuration, procedures and training are equivalent. Expanded operating conditions beyond that still need designer testing.']
+];
+
+function recalcFtb() {
+    var sails = ['I', 'II', 'III', 'IV'];
+    var s = sails[parseInt(el('fSail').value, 10)];
+    el('fHours').textContent = 'At least ' + Sora.ftbHours(s) + ' functional test flight hours for SAIL ' + s + '.';
+    el('fHoursNote').textContent = 'The hours must be flown with no failure of the UAS or of any external system supporting the operation (95% confidence, rule of three). Any loss of control during the campaign requires a root cause analysis - and may restart the test from zero if the design has to change.';
+    var h = Sora.FTB_OSO.map(function (o) {
+        return '<details class="ladder"><summary>' + esc(o.oso + ' - FTB alternative') + '</summary>' +
+               '<p class="small">' + esc(o.note) + '</p></details>';
+    }).join('');
+    el('fOsoList').innerHTML = h;
+}
+
+/* ---------- MUASTA (MuastaPage mirror) ---------- */
+
+function muastaNum(id) { return parseFloat(String(el(id).value).replace(/,/g, '.')) || 0; }
+
+function muastaCollect() {
+    return {
+        orgReg: el('muOrgReg').value, orgName: el('muOrgName').value,
+        orgOfficer: el('muOrgOfficer').value,
+        pocName: el('muPocName').value, pocTel: el('muPocTel').value, pocEmail: el('muPocEmail').value,
+        manufacturer: el('muManufacturer').value, model: el('muModel').value,
+        uavType: Muasta.MUASTA_UAV_TYPES[parseInt(el('muType').value, 10)],
+        category: Muasta.MUASTA_CATEGORIES[parseInt(el('muCat').value, 10)],
+        serials: el('muSerials').value,
+        dimM: muastaNum('muDim'), mtomKg: muastaNum('muMtom'),
+        hw: el('muHw').value, sw: el('muSw').value,
+        cruiseMs: muastaNum('muCruise'), vmaxMs: muastaNum('muVmax'),
+        rangeM: muastaNum('muRange'), altM: muastaNum('muAlt'),
+        enduranceH: muastaNum('muEndurance'), glide: el('muGlide').value,
+        commRangeM: muastaNum('muCommRange'), commBand: el('muCommBand').value,
+        env: el('muEnv').value, airspace: el('muAirspace').value,
+        tMin: el('muTMin').value, tMax: el('muTMax').value,
+        precip: muastaNum('muPrecip'),
+        windHead: [muastaNum('muWhFlight'), muastaNum('muWhLaunch'), muastaNum('muWhRecovery')],
+        windCross: [muastaNum('muWcFlight'), muastaNum('muWcLaunch'), muastaNum('muWcRecovery')],
+        windGusts: [muastaNum('muWgFlight'), muastaNum('muWgLaunch'), muastaNum('muWgRecovery')],
+        docRefs: el('muDocRefs').value,
+        remarks: el('muRemarks').value,
+        date: el('muDate').value, applicant: el('muApplicant').value
+    };
+}
+
+function recalcMuasta() {
+    var mass = muastaNum('muMtom'), vmax = muastaNum('muVmax');
+    var ke = el('muKe');
+    if (mass > 0 && vmax > 0) {
+        ke.textContent = '5.11 Maximum kinetic energy: ' + Muasta.round1(Muasta.kineticEnergyJ(mass, vmax)) +
+                        ' J  (E = 1/2 x mass x speed squared)';
+        ke.style.display = '';
+    } else ke.style.display = 'none';
+
+    var cat = Muasta.MUASTA_CATEGORIES[parseInt(el('muCat').value, 10)];
+    var ticks = lsJson('uasguide_muasta_docs', {});
+    var h = '<p class="small">For ' + esc(cat) + ' the following blocks apply. Tick each document once you have it - MAA-NOR wants the reference and a copy attached to the application:</p>';
+    h += Muasta.MUASTA_DOC.filter(function (d) { return d.always || Muasta.docApplies(d.block, cat); })
+        .map(function (d) {
+            return '<label class="switch"><input type="checkbox" class="muDocTick" data-block="' + esc(d.block) + '"' +
+                   (ticks[d.block] ? ' checked' : '') + '><span><span class="t">' + esc(d.block + ' ' + d.label) + '</span><br><span class="d">' + esc(d.detail) + '</span></span></label>';
+        }).join('');
+    el('muDocList').innerHTML = h;
+    el('muDocList').querySelectorAll('.muDocTick').forEach(function (c) {
+        c.onchange = function () {
+            var t = lsJson('uasguide_muasta_docs', {});
+            t[c.getAttribute('data-block')] = c.checked;
+            lsSet('uasguide_muasta_docs', JSON.stringify(t));
+        };
+    });
+
+    /* persist the form */
+    var d = muastaCollect();
+    lsSet('uasguide_muasta_input', JSON.stringify(d));
+}
+
+function muastaRestore() {
+    var d = lsJson('uasguide_muasta_input', null);
+    if (!d) return;
+    var map = { muOrgReg: d.orgReg, muOrgName: d.orgName, muOrgOfficer: d.orgOfficer,
+        muPocName: d.pocName, muPocTel: d.pocTel, muPocEmail: d.pocEmail,
+        muManufacturer: d.manufacturer, muModel: d.model, muSerials: d.serials,
+        muHw: d.hw, muSw: d.sw, muGlide: d.glide, muCommBand: d.commBand,
+        muEnv: d.env, muAirspace: d.airspace, muTMin: d.tMin, muTMax: d.tMax,
+        muDocRefs: d.docRefs, muRemarks: d.remarks, muDate: d.date, muApplicant: d.applicant };
+    Object.keys(map).forEach(function (k) { if (el(k) && map[k] !== undefined && map[k] !== null) el(k).value = map[k]; });
+    var nums = { muDim: d.dimM, muMtom: d.mtomKg, muCruise: d.cruiseMs, muVmax: d.vmaxMs,
+        muRange: d.rangeM, muAlt: d.altM, muEndurance: d.enduranceH, muCommRange: d.commRangeM,
+        muPrecip: d.precip, muWhFlight: d.windHead && d.windHead[0], muWhLaunch: d.windHead && d.windHead[1],
+        muWhRecovery: d.windHead && d.windHead[2], muWcFlight: d.windCross && d.windCross[0],
+        muWcLaunch: d.windCross && d.windCross[1], muWcRecovery: d.windCross && d.windCross[2],
+        muWgFlight: d.windGusts && d.windGusts[0], muWgLaunch: d.windGusts && d.windGusts[1],
+        muWgRecovery: d.windGusts && d.windGusts[2] };
+    Object.keys(nums).forEach(function (k) { if (el(k) && nums[k]) el(k).value = String(nums[k]); });
+    if (d.uavType && Muasta.MUASTA_UAV_TYPES.indexOf(d.uavType) >= 0)
+        el('muType').value = String(Muasta.MUASTA_UAV_TYPES.indexOf(d.uavType));
+    if (d.category && Muasta.MUASTA_CATEGORIES.indexOf(d.category) >= 0)
+        el('muCat').value = String(Muasta.MUASTA_CATEGORIES.indexOf(d.category));
 }
 
 /* ---------- tabs ---------- */
 
+var TABS = ['open', 'match', 'sora', 'ftb', 'muasta', 'about'];
+
 function showTab(name) {
-    ['open', 'match', 'about'].forEach(function (t) {
+    TABS.forEach(function (t) {
         visible('tab-' + t, t === name);
         var b = el('nav-' + t);
         b.className = t === name ? 'active' : '';
@@ -500,13 +960,18 @@ function showTab(name) {
 /* ---------- init ---------- */
 
 function init() {
-    el('nav-open').onclick = function () { showTab('open'); };
-    el('nav-match').onclick = function () { showTab('match'); recalcMatch(); };
-    el('nav-about').onclick = function () { showTab('about'); };
+    TABS.forEach(function (t) {
+        el('nav-' + t).onclick = function () {
+            showTab(t);
+            if (t === 'match') recalcMatch();
+            if (t === 'sora') recalcSora();
+            if (t === 'ftb') recalcFtb();
+            if (t === 'muasta') recalcMuasta();
+        };
+    });
     el('oRun').onclick = runOpenCheck;
     el('hClear').onclick = clearHistory;
 
-    /* Open check: bind switches to the answers object (defaults as in the app) */
     var binds = [['vlos', 'vlos'], ['height', 'maxHeightOk'], ['drop', 'dropObjects'],
         ['assemblies', 'overAssemblies'], ['d30', 'uninvolved30m'], ['low', 'lowSpeed5ms'],
         ['d150', 'nearAssemblies150m'], ['bvlos', 'bvlos'], ['c5', 'classC5'], ['c6', 'classC6'],
@@ -516,7 +981,6 @@ function init() {
     });
     resetOpenAnswers();
 
-    /* Matcher: live recalculation, like the app */
     ['mMass', 'mSpeed', 'mDim', 'mClass', 'mOpType', 'mHeight', 'mAssemblies', 'mDrop',
      'm30', 'mLow', 'm150', 'mControlled', 'mSparse', 'm1km', 'mSwarm', 'mGround', 'mAir']
         .forEach(function (id) {
@@ -524,6 +988,80 @@ function init() {
             el(id).addEventListener('change', recalcMatch);
         });
 
+    /* SORA wizard bindings */
+    var soraIds = ['sOperator', 'sManufacturer', 'sModel', 'sConfig', 'sOpType', 'sPropulsion',
+        'sTethered', 'sDangerous', 'sMultiUa', 'sDim', 'sMass', 'sSpeed',
+        'sHFg', 'sHCv', 'sSCv', 'sSGrb', 'sHAv', 'sSAv', 'sDesc', 'sPop',
+        'sm1a', 'sm1b', 'sm1c', 'sm2',
+        'sAir_atypical', 'sAir_airportEnv', 'sAir_controlled', 'sAir_tmz', 'sAir_urban',
+        'sAir_above150m', 'sAir_aboveFL600', 'sVlos', 'sOther', 'sShelter', 'sLimit'];
+    soraIds.forEach(function (id) {
+        el(id).addEventListener('input', recalcSora);
+        el(id).addEventListener('change', recalcSora);
+    });
+
+    /* Restore a previous SORA session */
+    resetSoraAnswers();
+    var sv = lsJson('uasguide_sora_input', null);
+    if (sv) {
+        ['operator', 'manufacturer', 'model', 'config', 'opType', 'propulsion', 'tethered',
+         'dangerousGoods', 'multiUa', 'dimM', 'mtomKg', 'speedMs', 'hFg', 'hCv', 'sCv',
+         'sGrb', 'hAv', 'sAv', 'desc', 'popIdx', 'mitigations', 'air', 'strategic',
+         'shelterAdjacent', 'limitCol'].forEach(function (k) {
+            if (sv[k] !== undefined) soraA[k] = sv[k];
+        });
+        el('sOperator').value = soraA.operator; el('sManufacturer').value = soraA.manufacturer;
+        el('sModel').value = soraA.model; el('sDesc').value = soraA.desc;
+        var configs = ['Conventional airplane', 'Helicopter', 'Multirotor', 'Hybrid/VTOL', 'Lighter than air', 'Other'];
+        var propulsions = ['Electric', 'Combustion', 'Hybrid', 'Other'];
+        var opTypes = ['VLOS', 'EVLOS', 'BVLOS'];
+        el('sConfig').value = String(Math.max(0, configs.indexOf(soraA.config)));
+        el('sPropulsion').value = String(Math.max(0, propulsions.indexOf(soraA.propulsion)));
+        el('sOpType').value = String(Math.max(0, opTypes.indexOf(soraA.opType)));
+        el('sTethered').checked = !!soraA.tethered;
+        el('sDangerous').checked = !!soraA.dangerousGoods;
+        el('sMultiUa').checked = !!soraA.multiUa;
+        el('sDim').value = soraA.dimM || ''; el('sMass').value = soraA.mtomKg || '';
+        el('sSpeed').value = soraA.speedMs || '';
+        el('sHFg').value = soraA.hFg || ''; el('sHCv').value = soraA.hCv || '';
+        el('sSCv').value = soraA.sCv || ''; el('sSGrb').value = soraA.sGrb || '';
+        el('sHAv').value = soraA.hAv || ''; el('sSAv').value = soraA.sAv || '';
+        el('sPop').value = String(soraA.popIdx);
+        el('sm1a').value = soraA.mitigations.m1a; el('sm1b').value = soraA.mitigations.m1b;
+        el('sm1c').value = soraA.mitigations.m1c; el('sm2').value = soraA.mitigations.m2;
+        ['atypical', 'airportEnv', 'controlled', 'tmz', 'urban', 'above150m', 'aboveFL600'].forEach(function (k) {
+            el('sAir_' + k).checked = !!soraA.air[k];
+        });
+        el('sVlos').checked = !!soraA.strategic.vlosCrew;
+        el('sOther').checked = !!soraA.strategic.other;
+        el('sShelter').checked = !!soraA.shelterAdjacent;
+    }
+
+    /* FTB bindings */
+    el('fSail').addEventListener('change', recalcFtb);
+
+    /* MUASTA bindings */
+    var muIds = ['muOrgReg', 'muOrgName', 'muOrgOfficer', 'muPocName', 'muPocTel', 'muPocEmail',
+        'muManufacturer', 'muModel', 'muType', 'muCat', 'muSerials', 'muDim', 'muMtom', 'muHw',
+        'muSw', 'muCruise', 'muVmax', 'muRange', 'muAlt', 'muEndurance', 'muGlide', 'muCommRange',
+        'muCommBand', 'muEnv', 'muAirspace', 'muTMin', 'muTMax', 'muPrecip',
+        'muWhFlight', 'muWhLaunch', 'muWhRecovery', 'muWcFlight', 'muWcLaunch', 'muWcRecovery',
+        'muWgFlight', 'muWgLaunch', 'muWgRecovery', 'muDocRefs', 'muRemarks', 'muDate', 'muApplicant'];
+    muIds.forEach(function (id) {
+        el(id).addEventListener('input', recalcMuasta);
+        el(id).addEventListener('change', recalcMuasta);
+    });
+    el('muGenerate').onclick = function () {
+        var box = el('muReport');
+        wireReport(box, Muasta.muastaText(muastaCollect()));
+        box.style.display = '';
+    };
+    muastaRestore();
+
+    /* Requirements checklist: restore shared state */
+    hydrateSharedReqState();
+
+    /* Air environment options on the matcher */
     var air = el('mAir');
     Sora.QC_AIR.forEach(function (a, i) {
         var o = document.createElement('option');
@@ -531,9 +1069,32 @@ function init() {
         o.textContent = a.label;
         air.appendChild(o);
     });
+    /* SORA ground combo hints */
+    var sPop = el('sPop');
+    sPop.innerHTML = Sora.POP_BANDS.map(function (b, i) {
+        return '<option value="' + i + '">' + esc(b.label) + '</option>';
+    }).join('');
+    sPop.value = String(soraA.popIdx);
+    var hint = el('sPopHint');
+    function popHint() {
+        var i = parseInt(el('sPop').value, 10);
+        hint.textContent = (isNaN(i) || !Sora.POP_BANDS[i]) ? '' : (Sora.POP_BANDS[i].hint || '');
+    }
+    el('sPop').addEventListener('change', popHint);
+    if (!el('sPop').value) el('sPop').value = '0';
+    popHint();
+
+    /* FTB figures/routes are static; render routes once */
+    el('fRoutes').innerHTML = FTB_ROUTES.map(function (r) {
+        return '<details class="ladder"><summary>' + esc(r[0]) + '</summary><p class="small">' + esc(r[1]) + '</p></details>';
+    }).join('');
+    el('fExample').innerHTML = '<details class="ladder"><summary>A UA that releases its payload mid-flight</summary><p class="small">The operator cannot get a safety analysis of the release mechanism from the vendor. FTB route: the vendor flies 3,000 documented hours with the release mechanism operating across the full intended envelope - including the drop itself - with no loss of control and no containment breach, and issues an FTB design appraisal. The operator flies under the same procedures, trains the crew accordingly, maintains per the designer\'s instructions and confirms the unit matches the tested configuration. With hours proportionate to SAIL III, the assurance criteria of OSO #08, #16, #20 and #24 are met at the level corresponding to SAIL III, and the OSO #04 design-standard requirement does not apply (it starts at SAIL IV). The authority decides the final acceptance.</p></details>';
 
     renderHistory();
     recalcMatch();
+    recalcSora();
+    recalcFtb();
+    recalcMuasta();
     showTab('open');
 }
 
