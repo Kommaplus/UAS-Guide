@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UAS Guide - Open &amp; Specific category check</title>
-<meta name="description" content="Check which EU UAS category your operation fits: Open A1/A2/A3, STS/PDRA standard scenarios, or a SORA operational authorisation.">
+<meta name="description" content="Check which EU UAS category your operation fits: Open A1/A2/A3, STS/PDRA standard scenarios, a SORA 2.5 operational authorisation, or military technical approval.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b2740'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'%3EUAS%3C/text%3E%3C/svg%3E">
 <style>
 :root {
@@ -20,9 +20,9 @@ header { background: linear-gradient(135deg, var(--acc2), var(--acc)); color: #f
          padding: 18px 16px 14px; position: sticky; top: 0; z-index: 5; }
 header h1 { margin: 0; font-size: 1.25rem; }
 header p { margin: 4px 0 10px; font-size: .8rem; opacity: .85; }
-nav { display: flex; gap: 6px; }
-nav button { flex: 1; border: 0; border-radius: 10px; padding: 9px 4px; font-size: .85rem;
-             background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
+nav { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+nav button { flex: 1; white-space: nowrap; border: 0; border-radius: 10px; padding: 9px 10px;
+             font-size: .82rem; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
 nav button.active { background: #fff; color: var(--acc2); font-weight: 600; }
 main { max-width: 720px; margin: 0 auto; padding: 14px 14px 60px; }
 section[role=tabpanel] > div { background: var(--card); border: 1px solid var(--line);
@@ -31,8 +31,9 @@ h4 { margin: 18px 0 8px; color: var(--acc2); }
 h5 { margin: 14px 0 6px; font-size: .9rem; color: var(--acc2); }
 .intro, .small { color: var(--mut); font-size: .82rem; }
 label.field { display: block; font-size: .85rem; color: var(--mut); margin: 10px 0 2px; }
-input[type=number], input[type=text] { width: 100%; padding: 10px; font-size: 1rem;
-       border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+input[type=number], input[type=text], select, textarea { width: 100%; padding: 10px; font-size: 1rem;
+       border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-family: inherit; }
+textarea { min-height: 64px; }
 .switch { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line);
           cursor: pointer; align-items: flex-start; }
 .switch:last-child { border-bottom: 0; }
@@ -41,13 +42,16 @@ input[type=number], input[type=text] { width: 100%; padding: 10px; font-size: 1r
 .switch .d { font-size: .78rem; color: var(--mut); }
 button.primary { background: var(--acc); color: #fff; border: 0; border-radius: 12px;
        padding: 12px 20px; font-size: 1rem; cursor: pointer; margin-top: 12px; width: 100%; }
-.actions button { background: var(--acc2); color: #fff; border: 0; border-radius: 10px;
-       padding: 8px 14px; font-size: .85rem; cursor: pointer; margin: 10px 8px 0 0; }
+.actions button, .actions input[type=text] { border-radius: 10px; padding: 8px 14px;
+       font-size: .85rem; margin: 10px 8px 0 0; }
+.actions button { background: var(--acc2); color: #fff; border: 0; cursor: pointer; }
+.actions input[type=text] { border: 1px solid var(--line); width: 60%; max-width: 240px; }
 .verdict { font-size: 1.15rem; font-weight: 700; padding: 12px 14px; border-radius: 10px; }
 .verdict.ok { color: var(--ok); background: var(--okbg); }
 .verdict.bad { color: var(--bad); background: var(--badbg); }
 .verdict.warnv { color: var(--warn); background: var(--warnbg); }
 .warn { color: var(--bad); font-size: .85rem; }
+.note { color: var(--acc2); font-size: .82rem; }
 ul.reasons { margin: 8px 0; padding-left: 20px; }
 ul.reasons li { margin: 4px 0; font-size: .86rem; color: var(--mut); }
 ul.conds { margin: 8px 0; padding-left: 20px; }
@@ -57,30 +61,41 @@ details.ladder summary { cursor: pointer; font-size: .88rem; font-weight: 600; }
 details.ladder.rowyes summary { color: var(--ok); }
 details.ladder.rowno summary { color: var(--bad); }
 details.ladder.rowunk summary { color: var(--warn); }
-.reqitem { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line);
-           cursor: pointer; align-items: flex-start; font-size: .84rem; }
-.reqitem:last-child { border-bottom: 0; }
-.reqitem input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--acc); flex: none; }
-.reqitem em { color: var(--mut); font-style: normal; font-size: .76rem; }
-.reqitem.done span strong { text-decoration: line-through; color: var(--mut); }
+details.fig { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+details.fig summary { cursor: pointer; font-size: .82rem; color: var(--acc); }
+details.fig img { max-width: 100%; height: auto; margin-top: 8px; border-radius: 8px; }
+.reqitem2 { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.reqitem2 .reqtext { font-size: .86rem; }
+.reqitem2 em { color: var(--mut); font-style: normal; font-size: .78rem; }
+.status { display: inline-block; margin: 6px 0; padding: 3px 10px; border-radius: 8px;
+          font-size: .78rem; font-weight: 700; }
+.status.st-doc { color: var(--ok); background: var(--okbg); }
+.status.st-ok { color: var(--warn); background: var(--warnbg); }
+.status.st-missing { color: var(--bad); background: var(--badbg); }
+.reqcount { font-size: .88rem; color: var(--acc2); font-weight: 600; }
 .report pre { background: #f2f5f7; border: 1px solid var(--line); border-radius: 10px;
        padding: 12px; font-size: .78rem; white-space: pre-wrap; overflow-x: auto; }
 #historyWrap ul { margin: 8px 0 0; padding: 0; list-style: none; }
 #historyWrap li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .85rem; }
 .hdate { color: var(--mut); }
 #appError { background: var(--badbg); color: var(--bad); padding: 14px; border-radius: 10px; display: none; }
+.windrow { display: flex; gap: 8px; }
+.windrow input { flex: 1; min-width: 0; }
 footer { text-align: center; color: var(--mut); font-size: .75rem; padding: 0 16px 30px; }
 footer a { color: var(--acc); }
-@media (min-width: 640px) { nav button { font-size: .95rem; } }
+@media (min-width: 640px) { nav button { font-size: .9rem; } }
 </style>
 </head>
 <body>
 <header>
   <h1>UAS Guide</h1>
-  <p>Which category fits your drone operation? Open A1/A2/A3, STS/PDRA or SORA.</p>
+  <p>Which category fits your drone operation? Open A1/A2/A3, STS/PDRA, SORA 2.5 - or military technical approval.</p>
   <nav>
-    <button id="nav-open" class="active">Open category check</button>
-    <button id="nav-match">Which category fits?</button>
+    <button id="nav-open" class="active">Open check</button>
+    <button id="nav-match">Category match</button>
+    <button id="nav-sora">SORA 2.5</button>
+    <button id="nav-ftb">FTB</button>
+    <button id="nav-muasta">MUASTA</button>
     <button id="nav-about">About</button>
   </nav>
 </header>
@@ -128,83 +143,3 @@ footer a { color: var(--acc); }
       <div class="actions"><button id="hClear">Clear history</button></div>
     </div>
   </section>
-
-  <section id="tab-match" role="tabpanel" style="display:none">
-    <div>
-      <p class="intro">Fill in what you have. The guide shows the category your UAS and operation fit best - Open A1/A2/A3, Specific (STS/PDRA or a SORA authorisation) - and what it would take to move to a lighter category. Anything you cannot confirm counts as not confirmed, and missing data is listed at the bottom.</p>
-      <h4>Your UAS</h4>
-      <label class="field" for="mMass">Maximum take-off mass (kg)</label>
-      <input type="text" id="mMass" placeholder="e.g. 2" inputmode="decimal">
-      <label class="field" for="mSpeed">Maximum speed (m/s)</label>
-      <input type="text" id="mSpeed" placeholder="e.g. 15" inputmode="decimal">
-      <label class="field" for="mDim">Maximum dimension (m) - for the SORA estimate</label>
-      <input type="text" id="mDim" placeholder="e.g. 0.9" inputmode="decimal">
-      <label class="field" for="mClass">Class marking</label>
-      <select id="mClass">
-        <option value="0">Unknown / not relevant</option>
-        <option value="1">C0</option><option value="2">C1</option><option value="3">C2</option>
-        <option value="4">C3</option><option value="5">C4</option>
-        <option value="6">C5</option><option value="7">C6</option>
-      </select>
-
-      <h4>Your operation</h4>
-      <label class="field" for="mOpType">Type of operation</label>
-      <select id="mOpType">
-        <option value="0">VLOS</option>
-        <option value="1">EVLOS (observer)</option>
-        <option value="2">BVLOS</option>
-      </select>
-      <label class="switch"><input type="checkbox" id="mHeight" checked><span><span class="t">Maximum height 120 m or less</span><br><span class="d">The Open category and STS are limited to 120 m (400 ft)</span></span></label>
-      <label class="switch"><input type="checkbox" id="mAssemblies"><span><span class="t">Overflight of assemblies of people</span><br><span class="d">Tick only if you must fly over assemblies - this blocks the whole Open category</span></span></label>
-      <label class="switch"><input type="checkbox" id="mDrop"><span><span class="t">Dropping objects during flight</span><br><span class="d">Dropping or disseminating objects requires the Specific category</span></span></label>
-      <label class="switch"><input type="checkbox" id="m30"><span><span class="t">Can keep 30 m from uninvolved persons</span><br><span class="d">Lateral distance for A2 (a controlled ground area counts too)</span></span></label>
-      <label class="switch"><input type="checkbox" id="mLow"><span><span class="t">Can fly in low-speed mode (max 5 m/s)</span><br><span class="d">A2: reduces the distance to uninvolved persons to 5 m</span></span></label>
-      <label class="switch"><input type="checkbox" id="m150"><span><span class="t">Can stay 150 m from built-up areas</span><br><span class="d">A3: 150 m from residential, commercial, industrial and recreational areas</span></span></label>
-      <label class="switch"><input type="checkbox" id="mControlled"><span><span class="t">Controlled ground area</span><br><span class="d">Only involved persons present - required for STS-01/STS-02</span></span></label>
-      <label class="switch"><input type="checkbox" id="mSparse"><span><span class="t">Sparsely populated environment</span><br><span class="d">Required for STS-02</span></span></label>
-      <label class="switch"><input type="checkbox" id="m1km"><span><span class="t">Within 1 km of the remote pilot</span><br><span class="d">STS-02: max 1 km (2 km with airspace observers)</span></span></label>
-      <label class="switch"><input type="checkbox" id="mSwarm"><span><span class="t">Swarm: more than one UA at a time</span><br><span class="d">One pilot flying several UA together. Blocks Open, STS and PDRA; swarm operations need a Specific-category authorisation</span></span></label>
-
-      <h4>Ground area and airspace (SORA estimate)</h4>
-      <p class="small">Leave either as Unknown to get a SAIL range instead of an exact SAIL. Only needed for the Specific-category estimate.</p>
-      <label class="field" for="mGround">Operational area on the ground</label>
-      <select id="mGround">
-        <option value="0">Unknown / to be decided</option>
-        <option value="1">Controlled ground area</option>
-        <option value="2">&lt; 5 people/km2 (remote)</option>
-        <option value="3">&lt; 50 people/km2 (lightly populated)</option>
-        <option value="4">&lt; 500 people/km2 (sparsely populated)</option>
-        <option value="5">&lt; 5,000 people/km2 (suburban)</option>
-        <option value="6">&lt; 50,000 people/km2 (metropolitan)</option>
-        <option value="7">&gt; 50,000 people/km2 (assemblies)</option>
-      </select>
-      <label class="field" for="mAir">Airspace environment</label>
-      <select id="mAir"><option value="0">Unknown / to be decided</option></select>
-      <div id="matchResult"></div>
-    </div>
-  </section>
-
-  <section id="tab-about" role="tabpanel" style="display:none">
-    <div>
-      <h4>What is this?</h4>
-      <p class="intro">UAS Guide checks which category an unmanned aircraft operation fits under Regulation (EU) 2019/947: the Open category (A1/A2/A3), the Specific category standard scenarios (STS-01/STS-02 and their PDRA equivalents), or a SORA operational authorisation. The evaluation logic is the same code as the UAS Guide app for Sailfish OS, reused directly from the shared repository - so the website and the app always give the same answer.</p>
-      <h4>Sources</h4>
-      <ul class="conds">
-        <li>Regulation (EU) 2019/947 (UAS operations, Open/Specific/Certified categories)</li>
-        <li>Delegated Regulation (EU) 2019/945 and 2020/1058 (UAS class markings C0-C6)</li>
-        <li>JARUS SORA 2.5 (Specific Operations Risk Assessment)</li>
-        <li>EASA PDRA standard scenarios; EDA Categorization Paper (military mirroring)</li>
-      </ul>
-      <h4>Disclaimer</h4>
-      <p class="small">This tool is advisory. It does not replace the regulations or an authorisation from your national aviation authority. Always verify the outcome against Regulation (EU) 2019/947, Delegated Regulation (EU) 2019/945 and applicable national rules before operating.</p>
-      <h4>Data and privacy</h4>
-      <p class="small">Everything you enter stays in your browser: no data is sent anywhere. Previous assessments and checklist ticks are stored locally on your device only. Clearing your browser data removes them.</p>
-    </div>
-  </section>
-</main>
-<footer>
-  <p>UAS Guide web - open source, logic shared with the <a href="https://github.com/Kommaplus/UAS-Guide" target="_blank" rel="noopener">UAS Guide app repository</a>.</p>
-</footer>
-<script src="app.js"></script>
-</body>
-</html>
