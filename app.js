@@ -901,6 +901,8 @@ function recalcSora() {
     el('sSugHint').innerHTML = sug.notes.map(function (n) { return esc(n); }).join('<br>');
     var volWarn = Sora.opVolumeWarnings(soraA);
     el('sVolWarn').innerHTML = volWarn.map(function (w) { return '<p class="warn">' + esc(w) + '</p>'; }).join('');
+    /* Live operational volume diagram under the Step 1 inputs (web v1.3.2) */
+    el('sVolDiagram').innerHTML = opVolumeHtml(soraA, { compact: true });
     ['m1a', 'm1b', 'm1c', 'm2'].forEach(function (k) {
         soraA.mitigations[k] = el('s' + k).value;
         var dEl = el('s' + k + 'Desc');
