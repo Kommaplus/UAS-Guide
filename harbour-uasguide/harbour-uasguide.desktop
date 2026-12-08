@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
 Icon=harbour-uasguide
+X-Nemo-Application-Type=silica-qt5
 Exec=harbour-uasguide
 Name=UASGuide
 # translation example:
