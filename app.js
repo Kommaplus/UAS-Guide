@@ -556,7 +556,7 @@ function opVolumeHtml(a, o) {
     s += '</svg>';
 
     /* --- 3D view (isometric, schematic, not to scale) --- */
-    var CX = 250, GY = 296, WAA = 150, WGRB = 110, WCV = 75, WFG = 42;
+    var CX = 270, GY = 296, WAA = 150, WGRB = 110, WCV = 75, WFG = 42;
     var zAv = a.hAv > 0 ? 92 : 0, zCv = a.hCv > 0 ? 64 : 0, zFg = a.hFg > 0 ? 44 : 0;
     function p3(x, y, z) { return [CX + (x - y) * 0.866, GY - (x + y) * 0.5 - (z || 0)]; }
     function rhomb(w, z, fill, stroke, dash, sw) {
@@ -572,8 +572,8 @@ function opVolumeHtml(a, o) {
         var a1 = p3(x, y, z1), b1 = p3(x, y, z2);
         return '<line x1="' + a1[0].toFixed(1) + '" y1="' + a1[1].toFixed(1) + '" x2="' + b1[0].toFixed(1) + '" y2="' + b1[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="1"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
     }
-    function lblEnd(x, y, strong, rest, fill) {
-        return '<text x="' + x + '" y="' + y + '" text-anchor="end" font-size="11" fill="' + (fill || '#333') + '">' +
+    function lblStart(x, y, strong, rest, fill) {
+        return '<text x="' + x + '" y="' + y + '" text-anchor="start" font-size="11" fill="' + (fill || '#333') + '">' +
                '<tspan font-weight="bold">' + esc(strong) + '</tspan>' +
                (rest ? esc(' - ' + rest) : '') + '</text>';
     }
@@ -610,13 +610,12 @@ function opVolumeHtml(a, o) {
     /* flight geography label on its top face (or footprint when no height) */
     s3 += '<text x="' + CX + '" y="' + (GY - zFg - 14) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#2c5d3a">Flight geography</text>';
     s3 += '<text x="' + CX + '" y="' + (GY - zFg + 2) + '" text-anchor="middle" font-size="11" fill="#2c5d3a">H_FGmax: ' + esc(f(a.hFg, 'm')) + '</text>';
-    /* height labels at the left corners of the ceiling planes */
+    /* height labels at the right corners of the ceiling planes
+     * (H_FGmax is already labelled on the flight geography top face) */
     if (zAv > 0)
-        s3 += lblEnd(CX - 262, GY - zAv + 4, 'H_AV', f(a.hAv, 'm'), '#555');
+        s3 += lblStart(CX + 266, GY - zAv + 4, 'H_AV', f(a.hAv, 'm'), '#555');
     if (zCv > 0)
-        s3 += lblEnd(CX - 132, GY - zCv + 4, 'H_CVmax', f(a.hCv, 'm'), '#2a5d88');
-    if (zFg > 0)
-        s3 += lblEnd(CX - 74, GY - zFg + 4, 'H_FGmax', f(a.hFg, 'm'), '#2c5d3a');
+        s3 += lblStart(CX + 136, GY - zCv + 4, 'H_CVmax', f(a.hCv, 'm'), '#2a5d88');
     s3 += '</svg>';
     /* --- legend --- */
     var li = [];
