@@ -157,8 +157,10 @@ Column {
     }
 
     // ------------------------------------------------ 3D view (schematic)
-    // Cabinet-style projection: filled diamonds (rotated squares) for the
-    // footprints, vertical prism edges and ceiling planes for the heights.
+    // Tilted (isometric-style) view: filled diamonds for the footprints,
+    // vertical prism edges and ceiling planes for the heights. The plane
+    // items are squashed vertically with a Scale transform for the tilt;
+    // the labels sit OUTSIDE the squashed item so the text stays sharp.
     // Pure Rectangle/Label items - no Canvas, #AARRGGBB colors only.
     Item {
         id: iso
@@ -176,193 +178,216 @@ Column {
         property real zAv: root.hAv > 0 ? height * 0.22 : 0
         property real zCv: root.hCv > 0 ? height * 0.15 : 0
         property real zFg: root.hFg > 0 ? height * 0.10 : 0
+        // vertical tilt factor of the plane item
+        property real tilt: 0.75
+        // squashed (on-screen) extents used by the labels
+        property real eAvV: eAv * tilt
+        property real eGrbV: eGrb * tilt
+        property real eCvV: eCv * tilt
+        property real eFgV: eFg * tilt
+        property real zAvV: zAv * tilt
+        property real zCvV: zCv * tilt
+        property real zFgV: zFg * tilt
         // side of the square that rotates 45 deg into a diamond of half-diagonal e
         function side(e) { return e * 1.4142 }
 
-        Rectangle { // adjacent area footprint (outline)
-            x: iso.cx - iso.side(iso.eAv) / 2
-            y: iso.gy - iso.side(iso.eAv) / 2
-            width: iso.side(iso.eAv)
-            height: width
-            rotation: 45
-            color: "#14FFFFFF"
-            border.color: "#9aa0a8"
-            border.width: 2
+        Item {
+            id: isoPlane
+            anchors.fill: parent
+            transform: Scale {
+                yScale: iso.tilt
+                origin.x: iso.cx
+                origin.y: iso.gy
+            }
+
+            Rectangle { // adjacent area footprint (outline)
+                x: iso.cx - iso.side(iso.eAv) / 2
+                y: iso.gy - iso.side(iso.eAv) / 2
+                width: iso.side(iso.eAv)
+                height: width
+                rotation: 45
+                color: "#14FFFFFF"
+                border.color: "#9aa0a8"
+                border.width: 2
+            }
+
+            Rectangle { // adjacent volume ceiling plane
+                visible: iso.zAv > 0
+                x: iso.cx - iso.side(iso.eAv) / 2
+                y: iso.gy - iso.zAv - iso.side(iso.eAv) / 2
+                width: iso.side(iso.eAv)
+                height: width
+                rotation: 45
+                color: "transparent"
+                border.color: "#739aa0a8"
+                border.width: 1
+            }
+
+            Rectangle { // ground risk buffer footprint
+                x: iso.cx - iso.side(iso.eGrb) / 2
+                y: iso.gy - iso.side(iso.eGrb) / 2
+                width: iso.side(iso.eGrb)
+                height: width
+                rotation: 45
+                color: "#47E0A458"
+                border.color: "#e0a458"
+                border.width: 1
+            }
+
+            Rectangle { // contingency volume footprint
+                x: iso.cx - iso.side(iso.eCv) / 2
+                y: iso.gy - iso.side(iso.eCv) / 2
+                width: iso.side(iso.eCv)
+                height: width
+                rotation: 45
+                color: "#4D4A7FB5"
+                border.color: "#5b93cf"
+                border.width: 1
+            }
+
+            Rectangle { // contingency volume ceiling plane
+                visible: iso.zCv > 0
+                x: iso.cx - iso.side(iso.eCv) / 2
+                y: iso.gy - iso.zCv - iso.side(iso.eCv) / 2
+                width: iso.side(iso.eCv)
+                height: width
+                rotation: 45
+                color: "transparent"
+                border.color: "#8c5b93cf"
+                border.width: 1
+            }
+
+            Rectangle { // contingency prism edges (4 vertical, translucent blue)
+                visible: iso.zCv > 0
+                x: iso.cx + iso.eCv - 0.5
+                y: iso.gy - iso.zCv
+                width: 1
+                height: iso.zCv
+                color: "#734A7FB5"
+            }
+            Rectangle {
+                visible: iso.zCv > 0
+                x: iso.cx - iso.eCv - 0.5
+                y: iso.gy - iso.zCv
+                width: 1
+                height: iso.zCv
+                color: "#734A7FB5"
+            }
+            Rectangle {
+                visible: iso.zCv > 0
+                x: iso.cx - 0.5
+                y: iso.gy - iso.eCv - iso.zCv
+                width: 1
+                height: iso.zCv
+                color: "#734A7FB5"
+            }
+            Rectangle {
+                visible: iso.zCv > 0
+                x: iso.cx - 0.5
+                y: iso.gy + iso.eCv - iso.zCv
+                width: 1
+                height: iso.zCv
+                color: "#734A7FB5"
+            }
+
+            Rectangle { // flight geography footprint
+                x: iso.cx - iso.side(iso.eFg) / 2
+                y: iso.gy - iso.side(iso.eFg) / 2
+                width: iso.side(iso.eFg)
+                height: width
+                rotation: 45
+                color: "#734D9660"
+                border.color: "#4d9660"
+                border.width: 1
+            }
+
+            Rectangle { // flight geography top face
+                visible: iso.zFg > 0
+                x: iso.cx - iso.side(iso.eFg) / 2
+                y: iso.gy - iso.zFg - iso.side(iso.eFg) / 2
+                width: iso.side(iso.eFg)
+                height: width
+                rotation: 45
+                color: "#734D9660"
+                border.color: "#4d9660"
+                border.width: 1
+            }
+
+            Rectangle { // flight geography prism edges (4 vertical, green)
+                visible: iso.zFg > 0
+                x: iso.cx + iso.eFg - 0.75
+                y: iso.gy - iso.zFg
+                width: 1.5
+                height: iso.zFg
+                color: "#4d9660"
+            }
+            Rectangle {
+                visible: iso.zFg > 0
+                x: iso.cx - iso.eFg - 0.75
+                y: iso.gy - iso.zFg
+                width: 1.5
+                height: iso.zFg
+                color: "#4d9660"
+            }
+            Rectangle {
+                visible: iso.zFg > 0
+                x: iso.cx - 0.75
+                y: iso.gy - iso.eFg - iso.zFg
+                width: 1.5
+                height: iso.zFg
+                color: "#4d9660"
+            }
+            Rectangle {
+                visible: iso.zFg > 0
+                x: iso.cx - 0.75
+                y: iso.gy + iso.eFg - iso.zFg
+                width: 1.5
+                height: iso.zFg
+                color: "#4d9660"
+            }
         }
 
-        Rectangle { // adjacent volume ceiling plane
-            visible: iso.zAv > 0
-            x: iso.cx - iso.side(iso.eAv) / 2
-            y: iso.gy - iso.zAv - iso.side(iso.eAv) / 2
-            width: iso.side(iso.eAv)
-            height: width
-            rotation: 45
-            color: "transparent"
-            border.color: "#739aa0a8"
-            border.width: 1
-        }
+        // ---- labels (unsquashed, so the text renders sharp) ----
 
-        Rectangle { // ground risk buffer footprint
-            x: iso.cx - iso.side(iso.eGrb) / 2
-            y: iso.gy - iso.side(iso.eGrb) / 2
-            width: iso.side(iso.eGrb)
-            height: width
-            rotation: 45
-            color: "#47E0A458"
-            border.color: "#e0a458"
-            border.width: 1
-        }
-
-        Rectangle { // contingency volume footprint
-            x: iso.cx - iso.side(iso.eCv) / 2
-            y: iso.gy - iso.side(iso.eCv) / 2
-            width: iso.side(iso.eCv)
-            height: width
-            rotation: 45
-            color: "#4D4A7FB5"
-            border.color: "#5b93cf"
-            border.width: 1
-        }
-
-        Rectangle { // contingency volume ceiling plane
-            visible: iso.zCv > 0
-            x: iso.cx - iso.side(iso.eCv) / 2
-            y: iso.gy - iso.zCv - iso.side(iso.eCv) / 2
-            width: iso.side(iso.eCv)
-            height: width
-            rotation: 45
-            color: "transparent"
-            border.color: "#8c5b93cf"
-            border.width: 1
-        }
-
-        Rectangle { // contingency prism edges (4 vertical, translucent blue)
-            visible: iso.zCv > 0
-            x: iso.cx + iso.eCv - 0.5
-            y: iso.gy - iso.zCv
-            width: 1
-            height: iso.zCv
-            color: "#734A7FB5"
-        }
-        Rectangle {
-            visible: iso.zCv > 0
-            x: iso.cx - iso.eCv - 0.5
-            y: iso.gy - iso.zCv
-            width: 1
-            height: iso.zCv
-            color: "#734A7FB5"
-        }
-        Rectangle {
-            visible: iso.zCv > 0
-            x: iso.cx - 0.5
-            y: iso.gy - iso.eCv - iso.zCv
-            width: 1
-            height: iso.zCv
-            color: "#734A7FB5"
-        }
-        Rectangle {
-            visible: iso.zCv > 0
-            x: iso.cx - 0.5
-            y: iso.gy + iso.eCv - iso.zCv
-            width: 1
-            height: iso.zCv
-            color: "#734A7FB5"
-        }
-
-        Rectangle { // flight geography footprint
-            x: iso.cx - iso.side(iso.eFg) / 2
-            y: iso.gy - iso.side(iso.eFg) / 2
-            width: iso.side(iso.eFg)
-            height: width
-            rotation: 45
-            color: "#734D9660"
-            border.color: "#4d9660"
-            border.width: 1
-        }
-
-        Rectangle { // flight geography top face
-            visible: iso.zFg > 0
-            x: iso.cx - iso.side(iso.eFg) / 2
-            y: iso.gy - iso.zFg - iso.side(iso.eFg) / 2
-            width: iso.side(iso.eFg)
-            height: width
-            rotation: 45
-            color: "#734D9660"
-            border.color: "#4d9660"
-            border.width: 1
-        }
-
-        Rectangle { // flight geography prism edges (4 vertical, green)
-            visible: iso.zFg > 0
-            x: iso.cx + iso.eFg - 0.75
-            y: iso.gy - iso.zFg
-            width: 1.5
-            height: iso.zFg
-            color: "#4d9660"
-        }
-        Rectangle {
-            visible: iso.zFg > 0
-            x: iso.cx - iso.eFg - 0.75
-            y: iso.gy - iso.zFg
-            width: 1.5
-            height: iso.zFg
-            color: "#4d9660"
-        }
-        Rectangle {
-            visible: iso.zFg > 0
-            x: iso.cx - 0.75
-            y: iso.gy - iso.eFg - iso.zFg
-            width: 1.5
-            height: iso.zFg
-            color: "#4d9660"
-        }
-        Rectangle {
-            visible: iso.zFg > 0
-            x: iso.cx - 0.75
-            y: iso.gy + iso.eFg - iso.zFg
-            width: 1.5
-            height: iso.zFg
-            color: "#4d9660"
-        }
-
-        Label { // zone names and the adjacent-area distance
+        Label { // adjacent area and its distance
             anchors.horizontalCenter: parent.horizontalCenter
-            y: iso.gy - iso.zAv - iso.eAv - 22
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: Theme.secondaryColor
+            y: iso.gy - iso.zAvV - iso.eAvV - 26
+            font.pixelSize: Theme.fontSizeSmall
+            font.bold: true
+            color: Theme.primaryColor
             text: "Adjacent area" + (adjKm > 0 ? " - " + adjKm + " km" : "")
         }
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: iso.gy - iso.zFg - 18
-            font.pixelSize: Theme.fontSizeExtraSmall
+            y: iso.gy - iso.zFgV - 22
+            font.pixelSize: Theme.fontSizeSmall
             font.bold: true
             color: "#2c5d3a"
             text: "Flight geography"
         }
 
-        Label { // height values along the right corners of the ceiling planes
+        Label { // height values at the right corners of the ceiling planes
             visible: iso.zAv > 0
-            x: iso.cx + iso.eAv + 6
-            y: iso.gy - iso.zAv - 6
-            font.pixelSize: Theme.fontSizeExtraSmall
-            color: Theme.secondaryColor
+            x: iso.cx + iso.eAv + 8
+            y: iso.gy - iso.zAvV - 8
+            font.pixelSize: Theme.fontSizeSmall
+            color: Theme.primaryColor
             text: "H_AV: " + root.fmt(root.hAv)
         }
         Label {
             visible: iso.zCv > 0
-            x: iso.cx + iso.eCv + 6
-            y: iso.gy - iso.zCv - 6
-            font.pixelSize: Theme.fontSizeExtraSmall
+            x: iso.cx + iso.eCv + 8
+            y: iso.gy - iso.zCvV - 8
+            font.pixelSize: Theme.fontSizeSmall
             color: "#2a5d88"
             text: "H_CVmax: " + root.fmt(root.hCv)
         }
         Label {
             visible: iso.zFg > 0
-            x: iso.cx + iso.eFg + 6
-            y: iso.gy - iso.zFg - 6
-            font.pixelSize: Theme.fontSizeExtraSmall
+            x: iso.cx + iso.eFg + 8
+            y: iso.gy - iso.zFgV - 8
+            font.pixelSize: Theme.fontSizeSmall
             color: "#2c5d3a"
             text: "H_FGmax: " + root.fmt(root.hFg)
         }
@@ -370,25 +395,27 @@ Column {
         Label { // zone names on the left of the middle bands
             width: iso.cx - iso.eGrb - 12
             x: 0
-            y: iso.gy - 26
+            y: iso.gy - iso.eGrbV - 10
             horizontalAlignment: Text.AlignRight
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: Theme.fontSizeSmall
+            font.bold: true
             color: "#a06a1e"
             text: "Ground risk buffer"
         }
         Label {
             width: iso.cx - iso.eCv - 12
             x: 0
-            y: iso.gy + 10
+            y: iso.gy + iso.eCvV + 8
             horizontalAlignment: Text.AlignRight
-            font.pixelSize: Theme.fontSizeExtraSmall
+            font.pixelSize: Theme.fontSizeSmall
+            font.bold: true
             color: "#2a5d88"
             text: "Contingency volume"
         }
 
         Label {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height - 26
+            y: parent.height - 28
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor
             text: "3D view (schematic, not to scale)"
