@@ -363,53 +363,56 @@ Column {
             y: iso.gy - iso.zFgV - 22
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
-            color: "#2c5d3a"
+            color: "#a8e6bd"
             text: "Flight geography"
         }
 
-        Label { // height values at the right corners of the ceiling planes
+        // height values, stacked down the right side with generous spacing,
+        // right-aligned so long texts can never run off the screen
+        Label {
             visible: iso.zAv > 0
-            x: iso.cx + iso.eAv + 8
-            y: iso.gy - iso.zAvV - 8
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            y: iso.gy - iso.zAvV - 40
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.primaryColor
             text: "H_AV: " + root.fmt(root.hAv)
         }
         Label {
             visible: iso.zCv > 0
-            x: iso.cx + iso.eCv + 8
-            y: iso.gy - iso.zCvV - 8
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            y: iso.gy - iso.zCvV
             font.pixelSize: Theme.fontSizeSmall
-            color: "#2a5d88"
+            color: "#8fc3ef"
             text: "H_CVmax: " + root.fmt(root.hCv)
         }
         Label {
             visible: iso.zFg > 0
-            x: iso.cx + iso.eFg + 8
-            y: iso.gy - iso.zFgV - 8
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            y: iso.gy - iso.zFgV + 40
             font.pixelSize: Theme.fontSizeSmall
-            color: "#2c5d3a"
+            color: "#a8e6bd"
             text: "H_FGmax: " + root.fmt(root.hFg)
         }
 
-        Label { // zone names on the left of the middle bands
-            width: iso.cx - iso.eGrb - 12
-            x: 0
-            y: iso.gy - iso.eGrbV - 10
-            horizontalAlignment: Text.AlignRight
+        // zone names, stacked in the top-left corner (left-aligned, so the
+        // first letter can never fall off the screen)
+        Label {
+            x: Theme.paddingSmall
+            y: 4
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
-            color: "#a06a1e"
+            color: "#f0b878"
             text: "Ground risk buffer"
         }
         Label {
-            width: iso.cx - iso.eCv - 12
-            x: 0
-            y: iso.gy + iso.eCvV + 8
-            horizontalAlignment: Text.AlignRight
+            x: Theme.paddingSmall
+            y: 30
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
-            color: "#2a5d88"
+            color: "#8fc3ef"
             text: "Contingency volume"
         }
 
