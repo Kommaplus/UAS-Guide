@@ -511,6 +511,8 @@ function buildApplication(a, r) {
     L.push('    Height of the contingency volume (H_CVmax): ' + (a.hCv || '____') + ' m')
     L.push('    Width of the contingency volume (S_CVmax): ' + (a.sCv || '____') + ' m')
     L.push('    Width of the ground risk buffer (S_GRBmax): ' + (a.sGrb || '____') + ' m')
+    if (a.sGrb && a.grbMethod !== 'custom')
+        L.push('    Sized per the 1:1 principle (Annex E, Criterion #1): the buffer is as wide as the maximum height of the operational volume.')
     L.push('    Height of the adjacent volume (H_AV): ' + (a.hAv || '____') + ' m')
     L.push('    Width of the adjacent volume (S_AV): ' + (a.sAv || '____') + ' m')
     L.push('')
