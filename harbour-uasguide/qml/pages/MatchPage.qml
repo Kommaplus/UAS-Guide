@@ -45,7 +45,13 @@ Page {
             classMarked: classCombo.currentIndex >= 1 && classCombo.currentIndex <= 5,
             classIdx: classCombo.currentIndex,
             opType: opType,
-            dimM: parseNum(dimField.text)
+            dimM: parseNum(dimField.text),
+            hFg: parseNum(hFgField.text),
+            hCv: parseNum(hCvField.text),
+            sCv: parseNum(sCvField.text),
+            hAv: parseNum(hAvField.text),
+            grbMethodIdx: grbMethodCombo.currentIndex,
+            sGrbCustom: parseNum(sGrbField2.text)
         }
     }
 
@@ -292,6 +298,93 @@ Page {
                 onCurrentIndexChanged: page.recalc()
             }
 
+            SectionHeader { text: "Operational volume (SORA estimate)" }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Optional. These dimensions are shown in the operational volume diagram below. Leave them empty until you have planned the volume."
+            }
+
+            Grid {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                columns: 2
+                spacing: Theme.paddingMedium
+
+                TextField {
+                    id: hFgField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "H_FGmax (m)"
+                    placeholderText: "Height flight geography"
+                    onTextChanged: page.recalc()
+                }
+                TextField {
+                    id: hCvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "H_CVmax (m)"
+                    placeholderText: "Height contingency volume"
+                    onTextChanged: {
+                        page.recalc()
+                        if (grbMethodCombo.currentIndex === 0) {
+                            var v = page.parseNum(text)
+                            if (v !== null && v > 0)
+                                sGrbField2.text = String(v)
+                        }
+                    }
+                }
+                TextField {
+                    id: sCvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "S_CVmax (m)"
+                    placeholderText: "Width contingency volume"
+                    onTextChanged: page.recalc()
+                }
+                TextField {
+                    id: hAvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "H_AV (m)"
+                    placeholderText: "Height adjacent volume"
+                    onTextChanged: page.recalc()
+                }
+            }
+
+            ComboBox {
+                id: grbMethodCombo
+                width: parent.width
+                label: "Ground risk buffer method (Annex E, Criterion #1)"
+                currentIndex: 0
+                menu: ContextMenu {
+                    MenuItem { text: "1:1 principle (default): S_GRBmax = H_CVmax" }
+                    MenuItem { text: "Custom width" }
+                }
+                onCurrentIndexChanged: {
+                    page.recalc()
+                    if (currentIndex === 0) {
+                        var v = page.parseNum(hCvField.text)
+                        if (v !== null && v > 0)
+                            sGrbField2.text = String(v)
+                    }
+                }
+            }
+
+            TextField {
+                id: sGrbField2
+                width: parent.width
+                visible: grbMethodCombo.currentIndex === 1
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                label: "Custom S_GRBmax (m)"
+                placeholderText: "Width ground risk buffer"
+                onTextChanged: page.recalc()
+            }
+
             // ------------------------------------------------ result
 
             SectionHeader { text: "Closest category"; visible: page.match !== null }
@@ -457,6 +550,16 @@ Page {
                 width: parent.width - 2 * Theme.paddingLarge
                 visible: page.qc !== null && page.qc.error === '' && page.qc.contain !== null
                 speedMs: page.matchData && page.matchData.speedMs ? page.matchData.speedMs : 0
+                hFg: page.matchData && page.matchData.hFg ? page.matchData.hFg : 0
+                hCv: page.matchData && page.matchData.hCv ? page.matchData.hCv : 0
+                sCv: page.matchData && page.matchData.sCv ? page.matchData.sCv : 0
+                hAv: page.matchData && page.matchData.hAv ? page.matchData.hAv : 0
+                sGrb: page.matchData
+                      ? (page.matchData.grbMethodIdx === 1
+                           ? (page.matchData.sGrbCustom ? page.matchData.sGrbCustom : 0)
+                           : (page.matchData.hCv ? page.matchData.hCv : 0))
+                      : 0
+                sAv: page.qc && page.qc.contain ? page.qc.contain.adjacentKm * 1000 : 0
                 compact: true
             }
 

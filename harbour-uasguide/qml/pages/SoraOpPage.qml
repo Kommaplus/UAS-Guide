@@ -29,6 +29,7 @@ Dialog {
     property real sGrb: 0
     property real hAv: 0
     property real sAv: 0
+    property int grbMethodIdx: 0
     property string desc: ""
 
     // Fields persist across checks (PageStack reuses this page instance),
@@ -71,6 +72,7 @@ Dialog {
         answers.sGrb = sGrb
         answers.hAv = hAv
         answers.sAv = sAv
+        answers.grbMethod = grbMethodIdx === 0 ? '1to1' : 'custom'
         answers.desc = desc
         pageStack.push("SoraGroundPage.qml", { answers: answers })
     }
@@ -272,7 +274,11 @@ Dialog {
                     inputMethodHints: Qt.ImhFormattedNumbersOnly
                     label: "H_CVmax (m)"
                     placeholderText: "Height contingency volume"
-                    onTextChanged: hCv = parseNum(text)
+                    onTextChanged: {
+                        hCv = parseNum(text)
+                        if (page.grbMethodIdx === 0 && hCv > 0)
+                            sGrbField.text = String(hCv)
+                    }
                 }
                 TextField {
                     id: sCvField
@@ -305,6 +311,23 @@ Dialog {
                     label: "S_AV (m)"
                     placeholderText: "Width adjacent volume"
                     onTextChanged: sAv = parseNum(text)
+                }
+            }
+
+            ComboBox {
+                id: grbMethodCombo
+                width: parent.width
+                label: "Ground risk buffer method (Annex E, Criterion #1)"
+                currentIndex: page.grbMethodIdx
+                menu: ContextMenu {
+                    MenuItem { text: "1:1 principle (default): S_GRBmax = H_CVmax" }
+                    MenuItem { text: "Custom width" }
+                }
+                onCurrentIndexChanged: {
+                    page.grbMethodIdx = currentIndex
+                    // 1:1 keeps the buffer equal to the operational volume height
+                    if (currentIndex === 0 && page.hCv > 0)
+                        sGrbField.text = String(page.hCv)
                 }
             }
 
