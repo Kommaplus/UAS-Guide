@@ -156,6 +156,7 @@ Page {
                 sCv: page.answers && page.answers.sCv ? page.answers.sCv : 0
                 sGrb: page.answers && page.answers.sGrb ? page.answers.sGrb : 0
                 hAv: page.answers && page.answers.hAv ? page.answers.hAv : 0
+                sAv: page.answers && page.answers.sAv ? page.answers.sAv : 0
                 speedMs: page.answers && page.answers.speedMs ? page.answers.speedMs : 0
                 containmentText: {
                     if (!page.result)

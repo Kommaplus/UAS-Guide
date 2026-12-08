@@ -339,6 +339,18 @@ Dialog {
                 text: Sora.opVolumeWarnings({ hFg: hFg, hCv: hCv, sCv: sCv, sGrb: sGrb, hAv: hAv, sAv: sAv }).join("\n")
             }
 
+            OpVolumeDiagram {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                hFg: page.hFg
+                hCv: page.hCv
+                sCv: page.sCv
+                sGrb: page.sGrb
+                hAv: page.hAv
+                sAv: page.sAv
+                speedMs: page.speedMs
+            }
+
             SectionHeader { text: "Description of the operation (1.1)" }
 
             TextArea {
