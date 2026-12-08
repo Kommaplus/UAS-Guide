@@ -33,6 +33,7 @@ Column {
 
     // ------------------------------------------------ top view
     Item {
+        id: topView
         width: parent.width
         height: width * 0.72
         clip: true
@@ -64,6 +65,21 @@ Column {
             color: "#4D4A7FB5"
             border.color: "#5b93cf"
             border.width: 1
+        }
+
+        Label { // width values inside the buffer bands
+            x: topView.width * 0.17
+            y: topView.height * 0.105
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: "#a06a1e"
+            text: "S_GRBmax: " + root.fmt(root.sGrb)
+        }
+        Label {
+            x: topView.width * 0.18
+            y: topView.height * 0.235
+            font.pixelSize: Theme.fontSizeExtraSmall
+            color: "#2a5d88"
+            text: "S_CVmax: " + root.fmt(root.sCv)
         }
 
         // flight geography (innermost)
@@ -405,7 +421,7 @@ Column {
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
             color: "#f0b878"
-            text: "Ground risk buffer"
+            text: "Ground risk buffer - S_GRBmax: " + root.fmt(root.sGrb)
         }
         Label {
             x: Theme.paddingSmall
@@ -413,7 +429,7 @@ Column {
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
             color: "#8fc3ef"
-            text: "Contingency volume"
+            text: "Contingency volume - S_CVmax: " + root.fmt(root.sCv)
         }
 
         Label {
