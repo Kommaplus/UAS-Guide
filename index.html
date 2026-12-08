@@ -174,6 +174,23 @@ footer a { color: var(--acc); }
         <option value="6">C5</option><option value="7">C6</option>
       </select>
 
+      <h4>Operational volume (optional - shown in the SORA estimate diagram)</h4>
+      <label class="field" for="mHfg">Height of the flight geography, H_FGmax (m)</label>
+      <input type="text" id="mHfg" placeholder="e.g. 100" inputmode="decimal">
+      <label class="field" for="mHcv">Height of the contingency volume, H_CVmax (m)</label>
+      <input type="text" id="mHcv" placeholder="e.g. 120" inputmode="decimal">
+      <label class="field" for="mScv">Width of the contingency volume, S_CVmax (m)</label>
+      <input type="text" id="mScv" placeholder="e.g. 30" inputmode="decimal">
+      <label class="field" for="mHav">Height of the adjacent volume, H_AV (m)</label>
+      <input type="text" id="mHav" placeholder="e.g. 150" inputmode="decimal">
+      <label class="field" for="mGrb">Ground risk buffer method (SORA Annex E, Criterion #1)</label>
+      <select id="mGrb">
+        <option value="1to1" selected>1:1 principle (default): S_GRBmax = H_CVmax</option>
+        <option value="custom">Custom width: enter S_GRBmax yourself</option>
+      </select>
+      <label class="field" for="mSgrb" id="mSgrbLabel" style="display:none">Custom S_GRBmax width (m)</label>
+      <input type="text" id="mSgrb" placeholder="e.g. 150" inputmode="decimal" style="display:none">
+
       <h4>Your operation</h4>
       <label class="field" for="mOpType">Type of operation</label>
       <select id="mOpType">
@@ -266,6 +283,11 @@ footer a { color: var(--acc); }
       <input type="text" id="sHCv" inputmode="decimal">
       <label class="field" for="sSCv">Width of the contingency volume, S_CVmax (m)</label>
       <input type="text" id="sSCv" inputmode="decimal">
+      <label class="field" for="sGrbMethod">Ground risk buffer method (SORA Annex E, Criterion #1)</label>
+      <select id="sGrbMethod">
+        <option value="1to1" selected>1:1 principle (default): S_GRBmax = H_CVmax</option>
+        <option value="custom">Custom width</option>
+      </select>
       <label class="field" for="sSGrb">Width of the ground risk buffer, S_GRBmax (m)</label>
       <input type="text" id="sSGrb" inputmode="decimal">
       <label class="field" for="sHAv">Height of the adjacent volume, H_AV (m)</label>

@@ -554,6 +554,70 @@ function opVolumeHtml(a, o) {
     s += '<line x1="352" y1="72" x2="618" y2="72" stroke="#9aa0a8" stroke-dasharray="4 3"/>';
     s += lbl(352, 66, 'H_AV (adjacent volume)', f(a.hAv, 'm'), '#555');
     s += '</svg>';
+
+    /* --- 3D view (isometric, schematic, not to scale) --- */
+    var CX = 250, GY = 296, WAA = 150, WGRB = 110, WCV = 75, WFG = 42;
+    var zAv = a.hAv > 0 ? 92 : 0, zCv = a.hCv > 0 ? 64 : 0, zFg = a.hFg > 0 ? 44 : 0;
+    function p3(x, y, z) { return [CX + (x - y) * 0.866, GY - (x + y) * 0.5 - (z || 0)]; }
+    function rhomb(w, z, fill, stroke, dash, sw) {
+        var c = [[w, w], [w, -w], [-w, -w], [-w, w]].map(function (pt) {
+            var q = p3(pt[0], pt[1], z);
+            return q[0].toFixed(1) + ',' + q[1].toFixed(1);
+        });
+        return '<polygon points="' + c.join(' ') + '"' + (fill ? ' fill="' + fill + '"' : ' fill="none"') +
+               ' stroke="' + stroke + '" stroke-width="' + (sw || 1) + '"' +
+               (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+    }
+    function edge3(x, y, z1, z2, stroke, dash) {
+        var a1 = p3(x, y, z1), b1 = p3(x, y, z2);
+        return '<line x1="' + a1[0].toFixed(1) + '" y1="' + a1[1].toFixed(1) + '" x2="' + b1[0].toFixed(1) + '" y2="' + b1[1].toFixed(1) + '" stroke="' + stroke + '" stroke-width="1"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+    }
+    function lblEnd(x, y, strong, rest, fill) {
+        return '<text x="' + x + '" y="' + y + '" text-anchor="end" font-size="11" fill="' + (fill || '#333') + '">' +
+               '<tspan font-weight="bold">' + esc(strong) + '</tspan>' +
+               (rest ? esc(' - ' + rest) : '') + '</text>';
+    }
+    var s3 = '<svg viewBox="0 0 660 486" role="img" aria-label="Operational volume 3D view" ' +
+             'style="width:100%;max-width:660px;height:auto;display:block;margin:0.6rem auto 0.4rem;border:1px solid #d8dce2;border-radius:8px;background:#fff">';
+    s3 += '<text x="330" y="474" text-anchor="middle" font-size="11" fill="#888">3D view (schematic, not to scale)</text>';
+    /* ground footprints, outermost first */
+    s3 += rhomb(WAA, 0, '#f5f6f7', '#9aa0a8', '6 4', 1.5);
+    s3 += rhomb(WGRB, 0, '#fff3e0', '#e0a458', null, 1);
+    s3 += rhomb(WCV, 0, '#e3edf7', '#4a7fb5', null, 1);
+    s3 += rhomb(WFG, 0, '#e2f2e6', '#4d9660', null, 1);
+    /* flight geography prism (solid green) */
+    if (zFg > 0) {
+        [[WFG, WFG], [WFG, -WFG], [-WFG, -WFG], [-WFG, WFG]].forEach(function (c) {
+            s3 += edge3(c[0], c[1], 0, zFg, '#4d9660');
+        });
+        s3 += rhomb(WFG, zFg, '#e2f2e6', '#4d9660', null, 1.5);
+    }
+    /* contingency volume prism (dashed blue) */
+    if (zCv > 0) {
+        [[WCV, WCV], [WCV, -WCV], [-WCV, -WCV], [-WCV, WCV]].forEach(function (c) {
+            s3 += edge3(c[0], c[1], 0, zCv, '#4a7fb5', '4 3');
+        });
+        s3 += rhomb(WCV, zCv, null, '#4a7fb5', '5 3', 1);
+    }
+    /* adjacent volume ceiling plane (dashed grey) */
+    if (zAv > 0)
+        s3 += rhomb(WAA, zAv, null, '#9aa0a8', '6 4', 1);
+    /* zone labels at each band's top corner */
+    s3 += lbl(CX + 10, GY - WAA - 4, 'Adjacent area',
+        adjKm ? adjKm + ' km' + (a.sAv ? ', S_AV ' + Math.round(a.sAv) + ' m' : '') : 'distance depends on speed', '#555');
+    s3 += lbl(CX + 10, GY - WGRB - 4, 'Ground risk buffer', 'S_GRBmax: ' + f(a.sGrb, 'm'), '#a06a1e');
+    s3 += lbl(CX + 10, GY - WCV - 4, 'Contingency volume', 'S_CVmax: ' + f(a.sCv, 'm'), '#2a5d88');
+    /* flight geography label on its top face (or footprint when no height) */
+    s3 += '<text x="' + CX + '" y="' + (GY - zFg - 14) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#2c5d3a">Flight geography</text>';
+    s3 += '<text x="' + CX + '" y="' + (GY - zFg + 2) + '" text-anchor="middle" font-size="11" fill="#2c5d3a">H_FGmax: ' + esc(f(a.hFg, 'm')) + '</text>';
+    /* height labels at the left corners of the ceiling planes */
+    if (zAv > 0)
+        s3 += lblEnd(CX - 262, GY - zAv + 4, 'H_AV', f(a.hAv, 'm'), '#555');
+    if (zCv > 0)
+        s3 += lblEnd(CX - 132, GY - zCv + 4, 'H_CVmax', f(a.hCv, 'm'), '#2a5d88');
+    if (zFg > 0)
+        s3 += lblEnd(CX - 74, GY - zFg + 4, 'H_FGmax', f(a.hFg, 'm'), '#2c5d3a');
+    s3 += '</svg>';
     /* --- legend --- */
     var li = [];
     li.push('<strong>Flight geography</strong>: where the operation is planned. Height H_FGmax ' + esc(f(a.hFg, 'm')) + '.');
@@ -565,7 +629,7 @@ function opVolumeHtml(a, o) {
             ', up to H_AV ' + esc(f(a.hAv, 'm')) + ' vertically. The population limits here decide the containment robustness (Step 8).');
     if (o.containment)
         li.push('<strong>Required containment robustness</strong>: ' + esc(o.containment) + '.');
-    var h = '<h4>Operational volume, buffers and adjacent area</h4>' + s;
+    var h = '<h4>Operational volume, buffers and adjacent area</h4>' + s + s3;
     if (!o.compact)
         h += '<p class="small">Schematic view (not to scale). Enter the real dimensions in Step 1 of the wizard to see them here and in the application text.</p>';
     h += '<ul class="reasons">' + li.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>';
@@ -603,7 +667,13 @@ function collectMatch() {
         classMarked: classIdx >= 1 && classIdx <= 5,
         classIdx: classIdx,
         opType: opType,
-        dimM: parseNum(el('mDim').value)
+        dimM: parseNum(el('mDim').value),
+        hFg: parseNum(el('mHfg').value),
+        hCv: parseNum(el('mHcv').value),
+        sCv: parseNum(el('mScv').value),
+        hAv: parseNum(el('mHav').value),
+        grbMethod: el('mGrb').value,
+        sGrbCustom: parseNum(el('mSgrb').value)
     };
 }
 
@@ -662,7 +732,14 @@ function renderMatch(d, match, qc) {
             }), 'reasons');
         }
         if (qc.contain) h += '<p class="small">' + esc(qc.contain.text) + '</p>';
-        h += opVolumeHtml(d, { adjacentKm: qc.contain ? qc.contain.adjacentKm : null, compact: true });
+        var adjKm2 = qc.contain ? qc.contain.adjacentKm : null;
+        var volA = {
+            hFg: d.hFg, hCv: d.hCv, sCv: d.sCv, hAv: d.hAv,
+            sGrb: d.grbMethod === 'custom' ? d.sGrbCustom : d.hCv,
+            sAv: adjKm2 ? Math.round(adjKm2 * 1000) : null,
+            speedMs: d.speedMs
+        };
+        h += opVolumeHtml(volA, { adjacentKm: adjKm2, compact: true });
         h += '<p class="small">Advisory estimate only. The full SORA wizard is on the SORA tab.</p>';
     } else if (qc && qc.error !== '') {
         h += '<h4>Specific category: SORA estimate</h4><p class="warn">' + esc(qc.error) + '</p>' +
@@ -889,6 +966,7 @@ function collectSoraStep1() {
     soraA.sGrb = numField('sSGrb');
     soraA.hAv = numField('sHAv');
     soraA.sAv = numField('sSAv');
+    soraA.grbMethod = el('sGrbMethod').value;
     soraA.desc = el('sDesc').value;
     soraA.popIdx = parseInt(el('sPop').value, 10);
 }
@@ -1186,16 +1264,23 @@ function init() {
     resetOpenAnswers();
 
     ['mMass', 'mSpeed', 'mDim', 'mClass', 'mOpType', 'mHeight', 'mAssemblies', 'mDrop',
-     'm30', 'mLow', 'm150', 'mControlled', 'mSparse', 'm1km', 'mSwarm', 'mGround', 'mAir']
+     'm30', 'mLow', 'm150', 'mControlled', 'mSparse', 'm1km', 'mSwarm', 'mGround', 'mAir',
+     'mHfg', 'mHcv', 'mScv', 'mHav', 'mSgrb', 'mGrb']
         .forEach(function (id) {
             el(id).addEventListener('input', recalcMatch);
             el(id).addEventListener('change', recalcMatch);
         });
+    /* Show the custom S_GRBmax field only for the custom method */
+    el('mGrb').addEventListener('change', function () {
+        var cust = el('mGrb').value === 'custom';
+        el('mSgrb').style.display = cust ? '' : 'none';
+        el('mSgrbLabel').style.display = cust ? '' : 'none';
+    });
 
     /* SORA wizard bindings */
     var soraIds = ['sOperator', 'sManufacturer', 'sModel', 'sConfig', 'sOpType', 'sPropulsion',
         'sTethered', 'sDangerous', 'sMultiUa', 'sDim', 'sMass', 'sSpeed',
-        'sHFg', 'sHCv', 'sSCv', 'sSGrb', 'sHAv', 'sSAv', 'sDesc', 'sPop',
+        'sHFg', 'sHCv', 'sSCv', 'sGrbMethod', 'sSGrb', 'sHAv', 'sSAv', 'sDesc', 'sPop',
         'sm1a', 'sm1b', 'sm1c', 'sm2',
         'sAir_atypical', 'sAir_airportEnv', 'sAir_controlled', 'sAir_tmz', 'sAir_urban',
         'sAir_above150m', 'sAir_aboveFL600', 'sVlos', 'sOther', 'sShelter', 'sLimit'];
@@ -1203,6 +1288,16 @@ function init() {
         el(id).addEventListener('input', recalcSora);
         el(id).addEventListener('change', recalcSora);
     });
+
+    /* 1:1 principle (default): keep S_GRBmax = H_CVmax while it is selected */
+    function grbFollow11() {
+        if (el('sGrbMethod').value === '1to1') {
+            var v = numField('sHCv');
+            if (v > 0) el('sSGrb').value = String(v);
+        }
+    }
+    el('sGrbMethod').addEventListener('change', grbFollow11);
+    el('sHCv').addEventListener('input', grbFollow11);
 
     /* Fill S_GRBmax and S_AV from the SORA 2.5 rules */
     el('sSugBtn').onclick = function () {
