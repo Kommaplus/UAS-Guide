@@ -99,9 +99,11 @@ footer a { color: var(--acc); }
 
 /* ---- delivery drone (page-load animation) ----
    Starts at the bottom-left of the light area, flies up to its top edge,
-   moves out to the left side and halfway down, hovers, drops a package
-   with a little parachute, and flies back home once the package lands.
-   All positions are measured from the first result card by the script. */
+   moves over to the right side of the screen and halfway down, hovers,
+   drops a package with a little parachute; when the package lands at the
+   bottom the parachute folds away, and the drone flies the same way back
+   home and stays there. All positions are measured from the first result
+   card by the script. */
 #flyDrone { position: fixed; top: 0; left: 0; width: 58px; height: 24px;
             z-index: 99; pointer-events: none; opacity: 0;
             animation: droneFly 11s cubic-bezier(.4,.1,.4,1) forwards; }
@@ -111,10 +113,12 @@ footer a { color: var(--acc); }
   0%   { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 0; }
   4%   { opacity: 1; }
   27%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
-  41%  { transform: translate(10px, var(--my, 45vh)); }
-  82%  { transform: translate(10px, var(--my, 45vh)); }
-  98%  { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 1; }
-  100% { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 0; }
+  41%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
+  48%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
+  82%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
+  89%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
+  96%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
+  100% { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 1; }
 }
 @keyframes droneBob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
 @keyframes rotorSpin { 0% { transform: scaleX(1); } 50% { transform: scaleX(.4); } 100% { transform: scaleX(1); } }
@@ -124,6 +128,8 @@ footer a { color: var(--acc); }
 #flyPkg .sway { animation: pkgSway 1.1s ease-in-out infinite alternate; }
 #flyPkg.drop { visibility: visible; animation: pkgFall 4s cubic-bezier(.3,.35,.55,1) forwards; }
 #flyPkg.landed .sway { animation: none; }
+#flyPkg .chute { transform-origin: 15px 24px; transition: transform .9s ease-in .25s, opacity .9s ease-in .25s; }
+#flyPkg.landed .chute { transform: scale(.05); opacity: 0; }
 @keyframes pkgFall {
   0%   { transform: translate(var(--px, 40px), var(--pys, 40vh)) translateY(0) scale(.4); opacity: 0; }
   6%   { opacity: 1; }
@@ -155,10 +161,12 @@ footer a { color: var(--acc); }
 <div id="flyPkg" aria-hidden="true">
   <svg viewBox="0 0 30 44" width="30" height="44">
     <g class="sway">
-      <!-- parachute canopy -->
-      <path d="M3 12 Q15 -1 27 12 Z" fill="#0b6e8f" stroke="#0b2740" stroke-width="1"/>
-      <!-- shroud lines -->
-      <path d="M5 12 L15 24 M15 12 L15 24 M25 12 L15 24" stroke="#16232e" stroke-width="1"/>
+      <g class="chute">
+        <!-- parachute canopy -->
+        <path d="M3 12 Q15 -1 27 12 Z" fill="#0b6e8f" stroke="#0b2740" stroke-width="1"/>
+        <!-- shroud lines -->
+        <path d="M5 12 L15 24 M15 12 L15 24 M25 12 L15 24" stroke="#16232e" stroke-width="1"/>
+      </g>
       <!-- package box -->
       <rect x="10" y="24" width="10" height="8" rx="1.5" fill="#16232e" stroke="#fff" stroke-width="1"/>
       <path d="M10 28 L20 28" stroke="#fff" stroke-width="1"/>
@@ -171,23 +179,26 @@ footer a { color: var(--acc); }
   var p = document.getElementById('flyPkg');
   if (!d) return;
   var vh = window.innerHeight;
+  var vw = window.innerWidth;
   var card = document.querySelector('main section[role=tabpanel] > div');
-  var sx = 24, sy = vh - 34, ty = 130, my = vh * 0.45;
+  var sx = 24, sy = vh - 34, ty = 130, rx = Math.max(vw - 96, 260), my = vh * 0.45;
   if (card) {
     var r = card.getBoundingClientRect();
     sx = Math.max(6, Math.round(r.left) - 64);
     sy = Math.min(Math.round(r.bottom) - 30, vh - 30);
     ty = Math.max(90, Math.round(r.top) - 28);
     my = Math.max(ty + 60, Math.min(Math.round(r.top + (r.bottom - r.top) / 2), vh - 80));
+    rx = Math.max(Math.round(r.right) + 36, Math.min(vw - 96, vw * 0.85));
   }
   d.style.setProperty('--sx', sx + 'px');
   d.style.setProperty('--sy', sy + 'px');
   d.style.setProperty('--ty', ty + 'px');
+  d.style.setProperty('--rx', rx + 'px');
   d.style.setProperty('--my', my + 'px');
   if (p) {
     var pys = my + 24;                                  /* just under the hovering drone */
     var landY = card ? Math.min(Math.round(card.getBoundingClientRect().bottom) - 14, vh - 18) : vh - 18;
-    p.style.setProperty('--px', (sx + 14) + 'px');
+    p.style.setProperty('--px', (rx + 14) + 'px');
     p.style.setProperty('--pys', pys + 'px');
     p.style.setProperty('--fall', Math.max(40, landY - pys) + 'px');
   }
