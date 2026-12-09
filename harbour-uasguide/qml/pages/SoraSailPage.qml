@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../sora.js" as Sora
+import "../droneprofile.js" as DroneProfile
 
 // SAIL quick check (v0.2.6): enter only the data you have available -
 // unknown dimensions stay "Unknown" - and the app shows which SAIL you
@@ -14,6 +15,49 @@ Page {
     property real massKg: 0
     property real speedMs: 0
     property var qc: null
+    property bool _didPull: false
+
+    // Shared-profile sync (v0.2.30): the SAIL quick check now reads and
+    // writes the same drone profile as the other pages, so data entered
+    // anywhere (UA Info, Match, SORA wizard) pre-fills here, and values
+    // chosen here flow back. When opened with push arguments from the
+    // result page, the arguments win on first entry.
+    function pullFromProfile() {
+        dimField.text = (DroneProfile.has('dimM') && DroneProfile.get('dimM') > 0)
+                        ? String(DroneProfile.get('dimM')) : ""
+        massField.text = (DroneProfile.has('massKg') && DroneProfile.get('massKg') > 0)
+                         ? String(DroneProfile.get('massKg')) : ""
+        speedField.text = (DroneProfile.has('speedMs') && DroneProfile.get('speedMs') > 0)
+                          ? String(DroneProfile.get('speedMs')) : ""
+        opTypeCombo.currentIndex = DroneProfile.has('opType') ? DroneProfile.get('opType') : 0
+        groundCombo.currentIndex = (DroneProfile.has('groundIdx') && DroneProfile.get('groundIdx') >= 0)
+                                   ? DroneProfile.get('groundIdx') + 1 : 0
+        recalc()
+    }
+
+    function pushToProfile() {
+        if (dimM > 0)
+            DroneProfile.set('dimM', dimM)
+        if (massKg > 0)
+            DroneProfile.set('massKg', massKg)
+        if (speedMs > 0)
+            DroneProfile.set('speedMs', speedMs)
+        if (opTypeCombo.currentIndex > 0)
+            DroneProfile.set('opType', opTypeCombo.currentIndex)
+        if (groundCombo.currentIndex > 0)
+            DroneProfile.set('groundIdx', groundCombo.currentIndex - 1)
+    }
+
+    onStatusChanged: {
+        if (status === PageStatus.Activating) {
+            if (_didPull)
+                pullFromProfile()
+            else
+                _didPull = true   // first entry: prefill below handles it
+        } else if (status === PageStatus.Deactivating) {
+            pushToProfile()
+        }
+    }
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))
@@ -58,6 +102,10 @@ Page {
             if (h.airIdx > 0)
                 airCombo.currentIndex = h.airIdx
         }
+        // Opened with no push data (e.g. straight from the front page):
+        // prefill from the shared drone profile instead.
+        if (dimM === 0 && massKg === 0 && speedMs === 0 && h === null)
+            pullFromProfile()
     }
 
     SilicaFlickable {
