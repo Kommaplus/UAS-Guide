@@ -34,6 +34,12 @@ h5 { margin: 14px 0 6px; font-size: .9rem; color: var(--acc2); }
 label.field { display: block; font-size: .85rem; color: var(--mut); margin: 10px 0 2px; }
 input[type=number], input[type=text], select, textarea { width: 100%; padding: 10px; font-size: 1rem;
        border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-family: inherit; }
+.unitrow { position: relative; }
+.unitrow input { padding-right: 52px; }
+.unitrow .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+                 color: #6b7a86; font-size: .82rem; font-weight: 600; pointer-events: none; }
+.windrow .unitrow { flex: 1; min-width: 0; display: flex; }
+.windrow .unitrow input { flex: 1; min-width: 0; }
 textarea { min-height: 64px; }
 .switch { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line);
           cursor: pointer; align-items: flex-start; }
@@ -543,46 +549,46 @@ footer a { color: var(--acc); }
 
       <h4>5. UAV characteristics</h4>
       <p class="small">Physical characteristics</p>
-      <input type="text" id="muDim" placeholder="5.1 Max characteristic dimension (m), e.g. 0.9" inputmode="decimal">
-      <input type="text" id="muMtom" placeholder="5.2 Maximum take-off mass (kg)" style="margin-top:8px" inputmode="decimal">
+      <div class="unitrow"><input type="text" id="muDim" placeholder="5.1 Max characteristic dimension (m), e.g. 0.9" inputmode="decimal"><span class="unit">m</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muMtom" placeholder="5.2 Maximum take-off mass (kg)" inputmode="decimal"><span class="unit">kg</span></div>
       <input type="text" id="muHw" placeholder="5.3 HW configuration (part number/version)" style="margin-top:8px">
       <input type="text" id="muSw" placeholder="5.4 SW configuration (control SW version)" style="margin-top:8px">
       <p class="small">Flight envelope / performance</p>
-      <input type="text" id="muCruise" placeholder="5.5 Cruise airspeed (m/s)" inputmode="decimal">
-      <input type="text" id="muVmax" placeholder="5.6 Maximum airspeed (m/s)" style="margin-top:8px" inputmode="decimal">
+      <div class="unitrow"><input type="text" id="muCruise" placeholder="5.5 Cruise airspeed (m/s)" inputmode="decimal"><span class="unit">m/s</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muVmax" placeholder="5.6 Maximum airspeed (m/s)" inputmode="decimal"><span class="unit">m/s</span></div>
       <p class="note" id="muKe" style="display:none"></p>
-      <input type="text" id="muRange" placeholder="5.7 Maximum range (m)" style="margin-top:8px" inputmode="decimal">
-      <input type="text" id="muAlt" placeholder="5.8 Maximum altitude (m)" style="margin-top:8px" inputmode="decimal">
-      <input type="text" id="muEndurance" placeholder="5.9 Maximum endurance (hrs)" style="margin-top:8px" inputmode="decimal">
-      <input type="text" id="muGlide" placeholder="5.10 Glide ratio (L/D), e.g. 7" style="margin-top:8px">
-      <input type="text" id="muCommRange" placeholder="5.12 Communication maximum range (m)" style="margin-top:8px" inputmode="decimal">
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muRange" placeholder="5.7 Maximum range (m)" inputmode="decimal"><span class="unit">m</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muAlt" placeholder="5.8 Maximum altitude (m)" inputmode="decimal"><span class="unit">m</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muEndurance" placeholder="5.9 Maximum endurance (hrs)" inputmode="decimal"><span class="unit">h</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muGlide" placeholder="5.10 Glide ratio (L/D), e.g. 7"><span class="unit">L/D</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muCommRange" placeholder="5.12 Communication maximum range (m)" inputmode="decimal"><span class="unit">m</span></div>
       <input type="text" id="muCommBand" placeholder="5.13 Communication frequency band, e.g. 2.4 GHz" style="margin-top:8px">
       <p class="small">Limitations</p>
       <input type="text" id="muEnv" placeholder="5.14 Operating environment (flight test / operational / other)">
       <input type="text" id="muAirspace" placeholder="5.15 Airspace (danger area / civilian / other)" style="margin-top:8px">
       <div class="windrow" style="margin-top:8px">
-        <input type="text" id="muTMin" placeholder="5.16 Min. temp (C)" inputmode="decimal">
-        <input type="text" id="muTMax" placeholder="5.16 Max. temp (C)" inputmode="decimal">
+        <div class="unitrow"><input type="text" id="muTMin" placeholder="5.16 Min. temp (C)" inputmode="decimal"><span class="unit">°C</span></div>
+        <div class="unitrow"><input type="text" id="muTMax" placeholder="5.16 Max. temp (C)" inputmode="decimal"><span class="unit">°C</span></div>
       </div>
-      <input type="text" id="muPrecip" placeholder="5.17 Max. precipitation (mm/hr)" style="margin-top:8px" inputmode="decimal">
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muPrecip" placeholder="5.17 Max. precipitation (mm/hr)" inputmode="decimal"><span class="unit">mm/hr</span></div>
       <p class="small">5.18 Wind limitations (m/s) - fill in all three scenarios for all three wind types</p>
       <p class="note">Headwind</p>
       <div class="windrow">
-        <input type="text" id="muWhFlight" placeholder="Flight" inputmode="decimal">
-        <input type="text" id="muWhLaunch" placeholder="Launch" inputmode="decimal">
-        <input type="text" id="muWhRecovery" placeholder="Recovery" inputmode="decimal">
+        <div class="unitrow"><input type="text" id="muWhFlight" placeholder="Flight" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWhLaunch" placeholder="Launch" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWhRecovery" placeholder="Recovery" inputmode="decimal"><span class="unit">m/s</span></div>
       </div>
       <p class="note">Crosswind</p>
       <div class="windrow">
-        <input type="text" id="muWcFlight" placeholder="Flight" inputmode="decimal">
-        <input type="text" id="muWcLaunch" placeholder="Launch" inputmode="decimal">
-        <input type="text" id="muWcRecovery" placeholder="Recovery" inputmode="decimal">
+        <div class="unitrow"><input type="text" id="muWcFlight" placeholder="Flight" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWcLaunch" placeholder="Launch" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWcRecovery" placeholder="Recovery" inputmode="decimal"><span class="unit">m/s</span></div>
       </div>
       <p class="note">Gusts</p>
       <div class="windrow">
-        <input type="text" id="muWgFlight" placeholder="Flight" inputmode="decimal">
-        <input type="text" id="muWgLaunch" placeholder="Launch" inputmode="decimal">
-        <input type="text" id="muWgRecovery" placeholder="Recovery" inputmode="decimal">
+        <div class="unitrow"><input type="text" id="muWgFlight" placeholder="Flight" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWgLaunch" placeholder="Launch" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWgRecovery" placeholder="Recovery" inputmode="decimal"><span class="unit">m/s</span></div>
       </div>
 
       <h4>Documentation (5.19-5.25)</h4>
