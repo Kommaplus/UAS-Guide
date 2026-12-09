@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../sora.js" as Sora
+import "../droneprofile.js" as DroneProfile
 
 // SORA 2.5 Step #1 - Documentation of the proposed operation.
 // Collects the data of the UAS and operation (Annex A, A.2 section 0 and 1).
@@ -31,6 +32,7 @@ Dialog {
     property real sAv: 0
     property int grbMethodIdx: 0
     property string desc: ""
+    property int dpGen: -1
 
     // Fields persist across checks (PageStack reuses this page instance),
     // so a half-finished analysis can be picked up again.
@@ -39,7 +41,19 @@ Dialog {
     // fields. Left at 0 when the page is opened from the main menu. The
     // operation type arrives through the shared Sora.HANDOVER object
     // (v0.2.29) instead of a push argument.
+    // The shared drone profile (v0.1-41) wins over the push arguments:
+    // data entered on any other page appears here too.
     Component.onCompleted: {
+        // "New drone" emptied the profile: reset everything this page
+        // keeps for itself (propulsion, switches, description).
+        if (DroneProfile.GEN !== dpGen) {
+            dpGen = DroneProfile.GEN
+            tetheredSwitch.checked = false
+            multiUaSwitch.checked = false
+            dangerousSwitch.checked = false
+            propulsionIdx = 0
+            descArea.text = ""
+        }
         if (dimM > 0)
             dimField.text = String(dimM)
         if (massKg > 0)
@@ -49,6 +63,54 @@ Dialog {
         var h = Sora.HANDOVER
         if (h !== null && h.opTypeIdx > 0)
             opTypeIdx = h.opTypeIdx
+        // The shared drone profile wins over the push arguments, and a
+        // missing key (after "New drone") clears the field.
+        operatorField.text = (DroneProfile.has('operatorName') && DroneProfile.get('operatorName') !== "")
+                             ? DroneProfile.get('operatorName') : ""
+        manufacturerField.text = (DroneProfile.has('manufacturer') && DroneProfile.get('manufacturer') !== "")
+                                 ? DroneProfile.get('manufacturer') : ""
+        modelField.text = (DroneProfile.has('model') && DroneProfile.get('model') !== "")
+                          ? DroneProfile.get('model') : ""
+        configIdx = DroneProfile.has('uaType') ? DroneProfile.get('uaType') : 2
+        if (DroneProfile.has('dimM') && DroneProfile.get('dimM') > 0)
+            dimField.text = String(DroneProfile.get('dimM'))
+        if (DroneProfile.has('massKg') && DroneProfile.get('massKg') > 0)
+            massField.text = String(DroneProfile.get('massKg'))
+        if (DroneProfile.has('speedMs') && DroneProfile.get('speedMs') > 0)
+            speedField.text = String(DroneProfile.get('speedMs'))
+        opTypeIdx = DroneProfile.has('opType') ? DroneProfile.get('opType') : 0
+        hFgField.text = (DroneProfile.has('hFg') && DroneProfile.get('hFg') > 0)
+                        ? String(DroneProfile.get('hFg')) : ""
+        hCvField.text = (DroneProfile.has('hCv') && DroneProfile.get('hCv') > 0)
+                        ? String(DroneProfile.get('hCv')) : ""
+        sCvField.text = (DroneProfile.has('sCv') && DroneProfile.get('sCv') > 0)
+                        ? String(DroneProfile.get('sCv')) : ""
+        hAvField.text = (DroneProfile.has('hAv') && DroneProfile.get('hAv') > 0)
+                        ? String(DroneProfile.get('hAv')) : ""
+        grbMethodIdx = DroneProfile.has('grbMethod') ? DroneProfile.get('grbMethod') : 0
+        sGrbField.text = (DroneProfile.has('sGrb') && DroneProfile.get('sGrb') > 0)
+                         ? String(DroneProfile.get('sGrb')) : ""
+        sAvField.text = ""
+    }
+
+    // Push this page's data into the shared drone profile on the way out.
+    onStatusChanged: {
+        if (status === PageStatus.Deactivating) {
+            if (operatorName !== "") DroneProfile.set('operatorName', operatorName)
+            if (manufacturer !== "") DroneProfile.set('manufacturer', manufacturer)
+            if (model !== "") DroneProfile.set('model', model)
+            DroneProfile.set('uaType', configIdx)
+            if (dimM > 0) DroneProfile.set('dimM', dimM)
+            if (massKg > 0) DroneProfile.set('massKg', massKg)
+            if (speedMs > 0) DroneProfile.set('speedMs', speedMs)
+            DroneProfile.set('opType', opTypeIdx)
+            if (hFg > 0) DroneProfile.set('hFg', hFg)
+            if (hCv > 0) DroneProfile.set('hCv', hCv)
+            if (sCv > 0) DroneProfile.set('sCv', sCv)
+            if (hAv > 0) DroneProfile.set('hAv', hAv)
+            if (sGrb > 0) DroneProfile.set('sGrb', sGrb)
+            DroneProfile.set('grbMethod', grbMethodIdx)
+        }
     }
 
     onAccepted: {

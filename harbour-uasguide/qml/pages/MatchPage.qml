@@ -3,6 +3,7 @@ import Sailfish.Silica 1.0
 import "../logic.js" as Logic
 import "../category.js" as Category
 import "../sora.js" as Sora
+import "../droneprofile.js" as DroneProfile
 
 // Category match (v0.2.9): enter the data you have and see which
 // category fits best - Open A1/A2/A3, STS/PDRA, a SORA authorisation
@@ -14,8 +15,82 @@ Page {
     property var match: null
     property var qc: null
     property var matchData: null
+    property int dpGen: -1
 
     Component.onCompleted: recalc()
+
+    // Shared drone profile (v0.1-41): pull the data the other pages
+    // have entered when this page opens; push this page's data back
+    // when it closes. "New drone" clears the profile, so a missing key
+    // means the field is emptied again.
+    onStatusChanged: {
+        if (status === PageStatus.Activating) {
+            // Fields that are not part of the shared profile (class marking,
+            // swarm, airspace) reset when "New drone" has cleared the profile.
+            if (DroneProfile.GEN !== dpGen) {
+                dpGen = DroneProfile.GEN
+                classCombo.currentIndex = 0
+                swarmSwitch.checked = false
+                airCombo.currentIndex = 0
+            }
+            massField.text = (DroneProfile.has('massKg') && DroneProfile.get('massKg') > 0)
+                             ? String(DroneProfile.get('massKg')) : ""
+            speedField.text = (DroneProfile.has('speedMs') && DroneProfile.get('speedMs') > 0)
+                              ? String(DroneProfile.get('speedMs')) : ""
+            dimField.text = (DroneProfile.has('dimM') && DroneProfile.get('dimM') > 0)
+                            ? String(DroneProfile.get('dimM')) : ""
+            opTypeCombo.currentIndex = DroneProfile.has('opType') ? DroneProfile.get('opType') : 0
+            heightSwitch.checked = DroneProfile.has('height120') ? DroneProfile.get('height120') : false
+            assembliesSwitch.checked = DroneProfile.has('assemblies') ? DroneProfile.get('assemblies') : false
+            dropSwitch.checked = DroneProfile.has('drop') ? DroneProfile.get('drop') : false
+            dist30Switch.checked = DroneProfile.has('d30') ? DroneProfile.get('d30') : false
+            lowSpeedSwitch.checked = DroneProfile.has('low') ? DroneProfile.get('low') : false
+            stay150Switch.checked = DroneProfile.has('d150') ? DroneProfile.get('d150') : false
+            controlledSwitch.checked = DroneProfile.has('controlled') ? DroneProfile.get('controlled') : false
+            sparselySwitch.checked = DroneProfile.has('sparse') ? DroneProfile.get('sparse') : false
+            within1kmSwitch.checked = DroneProfile.has('within1km') ? DroneProfile.get('within1km') : false
+            hFgField.text = (DroneProfile.has('hFg') && DroneProfile.get('hFg') > 0)
+                            ? String(DroneProfile.get('hFg')) : ""
+            hCvField.text = (DroneProfile.has('hCv') && DroneProfile.get('hCv') > 0)
+                            ? String(DroneProfile.get('hCv')) : ""
+            sCvField.text = (DroneProfile.has('sCv') && DroneProfile.get('sCv') > 0)
+                            ? String(DroneProfile.get('sCv')) : ""
+            hAvField.text = (DroneProfile.has('hAv') && DroneProfile.get('hAv') > 0)
+                            ? String(DroneProfile.get('hAv')) : ""
+            grbMethodCombo.currentIndex = DroneProfile.has('grbMethod') ? DroneProfile.get('grbMethod') : 0
+            groundCombo.currentIndex = DroneProfile.has('groundIdx') ? DroneProfile.get('groundIdx') + 1 : 0
+            recalc()
+        } else if (status === PageStatus.Deactivating) {
+            var v
+            v = parseNum(massField.text); if (v !== null && v > 0) DroneProfile.set('massKg', v)
+            v = parseNum(speedField.text); if (v !== null && v > 0) DroneProfile.set('speedMs', v)
+            v = parseNum(dimField.text); if (v !== null && v > 0) DroneProfile.set('dimM', v)
+            DroneProfile.set('opType', opTypeCombo.currentIndex)
+            DroneProfile.set('height120', heightSwitch.checked)
+            DroneProfile.set('assemblies', assembliesSwitch.checked)
+            DroneProfile.set('drop', dropSwitch.checked)
+            DroneProfile.set('d30', dist30Switch.checked)
+            DroneProfile.set('low', lowSpeedSwitch.checked)
+            DroneProfile.set('d150', stay150Switch.checked)
+            DroneProfile.set('controlled', controlledSwitch.checked)
+            DroneProfile.set('sparse', sparselySwitch.checked)
+            DroneProfile.set('within1km', within1kmSwitch.checked)
+            v = parseNum(hFgField.text); if (v !== null && v > 0) DroneProfile.set('hFg', v)
+            v = parseNum(hCvField.text); if (v !== null && v > 0) DroneProfile.set('hCv', v)
+            v = parseNum(sCvField.text); if (v !== null && v > 0) DroneProfile.set('sCv', v)
+            v = parseNum(hAvField.text); if (v !== null && v > 0) DroneProfile.set('hAv', v)
+            DroneProfile.set('grbMethod', grbMethodCombo.currentIndex)
+            if (grbMethodCombo.currentIndex === 1) {
+                v = parseNum(sGrbField2.text)
+                if (v !== null && v > 0) DroneProfile.set('sGrb', v)
+            } else {
+                v = parseNum(hCvField.text)
+                if (v !== null && v > 0) DroneProfile.set('sGrb', v)
+            }
+            if (groundCombo.currentIndex > 0)
+                DroneProfile.set('groundIdx', groundCombo.currentIndex - 1)
+        }
+    }
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))

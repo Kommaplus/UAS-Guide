@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../muasta.js" as Muasta
+import "../droneprofile.js" as DroneProfile
 
 // Military UAS Technical Approval (v0.2.8): prepare the data for the
 // MAA-NOR Form MUASTA (FMA-MAL-30441 ver 3.00). The page collects the
@@ -12,6 +13,59 @@ Page {
     id: page
 
     property string category: 'Open A1'
+    property int dpGen: -1
+
+    // Shared drone profile (v0.1-41): pull the data the other pages have
+    // entered when this page opens; push this page's data back on close.
+    // "New drone" empties the profile and bumps GEN: everything that is
+    // not shared (organisation, serials, winds, temperatures ...) is
+    // reset here too.
+    onStatusChanged: {
+        if (status === PageStatus.Activating) {
+            if (DroneProfile.GEN !== dpGen) {
+                dpGen = DroneProfile.GEN
+                orgReg.text = ""; orgName.text = ""; orgOfficer.text = ""
+                pocName.text = ""; pocTel.text = ""; pocEmail.text = ""
+                serials.text = ""
+                catCombo.currentIndex = 0
+                hwField.text = ""; swField.text = ""
+                cruiseField.text = ""
+                rangeField.text = ""; altField.text = ""
+                enduranceField.text = ""; glideField.text = ""
+                commRangeField.text = ""; commBandField.text = ""
+                envField.text = ""; airspaceField.text = ""
+                tMinField.text = ""; tMaxField.text = ""; precipField.text = ""
+                whFlight.text = ""; whLaunch.text = ""; whRecovery.text = ""
+                wcFlight.text = ""; wcLaunch.text = ""; wcRecovery.text = ""
+                wgFlight.text = ""; wgLaunch.text = ""; wgRecovery.text = ""
+                docRefsField.text = ""; remarksField.text = ""
+                dateField.text = ""; applicantField.text = ""
+            }
+            manufacturer.text = (DroneProfile.has('manufacturer') && DroneProfile.get('manufacturer') !== "")
+                                ? DroneProfile.get('manufacturer') : ""
+            model.text = (DroneProfile.has('model') && DroneProfile.get('model') !== "")
+                         ? DroneProfile.get('model') : ""
+            if (DroneProfile.has('uaType'))
+                typeCombo.currentIndex = (DroneProfile.get('uaType') === 4 ||
+                                          DroneProfile.get('uaType') === 5) ? 4 : DroneProfile.get('uaType')
+            else
+                typeCombo.currentIndex = 2
+            dimField.text = (DroneProfile.has('dimM') && DroneProfile.get('dimM') > 0)
+                            ? String(DroneProfile.get('dimM')) : ""
+            mtomField.text = (DroneProfile.has('massKg') && DroneProfile.get('massKg') > 0)
+                             ? String(DroneProfile.get('massKg')) : ""
+            vmaxField.text = (DroneProfile.has('speedMs') && DroneProfile.get('speedMs') > 0)
+                             ? String(DroneProfile.get('speedMs')) : ""
+        } else if (status === PageStatus.Deactivating) {
+            if (manufacturer.text !== "") DroneProfile.set('manufacturer', manufacturer.text)
+            if (model.text !== "") DroneProfile.set('model', model.text)
+            if (typeCombo.currentIndex >= 0)
+                DroneProfile.set('uaType', typeCombo.currentIndex === 4 ? 5 : typeCombo.currentIndex)
+            if (parseNum(dimField.text) > 0) DroneProfile.set('dimM', parseNum(dimField.text))
+            if (parseNum(mtomField.text) > 0) DroneProfile.set('massKg', parseNum(mtomField.text))
+            if (parseNum(vmaxField.text) > 0) DroneProfile.set('speedMs', parseNum(vmaxField.text))
+        }
+    }
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))
