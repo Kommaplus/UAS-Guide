@@ -1225,7 +1225,169 @@ function muastaRestore() {
         el('muCat').value = String(Muasta.MUASTA_CATEGORIES.indexOf(d.category));
 }
 
-/* ---------- tabs ---------- */
+/* ---------- cross-tab shared drone data ----------
+   Whatever you type in one tab (mass, dimensions, BVLOS, drop, volume, ...)
+   is mirrored into the corresponding field of every other tab. Fields are
+   grouped by concept; changing any field propagates the normalised value
+   to the rest of the group. Synthetic events carry __sync = true so the
+   propagation stops after one hop (no echo loops). */
+
+function syncFire(id, type) {
+    var ev = new Event(type, { bubbles: true });
+    ev.__sync = true;
+    el(id).dispatchEvent(ev);
+}
+
+function syncTxt(id) {
+    return { id: id,
+             get: function () { return el(id).value; },
+             set: function (v) { if (el(id).value !== v) { el(id).value = v; syncFire(id, 'input'); } } };
+}
+function syncNum(id) {
+    return { id: id,
+             get: function () { var v = parseNum(el(id).value); return v > 0 ? String(v) : ''; },
+             set: function (v) {
+                 var n = (v === '') ? '' : String(parseFloat(v));
+                 if (el(id).value !== n) { el(id).value = n; syncFire(id, 'input'); } } };
+}
+function syncMass(id, scale) {                 /* scale: field value x scale = kg */
+    return { id: id,
+             get: function () { var v = parseNum(el(id).value); return v > 0 ? String(v * scale) : ''; },
+             set: function (kg) {
+                 var n = (kg === '') ? '' :
+                     (scale === 1 ? String(Math.round(parseFloat(kg) * 1000) / 1000)
+                                   : String(Math.round(parseFloat(kg) / scale)));
+                 if (el(id).value !== n) { el(id).value = n; syncFire(id, 'input'); } } };
+}
+function syncChk(id) {
+    return { id: id,
+             get: function () { return el(id).checked; },
+             set: function (v) { if (el(id).checked !== v) { el(id).checked = v; syncFire(id, 'change'); } } };
+}
+function syncSel(id) {
+    return { id: id,
+             get: function () { return el(id).value; },
+             set: function (v) { if (el(id).value !== v) { el(id).value = v; syncFire(id, 'change'); } } };
+}
+
+var SYNC_GROUPS = [
+    /* mass: Open check in grams, the rest in kg */
+    { fields: [syncMass('oMass', 0.001), syncMass('mMass', 1), syncMass('sMass', 1), syncMass('muMtom', 1)] },
+    { fields: [syncNum('oSpeed'), syncNum('mSpeed'), syncNum('sSpeed'), syncNum('muVmax')] },
+    { fields: [syncNum('mDim'), syncNum('sDim'), syncNum('muDim')] },
+    { fields: [syncTxt('sManufacturer'), syncTxt('muManufacturer')] },
+    { fields: [syncTxt('sModel'), syncTxt('muModel')] },
+    { fields: [syncTxt('sOperator'), syncTxt('muOrgName')] },
+    /* SORA operational volume, shared with the matcher */
+    { fields: [syncNum('mHfg'), syncNum('sHFg')] },
+    { fields: [syncNum('mHcv'), syncNum('sHCv')] },
+    { fields: [syncNum('mScv'), syncNum('sSCv')] },
+    { fields: [syncNum('mHav'), syncNum('sHAv')] },
+    { fields: [syncNum('mSgrb'), syncNum('sSGrb')] },
+    { fields: [syncSel('mGrb'), syncSel('sGrbMethod')] },
+    /* checkboxes shared between the Open check and the matcher */
+    { fields: [syncChk('height'), syncChk('mHeight')] },
+    { fields: [syncChk('drop'), syncChk('mDrop')] },
+    { fields: [syncChk('assemblies'), syncChk('mAssemblies')] },
+    { fields: [syncChk('d30'), syncChk('m30')] },
+    { fields: [syncChk('low'), syncChk('mLow')] },
+    { fields: [syncChk('d150'), syncChk('m150')] },
+    { fields: [syncChk('controlled'), syncChk('mControlled')] },
+    { fields: [syncChk('sparse'), syncChk('mSparse')] },
+    { fields: [syncChk('within1km'), syncChk('m1km')] },
+    /* operation type: VLOS / EVLOS / BVLOS selects + the Open tab checkbox pair */
+    { fields: [
+        syncSel('mOpType'),
+        syncSel('sOpType'),
+        { ids: ['vlos', 'bvlos'],
+          get: function () { return el('bvlos').checked ? '2' : (el('vlos').checked ? '0' : '1'); },
+          getFrom: function (id) {
+              if (id === 'bvlos') return el('bvlos').checked ? '2' : (el('vlos').checked ? '0' : '1');
+              return el('vlos').checked ? '0' : (el('bvlos').checked ? '2' : '1'); },
+          set: function (v) {
+              if (v === '2') { if (!el('bvlos').checked) { el('bvlos').checked = true; syncFire('bvlos', 'change'); }
+                               if (el('vlos').checked) { el('vlos').checked = false; syncFire('vlos', 'change'); } }
+              else { if (el('bvlos').checked) { el('bvlos').checked = false; syncFire('bvlos', 'change'); }
+                     var wantVlos = (v === '0');
+                     if (el('vlos').checked !== wantVlos) { el('vlos').checked = wantVlos; syncFire('vlos', 'change'); } } } }
+    ] },
+    /* UA configuration: SORA 0-5 (4 = LTA, 5 = other) vs MUASTA 0-4 (4 = other) */
+    { fields: [
+        syncSel('sConfig'),
+        { id: 'muType', get: function () { var v = el('muType').value; return (v === '4') ? '5' : v; },
+          set: function (v) { var m = (v === '4' || v === '5') ? '4' : v;
+                               if (el('muType').value !== m) { el('muType').value = m; syncFire('muType', 'change'); } } }
+    ] },
+    /* ground density: matcher 0 = unknown (propagates nothing), 1-7 vs SORA POP_BANDS 0-6 */
+    { fields: [
+        { id: 'mGround', get: function () { var v = el('mGround').value; return (v === '0') ? null : String(parseInt(v, 10) - 1); },
+          set: function (v) { var m = String(parseInt(v, 10) + 1);
+                              if (el('mGround').value !== m) { el('mGround').value = m; syncFire('mGround', 'change'); } } },
+        syncSel('sPop')
+    ] }
+];
+
+var SYNC_INDEX = {};
+SYNC_GROUPS.forEach(function (g) {
+    g.fields.forEach(function (f) { f.__group = g; (f.ids || [f.id]).forEach(function (i) { SYNC_INDEX[i] = f; }); });
+});
+
+function syncHandler(e) {
+    if (e.__sync) return;
+    var f = e.target && SYNC_INDEX[e.target.id];
+    if (!f) return;
+    var norm = f.getFrom ? f.getFrom(e.target.id) : f.get();
+    if (norm === null || norm === undefined) return;
+    f.__group.fields.forEach(function (other) {
+        if (other !== f) other.set(norm);
+    });
+    /* a pseudo-field covering several inputs (e.g. the vlos/bvlos pair)
+       also normalises its own inputs so they stay consistent */
+    if (f.ids && f.ids.length > 1) f.set(norm);
+}
+
+function initSync() {
+    document.addEventListener('input', syncHandler);
+    document.addEventListener('change', syncHandler);
+}
+
+/* ---------- new drone: reset every tab to the initial defaults ---------- */
+var FORM_DEFAULTS = null;
+
+function snapshotDefaults() {
+    FORM_DEFAULTS = [];
+    ['tab-open', 'tab-match', 'tab-sora', 'tab-ftb', 'tab-muasta'].forEach(function (sec) {
+        el(sec).querySelectorAll('input, select, textarea').forEach(function (f) {
+            FORM_DEFAULTS.push([f, f.type === 'checkbox' ? f.checked : f.value]);
+        });
+    });
+}
+
+function resetAllTabs() {
+    if (!window.confirm('Start over with a new drone? All entries in every tab are cleared.')) return;
+    FORM_DEFAULTS.forEach(function (d) {
+        if (d[0].type === 'checkbox') d[0].checked = d[1];
+        else d[0].value = d[1];
+    });
+    lsDel('uasguide_sora_input');
+    lsDel('uasguide_muasta_input');
+    lsDel('uasguide_muasta_docs');
+    resetOpenAnswers();
+    resetSoraAnswers();
+    el('openResult').innerHTML = '';
+    el('matchResult').innerHTML = '';
+    el('soraResult').innerHTML = '';
+    el('muReport').style.display = 'none';
+    el('mSgrb').style.display = 'none';
+    el('mSgrbLabel').style.display = 'none';
+    recalcMatch();
+    recalcSora();
+    recalcFtb();
+    recalcMuasta();
+    showTab('open');
+}
+
+
 
 var TABS = ['open', 'match', 'sora', 'ftb', 'muasta', 'about'];
 
@@ -1241,6 +1403,7 @@ function showTab(name) {
 /* ---------- init ---------- */
 
 function init() {
+    snapshotDefaults();   /* pristine defaults, captured before any session restore */
     TABS.forEach(function (t) {
         el('nav-' + t).onclick = function () {
             showTab(t);
@@ -1401,6 +1564,8 @@ function init() {
     recalcSora();
     recalcFtb();
     recalcMuasta();
+    initSync();
+    el('nav-reset').onclick = resetAllTabs;
     showTab('open');
 }
 
