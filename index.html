@@ -106,18 +106,18 @@ footer a { color: var(--acc); }
    card by the script. */
 #flyDrone { position: fixed; top: 0; left: 0; width: 58px; height: 24px;
             z-index: 99; pointer-events: none; opacity: 0;
-            animation: droneFly 11s cubic-bezier(.4,.1,.4,1) forwards; }
+            animation: droneFly 22s cubic-bezier(.4,.1,.4,1) forwards; }
 #flyDrone .bob { animation: droneBob .55s ease-in-out infinite alternate; }
 #flyDrone .rotor { animation: rotorSpin .13s linear infinite; transform-origin: center; }
 @keyframes droneFly {
   0%   { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 0; }
   4%   { opacity: 1; }
-  27%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
-  41%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
-  48%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
-  82%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
-  89%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
-  96%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
+  10%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
+  24%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
+  30%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
+  50%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
+  56%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
+  72%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
   100% { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 1; }
 }
 @keyframes droneBob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
@@ -202,8 +202,8 @@ footer a { color: var(--acc); }
     p.style.setProperty('--pys', pys + 'px');
     p.style.setProperty('--fall', Math.max(40, landY - pys) + 'px');
   }
-  setTimeout(function () { if (p) p.classList.add('drop'); }, 5000);    /* drone stops at ~4.5 s */
-  setTimeout(function () { if (p) p.classList.add('landed'); }, 8900);  /* package has landed */
+  setTimeout(function () { if (p) p.classList.add('drop'); }, 7000);    /* drone stops at ~6.6 s */
+  setTimeout(function () { if (p) p.classList.add('landed'); }, 11000);  /* package has landed, chute folds */
 })();
 </script>
 <header>
