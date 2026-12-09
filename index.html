@@ -198,7 +198,7 @@ footer a { color: var(--acc); }
   d.style.setProperty('--my', my + 'px');
   if (p) {
     var pys = my + 22;                                  /* just under the hovering drone */
-    var landY = card ? Math.min(Math.round(card.getBoundingClientRect().bottom) - 14, vh - 18) : vh - 18;
+    var landY = vh - 6;                                  /* bottom edge of the screen, box fully visible */
     p.style.setProperty('--px', (rx + 7) + 'px');
     p.style.setProperty('--pys', pys + 'px');
     p.style.setProperty('--fall', Math.max(40, landY - pys - 57) + 'px');  /* 57 = box bottom inside svg */
