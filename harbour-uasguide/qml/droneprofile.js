@@ -15,6 +15,8 @@ var GEN = 0
 function set(k, v) { P[k] = v }
 function get(k) { return P[k] }
 function has(k) { return P[k] !== undefined }
+// Remove one key without clearing the whole profile ("Unknown" choices).
+function unset(k) { delete P[k] }
 function clear() { P = {}; GEN = GEN + 1 }
 
 // Locale-tolerant number parsing (comma decimal separator).
