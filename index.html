@@ -302,6 +302,7 @@ footer a { color: var(--acc); }
       <label class="field" for="mGrb">Ground risk buffer method (SORA Annex E, Criterion #1)</label>
       <select id="mGrb">
         <option value="1to1" selected>1:1 principle (default): S_GRBmax = H_CVmax</option>
+        <option value="ballistic">Ballistic (multirotor/rotorcraft): V0 x sqrt(2 x H_CVmax / g)</option>
         <option value="custom">Custom width: enter S_GRBmax yourself</option>
       </select>
       <label class="field" for="mSgrb" id="mSgrbLabel" style="display:none">Custom S_GRBmax width (m)</label>
@@ -402,6 +403,7 @@ footer a { color: var(--acc); }
       <label class="field" for="sGrbMethod">Ground risk buffer method (SORA Annex E, Criterion #1)</label>
       <select id="sGrbMethod">
         <option value="1to1" selected>1:1 principle (default): S_GRBmax = H_CVmax</option>
+        <option value="ballistic">Ballistic (multirotor/rotorcraft): V0 x sqrt(2 x H_CVmax / g)</option>
         <option value="custom">Custom width</option>
       </select>
       <label class="field" for="sSGrb">Width of the ground risk buffer, S_GRBmax (m)</label>

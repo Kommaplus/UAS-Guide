@@ -734,7 +734,10 @@ function renderMatch(d, match, qc) {
         var adjKm2 = qc.contain ? qc.contain.adjacentKm : null;
         var volA = {
             hFg: d.hFg, hCv: d.hCv, sCv: d.sCv, hAv: d.hAv,
-            sGrb: d.grbMethod === 'custom' ? d.sGrbCustom : d.hCv,
+            sGrb: d.grbMethod === 'custom' ? d.sGrbCustom
+                : (d.grbMethod === 'ballistic' && d.hCv > 0 && d.speedMs > 0
+                   ? Math.round(d.speedMs * Math.sqrt(2 * d.hCv / 9.81) * 10) / 10
+                   : d.hCv),
             sAv: adjKm2 ? Math.round(adjKm2 * 1000) : null,
             speedMs: d.speedMs
         };
@@ -1451,21 +1454,29 @@ function init() {
         el(id).addEventListener('change', recalcSora);
     });
 
-    /* 1:1 principle (default): keep S_GRBmax = H_CVmax while it is selected */
-    function grbFollow11() {
-        if (el('sGrbMethod').value === '1to1') {
-            var v = numField('sHCv');
-            if (v > 0) el('sSGrb').value = String(v);
+    /* 1:1 principle: S_GRBmax = H_CVmax; ballistic (multirotor/rotorcraft,
+       Annex A A.5.2.4): S_GRB = V0 x sqrt(2 x H_CVmax / g) + 0.5 x CD
+       (0.5 x CD is not included - add half the UA characteristic dimension) */
+    function grbFollow() {
+        var m = el('sGrbMethod').value;
+        var hCv = numField('sHCv');
+        if (m === '1to1') {
+            if (hCv > 0) el('sSGrb').value = String(hCv);
+        } else if (m === 'ballistic') {
+            var v0 = numField('sSpeed');
+            if (hCv > 0 && v0 > 0)
+                el('sSGrb').value = String(Math.round(v0 * Math.sqrt(2 * hCv / 9.81) * 10) / 10);
         }
     }
-    el('sGrbMethod').addEventListener('change', grbFollow11);
-    el('sHCv').addEventListener('input', grbFollow11);
+    el('sGrbMethod').addEventListener('change', grbFollow);
+    el('sHCv').addEventListener('input', grbFollow);
+    el('sSpeed').addEventListener('input', grbFollow);
 
-    /* Fill S_GRBmax and S_AV from the SORA 2.5 rules */
+    /* Fill S_AV from the SORA 2.5 rules; S_GRBmax follows the chosen method */
     el('sSugBtn').onclick = function () {
         var sug = Sora.opVolumeDims(soraA.hCv, soraA.speedMs);
-        if (sug.grb > 0) el('sSGrb').value = String(sug.grb);
         el('sSAv').value = String(sug.adjM);
+        grbFollow();
         recalcSora();
     };
 
