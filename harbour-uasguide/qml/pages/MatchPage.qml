@@ -17,7 +17,18 @@ Page {
     property var matchData: null
     property int dpGen: -1
 
-    Component.onCompleted: recalc()
+    // Combo indexes are set imperatively (not via a currentIndex binding,
+    // which re-fires when the lazy ContextMenu is built and reverts the
+    // user's choice). opTypeCombo/grbMethodCombo are re-synced from the
+    // profile in onStatusChanged; the others start at 0 here.
+    Component.onCompleted: {
+        classCombo.currentIndex = 0
+        opTypeCombo.currentIndex = 0
+        groundCombo.currentIndex = 0
+        airCombo.currentIndex = 0
+        grbMethodCombo.currentIndex = 0
+        recalc()
+    }
 
     // Shared drone profile (v0.1-41): pull the data the other pages
     // have entered when this page opens; push this page's data back
@@ -87,8 +98,7 @@ Page {
                 v = parseNum(hCvField.text)
                 if (v !== null && v > 0) DroneProfile.set('sGrb', v)
             }
-            if (groundCombo.currentIndex > 0)
-                DroneProfile.set('groundIdx', groundCombo.currentIndex - 1)
+            // groundIdx is written on every change (write-through, v0.2.32)
         }
     }
 
@@ -177,7 +187,8 @@ Page {
             TextField {
                 id: massField
                 width: parent.width
-                placeholderText: "Maximum take-off mass (kg)"
+                label: "Maximum take-off mass (kg)"
+                placeholderText: "e.g. 0.9"
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 onTextChanged: page.recalc()
             }
@@ -185,7 +196,8 @@ Page {
             TextField {
                 id: speedField
                 width: parent.width
-                placeholderText: "Maximum speed (m/s)"
+                label: "Maximum speed (m/s)"
+                placeholderText: "e.g. 15"
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 onTextChanged: page.recalc()
             }
@@ -193,7 +205,8 @@ Page {
             TextField {
                 id: dimField
                 width: parent.width
-                placeholderText: "Maximum dimension (m) - for the SORA estimate"
+                label: "Maximum dimension (m)"
+                placeholderText: "e.g. 0.9 - used for the SORA estimate"
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 onTextChanged: page.recalc()
             }
@@ -202,7 +215,8 @@ Page {
                 id: classCombo
                 width: parent.width
                 label: "Class marking"
-                currentIndex: 0
+                // No currentIndex binding: it re-fires when the lazy
+                // ContextMenu is built and reverts the user's choice.
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / not relevant" }
                     MenuItem { text: "C0" }
@@ -232,7 +246,7 @@ Page {
                 id: opTypeCombo
                 width: parent.width
                 label: "Type of operation"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "VLOS" }
                     MenuItem { text: "EVLOS (observer)" }
@@ -344,7 +358,7 @@ Page {
                 id: groundCombo
                 width: parent.width
                 label: "Operational area on the ground"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     MenuItem { text: "Controlled ground area" }
@@ -355,14 +369,22 @@ Page {
                     MenuItem { text: "< 50,000 people/km2 (metropolitan)" }
                     MenuItem { text: "> 50,000 people/km2 (assemblies)" }
                 }
-                onCurrentIndexChanged: page.recalc()
+                // Write-through (v0.2.32): the ground band follows to every
+                // page via the shared profile; "Unknown" clears the key.
+                onCurrentIndexChanged: {
+                    if (groundCombo.currentIndex > 0)
+                        DroneProfile.set('groundIdx', groundCombo.currentIndex - 1)
+                    else
+                        DroneProfile.unset('groundIdx')
+                    page.recalc()
+                }
             }
 
             ComboBox {
                 id: airCombo
                 width: parent.width
                 label: "Airspace environment"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     Repeater {
@@ -435,7 +457,7 @@ Page {
                 id: grbMethodCombo
                 width: parent.width
                 label: "Ground risk buffer method (Annex E, Criterion #1)"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "1:1 principle (default): S_GRBmax = H_CVmax" }
                     MenuItem { text: "Custom width" }

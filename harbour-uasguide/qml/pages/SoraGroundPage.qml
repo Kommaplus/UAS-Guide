@@ -68,7 +68,7 @@ Dialog {
 
     onAccepted: {
         answers.popIdx = popIdx
-        DroneProfile.set('groundIdx', popIdx)
+        // groundIdx is written on every combo change (write-through, v0.2.32)
         answers.mitigations = { m1a: m1aCombo.currentValue, m1b: m1bCombo.currentValue,
                                 m1c: m1cCombo.currentValue, m2: m2Combo.currentValue }
         pageStack.push("SoraAirPage.qml", { answers: answers })
@@ -134,6 +134,11 @@ Dialog {
                 }
                 onCurrentIndexChanged: {
                     page.popIdx = currentIndex
+                    // Write-through (v0.2.32): every band choice here syncs
+                    // to the match and SAIL quick check pages via the
+                    // shared profile. No "Unknown" entry: the wizard needs
+                    // a concrete band for the iGRC.
+                    DroneProfile.set('groundIdx', currentIndex)
                     page.refresh()
                 }
             }

@@ -32,7 +32,30 @@ Dialog {
     property real sAv: 0
     property int grbMethodIdx: 0
     property string desc: ""
+    property string scvNote: ""
+    property real reactionSec: 1
     property int dpGen: -1
+
+    // Annex A key for the UA configuration (used by the S_CV/GRB estimates)
+    function configKey() {
+        return ['airplane','rotor','rotor','hybrid','other','other'][configIdx]
+    }
+
+    // Recompute S_GRBmax automatically for the selected method (Annex A A.5.2.4)
+    function updateGrb() {
+        if (hCv <= 0)
+            return
+        if (grbMethodIdx === 0)
+            sGrbField.text = String(Sora.estimateGrb('1to1', hCv, speedMs).value)
+        else if (grbMethodIdx === 1 && speedMs > 0)
+            sGrbField.text = String(Sora.estimateGrb('ballistic', hCv, speedMs).value)
+    }
+
+    // Live S_CVmax estimate (Annex A A.5.2.3): updates when V0, configuration
+    // or reaction time change
+    function scvEstimate() {
+        return Sora.estimateScv(configKey(), speedMs, reactionSec > 0 ? reactionSec : 1)
+    }
 
     // Fields persist across checks (PageStack reuses this page instance),
     // so a half-finished analysis can be picked up again.
@@ -88,9 +111,13 @@ Dialog {
         hAvField.text = (DroneProfile.has('hAv') && DroneProfile.get('hAv') > 0)
                         ? String(DroneProfile.get('hAv')) : ""
         grbMethodIdx = DroneProfile.has('grbMethod') ? DroneProfile.get('grbMethod') : 0
+        grbMethodCombo.currentIndex = grbMethodIdx
         sGrbField.text = (DroneProfile.has('sGrb') && DroneProfile.get('sGrb') > 0)
                          ? String(DroneProfile.get('sGrb')) : ""
         sAvField.text = ""
+        // Prefill may have loaded H_CVmax/V0 from the profile: apply the
+        // selected GRB method to them right away
+        page.updateGrb()
     }
 
     // Push this page's data into the shared drone profile on the way out.
@@ -134,7 +161,7 @@ Dialog {
         answers.sGrb = sGrb
         answers.hAv = hAv
         answers.sAv = sAv
-        answers.grbMethod = grbMethodIdx === 0 ? '1to1' : 'custom'
+        answers.grbMethod = grbMethodIdx === 0 ? '1to1' : (grbMethodIdx === 1 ? 'ballistic' : 'custom')
         answers.desc = desc
         pageStack.push("SoraGroundPage.qml", { answers: answers })
     }
@@ -302,7 +329,10 @@ Dialog {
                 width: parent.width
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 placeholderText: "e.g. 15"
-                onTextChanged: speedMs = parseNum(text)
+                onTextChanged: {
+                    speedMs = parseNum(text)
+                    page.updateGrb()
+                }
             }
 
             SectionHeader { text: "Operational volume (Step 1, 1.2)" }
@@ -338,8 +368,7 @@ Dialog {
                     placeholderText: "Height contingency volume"
                     onTextChanged: {
                         hCv = parseNum(text)
-                        if (page.grbMethodIdx === 0 && hCv > 0)
-                            sGrbField.text = String(hCv)
+                        page.updateGrb()
                     }
                 }
                 TextField {
@@ -376,21 +405,55 @@ Dialog {
                 }
             }
 
+            FoldNote {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * x
+                title: "H_CVmax: total height, not a delta"
+                text: "H_CVmax is the TOTAL height of the contingency volume above ground (AGL), not an addition to H_FGmax (JARUS SORA 2.5 Annex A, A.5.2.3):\n\nH_CVmax = H_FGmax + H_AM + H_R + H_CM\n\n- H_AM: altitude measurement error (1 m barometric, 4 m GNSS)\n- H_R: reaction distance (approx. 0.7 x V0 x reaction time; t_R = 1 s manual, less with geofence)\n- H_CM: contingency climb (multirotor 0.5 x V0^2/g, fixed-wing 0.3 x V0^2/g, parachute 0.7 x V0 x time-to-open)\n\nExample: H_FGmax 100 m, multirotor V0 = 10 m/s gives H_CVmax = 100 + 1 + 7 + 5.1 = 113.1 m.\n\nThe 1:1 rule for the ground risk buffer uses this TOTAL: S_GRB = H_CVmax + 0.5 x CD. If you enter only the delta above H_FGmax, the buffer becomes too small."
+            }
+
+            FoldNote {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * x
+                title: "How to compute S_CV and S_GRB"
+                text: "S_CV, horizontal extension of the contingency volume (Annex A, A.5.2.3):\nS_CV = S_GNSS + S_Pos + S_K + S_R + S_CM\n- S_GNSS 3 m, S_Pos (position holding) 3 m, S_K (map error) 1 m\n- S_R = V0 x t_R (reaction time, 1 s manual; less with geofence)\n- S_CM: multirotor braking 0.5 x V0^2/(g x tan(pitch)), max pitch 45 deg; fixed-wing 180 deg turn V0^2/(g x tan(bank)), bank max 30 deg; parachute V0 x time-to-open\n\nS_CVmax is measured from the OUTER EDGE of the flight geography - the contingency volume surrounds the flight geography (Main Body 2.2.3).\n\nS_GRB, ground risk buffer (Annex A, A.5.2.4), choose one method:\n- 1:1 rule (simplified): S_GRB = H_CVmax + 0.5 x CD\n- Ballistic (multirotor/rotorcraft only): S_GRB = V0 x sqrt(2 x H_CVmax / g) + 0.5 x CD\n- Parachute: S_GRB = V0 x t_P + V_Wind x H_CVmax / V_s (V_Wind min 3 m/s)\n- Fixed-wing, power off: S_GRB = E x H_CVmax (glide ratio E = C_L/C_D); if no gliding is possible, use the 1:1 rule\n\nExample, multirotor V0 = 10 m/s, H_CVmax 113.1 m, CD 1.5 m: 1:1 gives 113.85 m; ballistic gives 48.77 m."
+            }
+
+            FoldNote {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * x
+                title: "S_AV: why 5000 m at low speeds?"
+                text: "S_AV is the width of the adjacent volume. The lateral outer limit of the adjacent area is the distance the UA can fly in 3 minutes at maximum cruise speed (SORA 2.5 Main Body 2.3.2 (b)) - BUT with fixed limits:\n- Less than 5 km: use 5 km (minimum)\n- Between 5 km and 35 km: use the calculated distance\n- More than 35 km: use 35 km (maximum)\n\nExample: 20 m/s x 180 s = 3600 m, which is below the 5 km minimum, so S_AV = 5000 m. A UA flying 30 m/s gives 5400 m, which is within the band and is used as-is. The minimum exists because the adjacent area also has to cover mapping/buffering effects, not just UA range.\n\nThe inner limit of the adjacent area is the outer limit of the ground risk buffer - the GRB is not part of the adjacent area. So: the distance above is measured from the edge of the OPERATIONAL VOLUME, but the adjacent area itself begins at the OUTER edge of the GRB. Example: 5 km distance with a 500 m wide GRB leaves a 4.5 km wide adjacent area band. If the GRB is wider than the calculated distance, the adjacent area does not exist (JARUS comment response #359)."
+            }
+
             ComboBox {
                 id: grbMethodCombo
                 width: parent.width
-                label: "Ground risk buffer method (Annex E, Criterion #1)"
-                currentIndex: page.grbMethodIdx
+                label: "Ground risk buffer method (Annex A A.5.2.4)"
+                // No currentIndex binding: Silica's lazy ContextMenu clobbers
+                // bound values (same combo bug as the other pages). The value
+                // is set imperatively in Component.onCompleted.
                 menu: ContextMenu {
                     MenuItem { text: "1:1 principle (default): S_GRBmax = H_CVmax" }
+                    MenuItem { text: "Ballistic (multirotor/rotorcraft): V0 x sqrt(2 x H_CVmax / g)" }
                     MenuItem { text: "Custom width" }
                 }
                 onCurrentIndexChanged: {
                     page.grbMethodIdx = currentIndex
-                    // 1:1 keeps the buffer equal to the operational volume height
-                    if (currentIndex === 0 && page.hCv > 0)
-                        sGrbField.text = String(page.hCv)
+                    page.updateGrb()
                 }
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                visible: page.grbMethodIdx === 1
+                text: page.grbMethodIdx === 1 && speedMs > 0 && hCv > 0
+                      ? Sora.estimateGrb('ballistic', hCv, speedMs).note
+                      : "Ballistic needs V0 and H_CVmax - the buffer fills in automatically when both are entered."
             }
 
             Label {
@@ -403,15 +466,73 @@ Dialog {
             }
 
             Button {
-                text: "Fill S_GRBmax and S_AV per SORA 2.5"
+                text: "Fill S_AV per SORA 2.5 (3 min, 5-35 km)"
                 anchors.horizontalCenter: parent.horizontalCenter
                 preferredWidth: Theme.buttonWidthLarge
                 onClicked: {
                     var d = Sora.opVolumeDims(hCv, speedMs)
-                    if (d.grb > 0)
-                        sGrbField.text = String(d.grb)
                     sAvField.text = String(d.adjM)
                 }
+            }
+
+            TextField {
+                id: reactionField
+                width: parent.width
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                label: "Reaction time (s) - for the S_CVmax estimate"
+                placeholderText: "1 = manual default; e.g. 0.2 with geofence"
+                onTextChanged: page.reactionSec = parseNum(text) > 0 ? parseNum(text) : 1
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                visible: speedMs > 0
+                // Live estimate: changes as soon as V0, configuration or the
+                // reaction time change - no button press needed
+                text: "Live estimate: S_CVmax = " + page.scvEstimate().value + " m at " +
+                      (page.reactionSec > 0 ? page.reactionSec : 1) + " s reaction time (Annex A, A.5.2.3)."
+            }
+
+            Button {
+                text: "Estimate S_CVmax from V0 (Annex A)"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                enabled: speedMs > 0
+                onClicked: {
+                    var e = page.scvEstimate()
+                    sCvField.text = String(e.value)
+                    page.scvNote = e.note
+                }
+            }
+
+            Button {
+                text: "Implied reaction time (check band)"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                enabled: speedMs > 0 && sCv > 0
+                onClicked: {
+                    var t = Sora.impliedReaction(sCv, page.configKey(), speedMs)
+                    if (t === null)
+                        page.scvNote = "Enter the maximum speed and S_CVmax first."
+                    else if (t < 0)
+                        page.scvNote = "Not achievable: S_CVmax " + sCv + " m is smaller than the fixed terms (7 m) plus the contingency manoeuvre - the band cannot hold the reaction distance."
+                    else
+                        page.scvNote = "S_CVmax " + sCv + " m implies a maximum reaction time of " + t + " s (Annex A, A.5.2.3, inverted)." + (t < 1 ? " Below the 1 s manual default - document the geofence/automatic response time (e.g. test report, OSO #18 evidence)." : "")
+                }
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.scvNote !== ""
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryHighlightColor
+                text: page.scvNote
             }
 
             Label {

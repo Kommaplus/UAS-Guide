@@ -44,8 +44,7 @@ Page {
             DroneProfile.set('speedMs', speedMs)
         if (opTypeCombo.currentIndex > 0)
             DroneProfile.set('opType', opTypeCombo.currentIndex)
-        if (groundCombo.currentIndex > 0)
-            DroneProfile.set('groundIdx', groundCombo.currentIndex - 1)
+        // groundIdx is written on every change (write-through, v0.2.32)
     }
 
     onStatusChanged: {
@@ -86,6 +85,10 @@ Page {
     // (v0.2.29) instead of push arguments, and are applied here exactly as
     // a user tap would do, with every menu fully built.
     Component.onCompleted: {
+        // Imperative combo init (no currentIndex bindings, see MatchPage)
+        opTypeCombo.currentIndex = 0
+        groundCombo.currentIndex = 0
+        airCombo.currentIndex = 0
         if (dimM > 0)
             dimField.text = String(dimM)
         if (massKg > 0)
@@ -177,7 +180,7 @@ Page {
                 id: opTypeCombo
                 width: parent.width
                 label: "Type of operation"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "VLOS" }
                     MenuItem { text: "EVLOS" }
@@ -192,7 +195,7 @@ Page {
                 id: groundCombo
                 width: parent.width
                 label: "Operational area on the ground"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     MenuItem { text: "Controlled ground area" }
@@ -203,7 +206,14 @@ Page {
                     MenuItem { text: "< 50,000 people/km2 (metropolitan)" }
                     MenuItem { text: "> 50,000 people/km2 (assemblies)" }
                 }
-                onCurrentIndexChanged: page.recalc()
+                // Write-through (v0.2.32): ground band syncs to every page.
+                onCurrentIndexChanged: {
+                    if (groundCombo.currentIndex > 0)
+                        DroneProfile.set('groundIdx', groundCombo.currentIndex - 1)
+                    else
+                        DroneProfile.unset('groundIdx')
+                    page.recalc()
+                }
             }
 
             ComboBox {
@@ -275,7 +285,7 @@ Page {
                 id: airCombo
                 width: parent.width
                 label: "Airspace environment"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     Repeater {

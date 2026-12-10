@@ -313,7 +313,10 @@ Page {
                             anchors.verticalCenter: parent.verticalCenter
                             wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontSizeSmall
-                            color: osoRow.expanded ? Theme.highlightColor : (osoHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor)
+                            color: osoRow.expanded ? Theme.highlightColor
+                                  : (modelData.levels[page.result.sailIdx] === 'NR'
+                                       ? Theme.secondaryColor   // NR: dimmed, not required
+                                       : (osoHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor))
                             text: "OSO#" + (modelData.id < 10 ? '0' : '') + modelData.id + " " +
                                   modelData.text + ": " + modelData.levels[page.result.sailIdx]
                         }
