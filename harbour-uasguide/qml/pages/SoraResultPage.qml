@@ -141,6 +141,47 @@ Page {
                 }
             }
 
+            // ------------------------------- operational volume diagram
+            SectionHeader {
+                text: "Operational volume, buffers and adjacent area"
+                visible: result !== null && result.sail.sail !== null
+            }
+
+            OpVolumeDiagram {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.result !== null && page.result.sail.sail !== null
+                hFg: page.answers && page.answers.hFg ? page.answers.hFg : 0
+                hCv: page.answers && page.answers.hCv ? page.answers.hCv : 0
+                sCv: page.answers && page.answers.sCv ? page.answers.sCv : 0
+                sGrb: page.answers && page.answers.sGrb ? page.answers.sGrb : 0
+                hAv: page.answers && page.answers.hAv ? page.answers.hAv : 0
+                sAv: page.answers && page.answers.sAv ? page.answers.sAv : 0
+                speedMs: page.answers && page.answers.speedMs ? page.answers.speedMs : 0
+                containmentText: {
+                    if (!page.result)
+                        return ""
+                    if (page.result.smallUa)
+                        return "Low (UA of 250 g or less)"
+                    if (page.result.containment.outOfScope)
+                        return "out of scope for this combination"
+                    return page.result.containment.level
+                }
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.answers
+                         && Sora.opVolumeWarnings(page.answers).length > 0
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.errorColor
+                text: page.answers
+                      ? Sora.opVolumeWarnings(page.answers).join("\n")
+                      : ""
+            }
+
             // ------------------------------------------------ Step 8
             SectionHeader { text: "Step 8 - Containment" }
 
@@ -272,7 +313,10 @@ Page {
                             anchors.verticalCenter: parent.verticalCenter
                             wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontSizeSmall
-                            color: osoRow.expanded ? Theme.highlightColor : (osoHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor)
+                            color: osoRow.expanded ? Theme.highlightColor
+                                  : (modelData.levels[page.result.sailIdx] === 'NR'
+                                       ? Theme.secondaryColor   // NR: dimmed, not required
+                                       : (osoHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor))
                             text: "OSO#" + (modelData.id < 10 ? '0' : '') + modelData.id + " " +
                                   modelData.text + ": " + modelData.levels[page.result.sailIdx]
                         }
@@ -334,4 +378,3 @@ Page {
         }
     }
 }
-

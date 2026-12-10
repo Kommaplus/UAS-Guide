@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../sora.js" as Sora
+import "../droneprofile.js" as DroneProfile
 
 // SORA 2.5 Steps #2-#3 - intrinsic ground risk class (iGRC) and
 // final ground risk class with Annex B mitigations.
@@ -67,6 +68,7 @@ Dialog {
 
     onAccepted: {
         answers.popIdx = popIdx
+        // groundIdx is written on every combo change (write-through, v0.2.32)
         answers.mitigations = { m1a: m1aCombo.currentValue, m1b: m1bCombo.currentValue,
                                 m1c: m1cCombo.currentValue, m2: m2Combo.currentValue }
         pageStack.push("SoraAirPage.qml", { answers: answers })
@@ -76,6 +78,10 @@ Dialog {
         if (status === PageStatus.Activating) {
             if (answers.popIdx !== undefined)
                 popIdx = answers.popIdx
+            // Shared drone profile (v0.1-41): ground density entered on the
+            // match page (or vice versa) appears here too.
+            if (DroneProfile.has('groundIdx'))
+                popIdx = DroneProfile.get('groundIdx')
             popCombo.currentIndex = popIdx
             refresh()
         }
@@ -128,6 +134,11 @@ Dialog {
                 }
                 onCurrentIndexChanged: {
                     page.popIdx = currentIndex
+                    // Write-through (v0.2.32): every band choice here syncs
+                    // to the match and SAIL quick check pages via the
+                    // shared profile. No "Unknown" entry: the wizard needs
+                    // a concrete band for the iGRC.
+                    DroneProfile.set('groundIdx', currentIndex)
                     page.refresh()
                 }
             }

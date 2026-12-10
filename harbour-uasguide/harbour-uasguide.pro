@@ -37,6 +37,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/MuastaPage.qml \
     qml/pages/FigureItem.qml \
     qml/pages/FigurePage.qml \
+    qml/pages/FoldNote.qml \
     qml/images/fig1-sora-process.png \
     qml/images/fig2-semantic-model.png \
     qml/images/fig3-semantic-model-graphical.png \

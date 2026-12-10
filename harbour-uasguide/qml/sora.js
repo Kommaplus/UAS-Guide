@@ -302,6 +302,66 @@ function adjacentAreaKm(speedMs) {
     return Math.round(d * 10) / 10
 }
 
+// ---- Operational volume dimensions derived from the SORA 2.5 rules ----
+
+// hCv = maximum height of the operational volume (top of the contingency
+// volume, m); speedMs = maximum operational speed (m/s).
+// 1:1 principle (Annex E section E.4, Criterion #1): the ground risk buffer
+// is at least as wide as the maximum height of the operational volume.
+// Medium/high containment robustness may require a bigger buffer (the
+// authority can ask for a refined size, Main Body 4.8).
+// Adjacent area lateral outer limit (Main Body 4.8, Figure 7): the distance
+// flown in 3 minutes at maximum cruise speed, minimum 5 km, measured from
+// the edge of the operational volume - use it as S_AV (the ground risk
+// buffer adds on top of the operational volume, so do not subtract it).
+// Special cases (Main Body 4.8): a ground risk buffer larger than the
+// adjacent area removes the adjacent area assessment; a buffer above 1 km
+// removes the assemblies-of-people consideration.
+// Flight geography and contingency volume sizes remain operator-defined
+// (Main Body 2.2.2/2.2.3) - SORA does not prescribe numbers for them.
+function opVolumeDims(hCv, speedMs) {
+    var grb = (hCv > 0) ? hCv : 0
+    var rawKm = Math.round((3 * 60 * (speedMs || 0) / 1000) * 10) / 10
+    var adjKm = adjacentAreaKm(speedMs || 0)
+    var notes = []
+    if (grb > 0)
+        notes.push('S_GRBmax: at least ' + grb + ' m - the 1:1 principle (Annex E, Criterion #1): the ground risk buffer extends at least as far as the maximum height of the operational volume (H_CVmax = ' + hCv + ' m), so a UA that falls out of control lands outside the operational volume. Medium/high containment robustness may require a bigger buffer.')
+    else
+        notes.push('Enter H_CVmax (the top of the operational volume) to derive the ground risk buffer from the 1:1 principle.')
+    if (speedMs > 0)
+        notes.push('Adjacent area outer limit: 3 minutes at maximum speed = ' + rawKm + ' km' +
+                   (rawKm < 5 ? ' - raised to the 5 km minimum' : (rawKm > 35 ? ' - limited to the 35 km maximum' : '')) +
+                   ' - so ' + adjKm + ' km from the edge of the operational volume (Main Body 4.8). Use it as S_AV = ' + Math.round(adjKm * 1000) + ' m.')
+    else
+        notes.push('Adjacent area outer limit: ' + adjKm + ' km from the edge of the operational volume (3 minutes at maximum speed, minimum 5 km, Main Body 4.8) - enter the maximum speed for the exact distance. Use it as S_AV.')
+    if (grb > 0 && grb >= adjKm * 1000)
+        notes.push('With this buffer (' + grb + ' m) the ground risk buffer reaches beyond the adjacent area - the adjacent area assessment is not required (Main Body 4.8).')
+    else if (grb > 1000)
+        notes.push('With a buffer above 1 km the assemblies-of-people consideration for the adjacent area does not apply (Main Body 4.8).')
+    else if (grb > 0)
+        notes.push('Assemblies of people within 1 km of the operational volume must be considered (buffer at or below 1 km, Main Body 4.8).')
+    notes.push('H_FGmax, H_CVmax, S_CVmax and H_AV are not fixed by SORA 2.5 - size them for the planned flight and your contingency procedures.')
+    return { grb: grb, adjKm: adjKm, adjM: adjKm * 1000, notes: notes }
+}
+
+/* Consistency warnings for the Step 1 volume dimensions (SORA 2.5 geometry:
+   flight geography inside contingency volume, ground risk buffer around the
+   operational volume, adjacent area/volume beyond it). */
+function opVolumeWarnings(a) {
+    var w = []
+    var hFg = a.hFg || 0, hCv = a.hCv || 0, sCv = a.sCv || 0
+    var sGrb = a.sGrb || 0, hAv = a.hAv || 0, sAv = a.sAv || 0
+    if (hFg > 0 && hCv > 0 && hFg > hCv)
+        w.push('H_FGmax (' + hFg + ' m) is above H_CVmax (' + hCv + ' m) - the flight geography must lie inside the contingency volume (SORA Main Body 2.2.3).')
+    if (hCv > 0 && sGrb > 0 && sGrb < hCv)
+        w.push('S_GRBmax (' + sGrb + ' m) is below H_CVmax (' + hCv + ' m) - the 1:1 principle (Annex E, Criterion #1) expects a ground risk buffer at least as wide as the maximum height of the operational volume.')
+    if (sGrb > 0 && sAv > 0 && sAv < sGrb)
+        w.push('S_AV (' + sAv + ' m) is smaller than S_GRBmax (' + sGrb + ' m) - the adjacent area must extend beyond the ground risk buffer (Main Body 4.8).')
+    if (hAv > 0 && hCv > 0 && hAv < hCv)
+        w.push('H_AV (' + hAv + ' m) is below H_CVmax (' + hCv + ' m) - the adjacent volume should reach at least as high as the operational volume.')
+    return w
+}
+
 function containmentLevel(table, sailIdx, colIdx) {
     var v = table.rows[sailIdx][colIdx]
     if (v === 'X')
@@ -316,6 +376,82 @@ function limitLabel(col) {
           : col.assemblies === '40k-400k' ? 'assemblies of 40k-400k people'
           : 'assemblies < 40k people'
     return d + ', ' + a
+}
+
+// ---- Annex A A.5.2.3: S_CVmax estimate ----
+// Horizontal extension of the contingency volume BEYOND the outer edge of
+// the flight geography (the contingency volume surrounds the flight
+// geography, Main Body 2.2.3): S_CV = S_GNSS + S_Pos + S_K + S_R + S_CM.
+// Defaults: S_GNSS 3 m, S_Pos 3 m, S_K 1 m, reaction time 1 s (manual;
+// A.5.2.3: "t_R can also be smaller in fully automatic systems (e.g.
+// geofence)" - substitute documented values when available).
+// configKey: 'airplane' | 'rotor' | 'hybrid' | 'other'.
+function estimateScv(configKey, speedMs, reactionSec) {
+    var g = 9.81
+    var v = speedMs || 0
+    if (v <= 0)
+        return { value: 0, note: 'Enter the maximum speed first.' }
+    var tR = (reactionSec === undefined || reactionSec === null) ? 1 : reactionSec
+    var sR = v * tR
+    var sCM = 0, desc = ''
+    if (configKey === 'airplane') {
+        sCM = v * v / (g * Math.tan(30 * Math.PI / 180))
+        desc = 'fixed-wing 180-degree turn (bank 30 degrees)'
+    } else if (configKey === 'rotor') {
+        sCM = 0.5 * v * v / (g * Math.tan(45 * Math.PI / 180))
+        desc = 'braking to hover (max pitch 45 degrees)'
+    } else if (configKey === 'hybrid') {
+        var brake = 0.5 * v * v / g
+        var turn = v * v / (g * Math.tan(30 * Math.PI / 180))
+        sCM = Math.max(brake, turn)
+        desc = 'worst case of braking and 180-degree turn'
+    } else {
+        sCM = 0.5 * v * v / g
+        desc = 'conservative braking assumption'
+    }
+    var value = Math.round((3 + 3 + 1 + sR + sCM) * 10) / 10
+    var reactionNote = 'Reaction time assumed: ' + tR + ' s'
+            + (tR < 1 ? ' - below the 1 s manual default; document the geofence/automatic response time (test report, OSO #18 evidence in the CSP).'
+                      : ' (manual default).')
+    return { value: value,
+             note: 'S_CVmax = 3 + 3 + 1 m + ' + sR.toFixed(1) + ' m (' + tR + ' s reaction) + ' +
+                   sCM.toFixed(1) + ' m (' + desc + ') = ' + value +
+                   ' m, measured from the outer edge of the flight geography (Annex A, A.5.2.3). ' +
+                   'Defaults can be substituted with documented values (e.g. geofence reaction time). ' +
+                   reactionNote }
+}
+
+// Implied maximum reaction time for a manually entered S_CVmax, per Annex A
+// A.5.2.3 (inverted): t_R = (S_CV - 7 - S_CM) / V0. Returns seconds rounded
+// to 0.01, negative when the band is smaller than the fixed terms plus the
+// contingency manoeuvre, null when the inputs are missing.
+function impliedReaction(scvM, configKey, speedMs) {
+    var g = 9.81
+    var v = speedMs || 0
+    if (v <= 0 || scvM <= 0)
+        return null
+    var sCM = (configKey === 'airplane') ? v * v / (g * Math.tan(30 * Math.PI / 180))
+            : (configKey === 'hybrid') ? Math.max(0.5 * v * v / g, v * v / (g * Math.tan(30 * Math.PI / 180)))
+            : 0.5 * v * v / g
+    return Math.round((scvM - 7 - sCM) / v * 100) / 100
+}
+
+// Ground risk buffer estimate (Annex A A.5.2.4). method: '1to1' or
+// 'ballistic' (multirotor/rotorcraft only). Ballistic: S_GRB = V0*sqrt(2*H_CV/g)
+// + 0.5*CD; CD is not known here, so the returned value EXCLUDES 0.5*CD and
+// the note says to add it. Returns { value, note }.
+function estimateGrb(method, hCv, speedMs) {
+    if (hCv <= 0)
+        return { value: 0, note: 'Enter H_CVmax first.' }
+    if (method === 'ballistic') {
+        if (speedMs <= 0)
+            return { value: 0, note: 'Ballistic needs the maximum speed (V0) - enter it under UA characteristics.' }
+        var v = Math.round(speedMs * Math.sqrt(2 * hCv / 9.81) * 10) / 10
+        return { value: v,
+                 note: 'Ballistic (multirotor/rotorcraft only, Annex A A.5.2.4): S_GRB = V0 x sqrt(2 x H_CVmax / g) = ' + speedMs + ' x sqrt(2 x ' + hCv + ' / 9.81) = ' + v + ' m, plus 0.5 x CD (add half the UA characteristic dimension). The authority may still require the 1:1 width if containment robustness is medium/high (Annex E, Criterion #1).' }
+    }
+    return { value: hCv,
+             note: '1:1 principle (Annex E, Criterion #1): S_GRB = H_CVmax = ' + hCv + ' m (plus 0.5 x CD if applied per Annex A A.5.2.4).' }
 }
 
 // Containment (CSP) estimate for the quick check: which robustness level
@@ -460,6 +596,10 @@ function buildApplication(a, r) {
     L.push('    Height of the contingency volume (H_CVmax): ' + (a.hCv || '____') + ' m')
     L.push('    Width of the contingency volume (S_CVmax): ' + (a.sCv || '____') + ' m')
     L.push('    Width of the ground risk buffer (S_GRBmax): ' + (a.sGrb || '____') + ' m')
+    if (a.sGrb && a.grbMethod === '1to1')
+        L.push('    Sized per the 1:1 principle (Annex E, Criterion #1): the buffer is as wide as the maximum height of the operational volume.')
+    else if (a.sGrb && a.grbMethod === 'ballistic')
+        L.push('    Sized per the ballistic model (Annex A A.5.2.4, multirotor/rotorcraft): S_GRB = V0 x sqrt(2 x H_CVmax / g) + 0.5 x CD.')
     L.push('    Height of the adjacent volume (H_AV): ' + (a.hAv || '____') + ' m')
     L.push('    Width of the adjacent volume (S_AV): ' + (a.sAv || '____') + ' m')
     L.push('')
@@ -881,3 +1021,4 @@ var FTB_OSO = [
     { oso: 'OSO #24',
       note: 'Adverse-environment qualification: FTB hours proportionate to the SAIL demonstrate the environmental qualification at the corresponding assurance level.' }
 ]
+

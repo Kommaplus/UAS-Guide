@@ -3,6 +3,7 @@ import Sailfish.Silica 1.0
 import "../logic.js" as Logic
 import "../category.js" as Category
 import "../sora.js" as Sora
+import "../droneprofile.js" as DroneProfile
 
 // Category match (v0.2.9): enter the data you have and see which
 // category fits best - Open A1/A2/A3, STS/PDRA, a SORA authorisation
@@ -14,8 +15,92 @@ Page {
     property var match: null
     property var qc: null
     property var matchData: null
+    property int dpGen: -1
 
-    Component.onCompleted: recalc()
+    // Combo indexes are set imperatively (not via a currentIndex binding,
+    // which re-fires when the lazy ContextMenu is built and reverts the
+    // user's choice). opTypeCombo/grbMethodCombo are re-synced from the
+    // profile in onStatusChanged; the others start at 0 here.
+    Component.onCompleted: {
+        classCombo.currentIndex = 0
+        opTypeCombo.currentIndex = 0
+        groundCombo.currentIndex = 0
+        airCombo.currentIndex = 0
+        grbMethodCombo.currentIndex = 0
+        recalc()
+    }
+
+    // Shared drone profile (v0.1-41): pull the data the other pages
+    // have entered when this page opens; push this page's data back
+    // when it closes. "New drone" clears the profile, so a missing key
+    // means the field is emptied again.
+    onStatusChanged: {
+        if (status === PageStatus.Activating) {
+            // Fields that are not part of the shared profile (class marking,
+            // swarm, airspace) reset when "New drone" has cleared the profile.
+            if (DroneProfile.GEN !== dpGen) {
+                dpGen = DroneProfile.GEN
+                classCombo.currentIndex = 0
+                swarmSwitch.checked = false
+                airCombo.currentIndex = 0
+            }
+            massField.text = (DroneProfile.has('massKg') && DroneProfile.get('massKg') > 0)
+                             ? String(DroneProfile.get('massKg')) : ""
+            speedField.text = (DroneProfile.has('speedMs') && DroneProfile.get('speedMs') > 0)
+                              ? String(DroneProfile.get('speedMs')) : ""
+            dimField.text = (DroneProfile.has('dimM') && DroneProfile.get('dimM') > 0)
+                            ? String(DroneProfile.get('dimM')) : ""
+            opTypeCombo.currentIndex = DroneProfile.has('opType') ? DroneProfile.get('opType') : 0
+            heightSwitch.checked = DroneProfile.has('height120') ? DroneProfile.get('height120') : false
+            assembliesSwitch.checked = DroneProfile.has('assemblies') ? DroneProfile.get('assemblies') : false
+            dropSwitch.checked = DroneProfile.has('drop') ? DroneProfile.get('drop') : false
+            dist30Switch.checked = DroneProfile.has('d30') ? DroneProfile.get('d30') : false
+            lowSpeedSwitch.checked = DroneProfile.has('low') ? DroneProfile.get('low') : false
+            stay150Switch.checked = DroneProfile.has('d150') ? DroneProfile.get('d150') : false
+            controlledSwitch.checked = DroneProfile.has('controlled') ? DroneProfile.get('controlled') : false
+            sparselySwitch.checked = DroneProfile.has('sparse') ? DroneProfile.get('sparse') : false
+            within1kmSwitch.checked = DroneProfile.has('within1km') ? DroneProfile.get('within1km') : false
+            hFgField.text = (DroneProfile.has('hFg') && DroneProfile.get('hFg') > 0)
+                            ? String(DroneProfile.get('hFg')) : ""
+            hCvField.text = (DroneProfile.has('hCv') && DroneProfile.get('hCv') > 0)
+                            ? String(DroneProfile.get('hCv')) : ""
+            sCvField.text = (DroneProfile.has('sCv') && DroneProfile.get('sCv') > 0)
+                            ? String(DroneProfile.get('sCv')) : ""
+            hAvField.text = (DroneProfile.has('hAv') && DroneProfile.get('hAv') > 0)
+                            ? String(DroneProfile.get('hAv')) : ""
+            grbMethodCombo.currentIndex = DroneProfile.has('grbMethod') ? DroneProfile.get('grbMethod') : 0
+            groundCombo.currentIndex = DroneProfile.has('groundIdx') ? DroneProfile.get('groundIdx') + 1 : 0
+            recalc()
+        } else if (status === PageStatus.Deactivating) {
+            var v
+            v = parseNum(massField.text); if (v !== null && v > 0) DroneProfile.set('massKg', v)
+            v = parseNum(speedField.text); if (v !== null && v > 0) DroneProfile.set('speedMs', v)
+            v = parseNum(dimField.text); if (v !== null && v > 0) DroneProfile.set('dimM', v)
+            DroneProfile.set('opType', opTypeCombo.currentIndex)
+            DroneProfile.set('height120', heightSwitch.checked)
+            DroneProfile.set('assemblies', assembliesSwitch.checked)
+            DroneProfile.set('drop', dropSwitch.checked)
+            DroneProfile.set('d30', dist30Switch.checked)
+            DroneProfile.set('low', lowSpeedSwitch.checked)
+            DroneProfile.set('d150', stay150Switch.checked)
+            DroneProfile.set('controlled', controlledSwitch.checked)
+            DroneProfile.set('sparse', sparselySwitch.checked)
+            DroneProfile.set('within1km', within1kmSwitch.checked)
+            v = parseNum(hFgField.text); if (v !== null && v > 0) DroneProfile.set('hFg', v)
+            v = parseNum(hCvField.text); if (v !== null && v > 0) DroneProfile.set('hCv', v)
+            v = parseNum(sCvField.text); if (v !== null && v > 0) DroneProfile.set('sCv', v)
+            v = parseNum(hAvField.text); if (v !== null && v > 0) DroneProfile.set('hAv', v)
+            DroneProfile.set('grbMethod', grbMethodCombo.currentIndex)
+            if (grbMethodCombo.currentIndex === 1) {
+                v = parseNum(sGrbField2.text)
+                if (v !== null && v > 0) DroneProfile.set('sGrb', v)
+            } else {
+                v = parseNum(hCvField.text)
+                if (v !== null && v > 0) DroneProfile.set('sGrb', v)
+            }
+            // groundIdx is written on every change (write-through, v0.2.32)
+        }
+    }
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))
@@ -45,7 +130,13 @@ Page {
             classMarked: classCombo.currentIndex >= 1 && classCombo.currentIndex <= 5,
             classIdx: classCombo.currentIndex,
             opType: opType,
-            dimM: parseNum(dimField.text)
+            dimM: parseNum(dimField.text),
+            hFg: parseNum(hFgField.text),
+            hCv: parseNum(hCvField.text),
+            sCv: parseNum(sCvField.text),
+            hAv: parseNum(hAvField.text),
+            grbMethodIdx: grbMethodCombo.currentIndex,
+            sGrbCustom: parseNum(sGrbField2.text)
         }
     }
 
@@ -96,7 +187,8 @@ Page {
             TextField {
                 id: massField
                 width: parent.width
-                placeholderText: "Maximum take-off mass (kg)"
+                label: "Maximum take-off mass (kg)"
+                placeholderText: "e.g. 0.9"
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 onTextChanged: page.recalc()
             }
@@ -104,7 +196,8 @@ Page {
             TextField {
                 id: speedField
                 width: parent.width
-                placeholderText: "Maximum speed (m/s)"
+                label: "Maximum speed (m/s)"
+                placeholderText: "e.g. 15"
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 onTextChanged: page.recalc()
             }
@@ -112,7 +205,8 @@ Page {
             TextField {
                 id: dimField
                 width: parent.width
-                placeholderText: "Maximum dimension (m) - for the SORA estimate"
+                label: "Maximum dimension (m)"
+                placeholderText: "e.g. 0.9 - used for the SORA estimate"
                 inputMethodHints: Qt.ImhFormattedNumbersOnly
                 onTextChanged: page.recalc()
             }
@@ -121,7 +215,8 @@ Page {
                 id: classCombo
                 width: parent.width
                 label: "Class marking"
-                currentIndex: 0
+                // No currentIndex binding: it re-fires when the lazy
+                // ContextMenu is built and reverts the user's choice.
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / not relevant" }
                     MenuItem { text: "C0" }
@@ -151,7 +246,7 @@ Page {
                 id: opTypeCombo
                 width: parent.width
                 label: "Type of operation"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "VLOS" }
                     MenuItem { text: "EVLOS (observer)" }
@@ -263,7 +358,7 @@ Page {
                 id: groundCombo
                 width: parent.width
                 label: "Operational area on the ground"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     MenuItem { text: "Controlled ground area" }
@@ -274,14 +369,22 @@ Page {
                     MenuItem { text: "< 50,000 people/km2 (metropolitan)" }
                     MenuItem { text: "> 50,000 people/km2 (assemblies)" }
                 }
-                onCurrentIndexChanged: page.recalc()
+                // Write-through (v0.2.32): the ground band follows to every
+                // page via the shared profile; "Unknown" clears the key.
+                onCurrentIndexChanged: {
+                    if (groundCombo.currentIndex > 0)
+                        DroneProfile.set('groundIdx', groundCombo.currentIndex - 1)
+                    else
+                        DroneProfile.unset('groundIdx')
+                    page.recalc()
+                }
             }
 
             ComboBox {
                 id: airCombo
                 width: parent.width
                 label: "Airspace environment"
-                currentIndex: 0
+
                 menu: ContextMenu {
                     MenuItem { text: "Unknown / to be decided" }
                     Repeater {
@@ -290,6 +393,93 @@ Page {
                     }
                 }
                 onCurrentIndexChanged: page.recalc()
+            }
+
+            SectionHeader { text: "Operational volume (SORA estimate)" }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Optional. These dimensions are shown in the operational volume diagram below. Leave them empty until you have planned the volume."
+            }
+
+            Grid {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                columns: 2
+                spacing: Theme.paddingMedium
+
+                TextField {
+                    id: hFgField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "H_FGmax (m)"
+                    placeholderText: "Height flight geography"
+                    onTextChanged: page.recalc()
+                }
+                TextField {
+                    id: hCvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "H_CVmax (m)"
+                    placeholderText: "Height contingency volume"
+                    onTextChanged: {
+                        page.recalc()
+                        if (grbMethodCombo.currentIndex === 0) {
+                            var v = page.parseNum(text)
+                            if (v !== null && v > 0)
+                                sGrbField2.text = String(v)
+                        }
+                    }
+                }
+                TextField {
+                    id: sCvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "S_CVmax (m)"
+                    placeholderText: "Width contingency volume"
+                    onTextChanged: page.recalc()
+                }
+                TextField {
+                    id: hAvField
+                    width: parent.width / 2 - Theme.paddingMedium
+                    inputMethodHints: Qt.ImhFormattedNumbersOnly
+                    label: "H_AV (m)"
+                    placeholderText: "Height adjacent volume"
+                    onTextChanged: page.recalc()
+                }
+            }
+
+            ComboBox {
+                id: grbMethodCombo
+                width: parent.width
+                label: "Ground risk buffer method (Annex E, Criterion #1)"
+
+                menu: ContextMenu {
+                    MenuItem { text: "1:1 principle (default): S_GRBmax = H_CVmax" }
+                    MenuItem { text: "Custom width" }
+                }
+                onCurrentIndexChanged: {
+                    page.recalc()
+                    if (currentIndex === 0) {
+                        var v = page.parseNum(hCvField.text)
+                        if (v !== null && v > 0)
+                            sGrbField2.text = String(v)
+                    }
+                }
+            }
+
+            TextField {
+                id: sGrbField2
+                width: parent.width
+                visible: grbMethodCombo.currentIndex === 1
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                label: "Custom S_GRBmax (m)"
+                placeholderText: "Width ground risk buffer"
+                onTextChanged: page.recalc()
             }
 
             // ------------------------------------------------ result
@@ -449,6 +639,25 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.highlightColor
                 text: page.qc ? page.qc.contain.text : ""
+            }
+
+            // ------------------------------- operational volume diagram
+            OpVolumeDiagram {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.qc !== null && page.qc.error === '' && page.qc.contain !== null
+                speedMs: page.matchData && page.matchData.speedMs ? page.matchData.speedMs : 0
+                hFg: page.matchData && page.matchData.hFg ? page.matchData.hFg : 0
+                hCv: page.matchData && page.matchData.hCv ? page.matchData.hCv : 0
+                sCv: page.matchData && page.matchData.sCv ? page.matchData.sCv : 0
+                hAv: page.matchData && page.matchData.hAv ? page.matchData.hAv : 0
+                sGrb: page.matchData
+                      ? (page.matchData.grbMethodIdx === 1
+                           ? (page.matchData.sGrbCustom ? page.matchData.sGrbCustom : 0)
+                           : (page.matchData.hCv ? page.matchData.hCv : 0))
+                      : 0
+                sAv: page.qc && page.qc.contain ? page.qc.contain.adjacentKm * 1000 : 0
+                compact: true
             }
 
             Button {

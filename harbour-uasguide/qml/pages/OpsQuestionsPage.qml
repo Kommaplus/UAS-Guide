@@ -2,6 +2,7 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../logic.js" as Logic
 import "../storage.js" as Storage
+import "../droneprofile.js" as DroneProfile
 
 Dialog {
     id: page
@@ -24,19 +25,45 @@ Dialog {
             controlledSwitch.checked = false
             sparseSwitch.checked = false
             within1kmSwitch.checked = false
-            answers.vlos = true
-            answers.maxHeightOk = true
-            answers.dropObjects = false
-            answers.overAssemblies = false
-            answers.uninvolved30m = false
-            answers.lowSpeed5ms = false
-            answers.nearAssemblies150m = false
-            answers.bvlos = false
-            answers.classC5 = false
-            answers.classC6 = false
-            answers.controlledArea = false
-            answers.sparselyPopulated = false
-            answers.within1km = false
+            // Træk derefter den fælles drone-profil ind, hvor der er data
+            if (DroneProfile.has('opType')) {
+                bvlosSwitch.checked = DroneProfile.get('opType') === 2
+                vlosSwitch.checked = DroneProfile.get('opType') !== 2
+            }
+            if (DroneProfile.has('height120')) heightSwitch.checked = DroneProfile.get('height120')
+            if (DroneProfile.has('drop')) dropSwitch.checked = DroneProfile.get('drop')
+            if (DroneProfile.has('assemblies')) assembliesSwitch.checked = DroneProfile.get('assemblies')
+            if (DroneProfile.has('d30')) distance30Switch.checked = DroneProfile.get('d30')
+            if (DroneProfile.has('low')) lowSpeedSwitch.checked = DroneProfile.get('low')
+            if (DroneProfile.has('d150')) distance150Switch.checked = DroneProfile.get('d150')
+            if (DroneProfile.has('controlled')) controlledSwitch.checked = DroneProfile.get('controlled')
+            if (DroneProfile.has('sparse')) sparseSwitch.checked = DroneProfile.get('sparse')
+            if (DroneProfile.has('within1km')) within1kmSwitch.checked = DroneProfile.get('within1km')
+            answers.vlos = vlosSwitch.checked
+            answers.maxHeightOk = heightSwitch.checked
+            answers.dropObjects = dropSwitch.checked
+            answers.overAssemblies = assembliesSwitch.checked
+            answers.uninvolved30m = distance30Switch.checked
+            answers.lowSpeed5ms = lowSpeedSwitch.checked
+            answers.nearAssemblies150m = distance150Switch.checked
+            answers.bvlos = bvlosSwitch.checked
+            answers.classC5 = c5Switch.checked
+            answers.classC6 = c6Switch.checked
+            answers.controlledArea = controlledSwitch.checked
+            answers.sparselyPopulated = sparseSwitch.checked
+            answers.within1km = within1kmSwitch.checked
+        } else if (status === PageStatus.Deactivating) {
+            // Gem svarene i den fælles drone-profil
+            DroneProfile.set('opType', bvlosSwitch.checked ? 2 : (vlosSwitch.checked ? 0 : 1))
+            DroneProfile.set('height120', heightSwitch.checked)
+            DroneProfile.set('drop', dropSwitch.checked)
+            DroneProfile.set('assemblies', assembliesSwitch.checked)
+            DroneProfile.set('d30', distance30Switch.checked)
+            DroneProfile.set('low', lowSpeedSwitch.checked)
+            DroneProfile.set('d150', distance150Switch.checked)
+            DroneProfile.set('controlled', controlledSwitch.checked)
+            DroneProfile.set('sparse', sparseSwitch.checked)
+            DroneProfile.set('within1km', within1kmSwitch.checked)
         }
     }
 

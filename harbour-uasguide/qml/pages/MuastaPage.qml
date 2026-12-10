@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../muasta.js" as Muasta
+import "../droneprofile.js" as DroneProfile
 
 // Military UAS Technical Approval (v0.2.8): prepare the data for the
 // MAA-NOR Form MUASTA (FMA-MAL-30441 ver 3.00). The page collects the
@@ -12,6 +13,59 @@ Page {
     id: page
 
     property string category: 'Open A1'
+    property int dpGen: -1
+
+    // Shared drone profile (v0.1-41): pull the data the other pages have
+    // entered when this page opens; push this page's data back on close.
+    // "New drone" empties the profile and bumps GEN: everything that is
+    // not shared (organisation, serials, winds, temperatures ...) is
+    // reset here too.
+    onStatusChanged: {
+        if (status === PageStatus.Activating) {
+            if (DroneProfile.GEN !== dpGen) {
+                dpGen = DroneProfile.GEN
+                orgReg.text = ""; orgName.text = ""; orgOfficer.text = ""
+                pocName.text = ""; pocTel.text = ""; pocEmail.text = ""
+                serials.text = ""
+                catCombo.currentIndex = 0
+                hwField.text = ""; swField.text = ""
+                cruiseField.text = ""
+                rangeField.text = ""; altField.text = ""
+                enduranceField.text = ""; glideField.text = ""
+                commRangeField.text = ""; commBandField.text = ""
+                envField.text = ""; airspaceField.text = ""
+                tMinField.text = ""; tMaxField.text = ""; precipField.text = ""
+                whFlight.text = ""; whLaunch.text = ""; whRecovery.text = ""
+                wcFlight.text = ""; wcLaunch.text = ""; wcRecovery.text = ""
+                wgFlight.text = ""; wgLaunch.text = ""; wgRecovery.text = ""
+                docRefsField.text = ""; remarksField.text = ""
+                dateField.text = ""; applicantField.text = ""
+            }
+            manufacturer.text = (DroneProfile.has('manufacturer') && DroneProfile.get('manufacturer') !== "")
+                                ? DroneProfile.get('manufacturer') : ""
+            model.text = (DroneProfile.has('model') && DroneProfile.get('model') !== "")
+                         ? DroneProfile.get('model') : ""
+            if (DroneProfile.has('uaType'))
+                typeCombo.currentIndex = (DroneProfile.get('uaType') === 4 ||
+                                          DroneProfile.get('uaType') === 5) ? 4 : DroneProfile.get('uaType')
+            else
+                typeCombo.currentIndex = 2
+            dimField.text = (DroneProfile.has('dimM') && DroneProfile.get('dimM') > 0)
+                            ? String(DroneProfile.get('dimM')) : ""
+            mtomField.text = (DroneProfile.has('massKg') && DroneProfile.get('massKg') > 0)
+                             ? String(DroneProfile.get('massKg')) : ""
+            vmaxField.text = (DroneProfile.has('speedMs') && DroneProfile.get('speedMs') > 0)
+                             ? String(DroneProfile.get('speedMs')) : ""
+        } else if (status === PageStatus.Deactivating) {
+            if (manufacturer.text !== "") DroneProfile.set('manufacturer', manufacturer.text)
+            if (model.text !== "") DroneProfile.set('model', model.text)
+            if (typeCombo.currentIndex >= 0)
+                DroneProfile.set('uaType', typeCombo.currentIndex === 4 ? 5 : typeCombo.currentIndex)
+            if (parseNum(dimField.text) > 0) DroneProfile.set('dimM', parseNum(dimField.text))
+            if (parseNum(mtomField.text) > 0) DroneProfile.set('massKg', parseNum(mtomField.text))
+            if (parseNum(vmaxField.text) > 0) DroneProfile.set('speedMs', parseNum(vmaxField.text))
+        }
+    }
 
     function parseNum(s) {
         var v = parseFloat(String(s).replace(/,/g, '.'))
@@ -126,8 +180,10 @@ Page {
                 text: "Physical characteristics"
             }
 
-            TextField { id: dimField; width: parent.width; placeholderText: "5.1 Max characteristic dimension (m), e.g. 0.9"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-            TextField { id: mtomField; width: parent.width; placeholderText: "5.2 Maximum take-off mass (kg)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            /* The label above each field carries the unit, so the unit stays
+               visible after a value is typed (the placeholder disappears). */
+            TextField { id: dimField; width: parent.width; label: "5.1 Max characteristic dimension (m)"; placeholderText: "e.g. 0.9"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: mtomField; width: parent.width; label: "5.2 Maximum take-off mass (kg)"; placeholderText: "e.g. 3.5"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
             TextField { id: hwField; width: parent.width; placeholderText: "5.3 HW configuration (part number/version)" }
             TextField { id: swField; width: parent.width; placeholderText: "5.4 SW configuration (control SW version)" }
 
@@ -140,8 +196,8 @@ Page {
                 text: "Flight envelope / performance"
             }
 
-            TextField { id: cruiseField; width: parent.width; placeholderText: "5.5 Cruise airspeed (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-            TextField { id: vmaxField; width: parent.width; placeholderText: "5.6 Maximum airspeed (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: cruiseField; width: parent.width; label: "5.5 Cruise airspeed (m/s)"; placeholderText: "e.g. 15"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: vmaxField; width: parent.width; label: "5.6 Maximum airspeed (m/s)"; placeholderText: "e.g. 20"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
 
             Label {
                 x: Theme.paddingLarge
@@ -155,11 +211,11 @@ Page {
                       " J  (E = 1/2 x mass x speed squared)"
             }
 
-            TextField { id: rangeField; width: parent.width; placeholderText: "5.7 Maximum range (m)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-            TextField { id: altField; width: parent.width; placeholderText: "5.8 Maximum altitude (m)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-            TextField { id: enduranceField; width: parent.width; placeholderText: "5.9 Maximum endurance (hrs)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-            TextField { id: glideField; width: parent.width; placeholderText: "5.10 Glide ratio (L/D), e.g. 7" }
-            TextField { id: commRangeField; width: parent.width; placeholderText: "5.12 Communication maximum range (m)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: rangeField; width: parent.width; label: "5.7 Maximum range (m)"; placeholderText: "e.g. 4000"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: altField; width: parent.width; label: "5.8 Maximum altitude (m)"; placeholderText: "e.g. 120"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: enduranceField; width: parent.width; label: "5.9 Maximum endurance (hrs)"; placeholderText: "e.g. 0.5"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: glideField; width: parent.width; label: "5.10 Glide ratio (L/D)"; placeholderText: "e.g. 7" }
+            TextField { id: commRangeField; width: parent.width; label: "5.12 Communication maximum range (m)"; placeholderText: "e.g. 2000"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
             TextField { id: commBandField; width: parent.width; placeholderText: "5.13 Communication frequency band, e.g. 2.4 GHz" }
 
             Label {
@@ -177,11 +233,11 @@ Page {
             Row {
                 width: parent.width
                 spacing: Theme.paddingSmall
-                TextField { id: tMinField; width: parent.width / 2 - Theme.paddingSmall; placeholderText: "5.16 Min. temperature (C)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-                TextField { id: tMaxField; width: parent.width / 2 - Theme.paddingSmall; placeholderText: "5.16 Max. temperature (C)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: tMinField; width: parent.width / 2 - Theme.paddingSmall; label: "5.16 Min. temp (\u00B0C)"; placeholderText: "e.g. -10"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: tMaxField; width: parent.width / 2 - Theme.paddingSmall; label: "5.16 Max. temp (\u00B0C)"; placeholderText: "e.g. 40"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
             }
 
-            TextField { id: precipField; width: parent.width; placeholderText: "5.17 Max. precipitation (mm/hr)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+            TextField { id: precipField; width: parent.width; label: "5.17 Max. precipitation (mm/hr)"; placeholderText: "e.g. 4"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
 
             Label {
                 x: Theme.paddingLarge
@@ -202,9 +258,9 @@ Page {
             Row {
                 width: parent.width
                 spacing: Theme.paddingSmall
-                TextField { id: whFlight; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Flight"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-                TextField { id: whLaunch; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Launch"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-                TextField { id: whRecovery; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Recovery"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: whFlight; width: parent.width / 3 - Theme.paddingSmall; label: "Flight (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: whLaunch; width: parent.width / 3 - Theme.paddingSmall; label: "Launch (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: whRecovery; width: parent.width / 3 - Theme.paddingSmall; label: "Recovery (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
             }
             Label {
                 x: Theme.paddingLarge
@@ -216,9 +272,9 @@ Page {
             Row {
                 width: parent.width
                 spacing: Theme.paddingSmall
-                TextField { id: wcFlight; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Flight"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-                TextField { id: wcLaunch; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Launch"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-                TextField { id: wcRecovery; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Recovery"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: wcFlight; width: parent.width / 3 - Theme.paddingSmall; label: "Flight (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: wcLaunch; width: parent.width / 3 - Theme.paddingSmall; label: "Launch (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: wcRecovery; width: parent.width / 3 - Theme.paddingSmall; label: "Recovery (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
             }
             Label {
                 x: Theme.paddingLarge
@@ -230,9 +286,9 @@ Page {
             Row {
                 width: parent.width
                 spacing: Theme.paddingSmall
-                TextField { id: wgFlight; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Flight"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-                TextField { id: wgLaunch; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Launch"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
-                TextField { id: wgRecovery; width: parent.width / 3 - Theme.paddingSmall; placeholderText: "Recovery"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: wgFlight; width: parent.width / 3 - Theme.paddingSmall; label: "Flight (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: wgLaunch; width: parent.width / 3 - Theme.paddingSmall; label: "Launch (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
+                TextField { id: wgRecovery; width: parent.width / 3 - Theme.paddingSmall; label: "Recovery (m/s)"; inputMethodHints: Qt.ImhFormattedNumbersOnly }
             }
 
             // ------------------------------------------------ documentation
