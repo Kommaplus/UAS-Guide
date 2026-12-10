@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAS Guide - Open &amp; Specific category check</title>
+<meta name="description" content="Check which EU UAS category your operation fits: Open A1/A2/A3, STS/PDRA standard scenarios, a SORA 2.5 operational authorisation, or military technical approval.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b2740'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'%3EUAS%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f6f8; --card: #ffffff; --ink: #16232e; --mut: #5b6b78;
+  --acc: #0b6e8f; --acc2: #0b2740; --ok: #1d7a3a; --okbg: #e6f4ea;
+  --bad: #a52a2a; --badbg: #fbeaea; --warn: #8a6d00; --warnbg: #fdf6dd;
+  --line: #dde4ea; --radius: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+       background: var(--bg); color: var(--ink); line-height: 1.45; }
+header { background: linear-gradient(135deg, var(--acc2), var(--acc)); color: #fff;
+         padding: 18px 16px 14px; position: sticky; top: 0; z-index: 5; }
+header h1 { margin: 0; font-size: 1.25rem; }
+header p { margin: 4px 0 10px; font-size: .8rem; opacity: .85; }
+nav { display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+nav button { flex: 1; white-space: nowrap; border: 0; border-radius: 10px; padding: 9px 10px;
+             font-size: .82rem; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
+nav button.active { background: #fff; color: var(--acc2); font-weight: 600; }
+nav button#nav-reset { flex: 0 0 auto; border: 1px dashed rgba(255,255,255,.6); background: transparent; }
+main { max-width: 720px; margin: 0 auto; padding: 14px 14px 60px; }
+section[role=tabpanel] > div { background: var(--card); border: 1px solid var(--line);
+       border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+h4 { margin: 18px 0 8px; color: var(--acc2); }
+h5 { margin: 14px 0 6px; font-size: .9rem; color: var(--acc2); }
+.intro, .small { color: var(--mut); font-size: .82rem; }
+label.field { display: block; font-size: .85rem; color: var(--mut); margin: 10px 0 2px; }
+input[type=number], input[type=text], select, textarea { width: 100%; padding: 10px; font-size: 1rem;
+       border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-family: inherit; }
+.unitrow { position: relative; }
+.unitrow input { padding-right: 52px; }
+.unitrow .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+                 color: #6b7a86; font-size: .82rem; font-weight: 600; pointer-events: none; }
+.windrow .unitrow { flex: 1; min-width: 0; display: flex; }
+.windrow .unitrow input { flex: 1; min-width: 0; }
+textarea { min-height: 64px; }
+.switch { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line);
+          cursor: pointer; align-items: flex-start; }
+.switch:last-child { border-bottom: 0; }
+.switch input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--acc); flex: none; }
+.switch .t { font-size: .9rem; font-weight: 600; }
+.switch .d { font-size: .78rem; color: var(--mut); }
+button.primary { background: var(--acc); color: #fff; border: 0; border-radius: 12px;
+       padding: 12px 20px; font-size: 1rem; cursor: pointer; margin-top: 12px; width: 100%; }
+.actions button, .actions input[type=text] { border-radius: 10px; padding: 8px 14px;
+       font-size: .85rem; margin: 10px 8px 0 0; }
+.actions button { background: var(--acc2); color: #fff; border: 0; cursor: pointer; }
+.actions input[type=text] { border: 1px solid var(--line); width: 60%; max-width: 240px; }
+.verdict { font-size: 1.15rem; font-weight: 700; padding: 12px 14px; border-radius: 10px; }
+.verdict.ok { color: var(--ok); background: var(--okbg); }
+.verdict.bad { color: var(--bad); background: var(--badbg); }
+.verdict.warnv { color: var(--warn); background: var(--warnbg); }
+.warn { color: var(--bad); font-size: .85rem; }
+.note { color: var(--acc2); font-size: .82rem; }
+ul.reasons { margin: 8px 0; padding-left: 20px; }
+ul.reasons li { margin: 4px 0; font-size: .86rem; color: var(--mut); }
+ul.conds { margin: 8px 0; padding-left: 20px; }
+ul.conds li { margin: 6px 0; font-size: .86rem; }
+details.ladder { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+details.ladder summary { cursor: pointer; font-size: .88rem; font-weight: 600; }
+details.ladder.rowyes summary { color: var(--ok); }
+details.ladder.rowno summary { color: var(--bad); }
+details.ladder.rowunk summary { color: var(--warn); }
+details.fig { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+details.fig summary { cursor: pointer; font-size: .82rem; color: var(--acc); }
+details.fig img { max-width: 100%; height: auto; margin-top: 8px; border-radius: 8px; }
+.reqitem2 { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.reqitem2 .reqtext { font-size: .86rem; }
+.reqitem2 em { color: var(--mut); font-style: normal; font-size: .78rem; }
+.status { display: inline-block; margin: 6px 0; padding: 3px 10px; border-radius: 8px;
+          font-size: .78rem; font-weight: 700; }
+.status.st-doc { color: var(--ok); background: var(--okbg); }
+.status.st-ok { color: var(--warn); background: var(--warnbg); }
+.status.st-missing { color: var(--bad); background: var(--badbg); }
+.reqcount { font-size: .88rem; color: var(--acc2); font-weight: 600; }
+.report pre { background: #f2f5f7; border: 1px solid var(--line); border-radius: 10px;
+       padding: 12px; font-size: .78rem; white-space: pre-wrap; overflow-x: auto; }
+.reportView { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fbfcfd; }
+.reportView .page { max-width: none; min-height: 0; padding: 0; margin: 0; background: transparent; }
+.reportView h1 { font-size: 1.05rem; color: var(--acc2); margin: 0 0 2px; border: 0; padding: 0; }
+.reportView h2 { font-size: .95rem; margin: 16px 0 6px; }
+.reportView h3 { font-size: .88rem; margin: 14px 0 4px; }
+.reportView p, .reportView li { font-size: .86rem; }
+.reportView .item { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; background: #fff; }
+.reportView .item .field { font-size: .8rem; color: var(--mut); margin: 2px 0; }
+.reportView .badge { display: inline-block; padding: 2px 10px; border-radius: 8px; font-size: .74rem; font-weight: 700; }
+.reportView .b-doc { color: var(--ok); background: var(--okbg); }
+.reportView .b-ok { color: var(--warn); background: var(--warnbg); }
+.reportView .b-missing { color: var(--bad); background: var(--badbg); }
+#historyWrap ul { margin: 8px 0 0; padding: 0; list-style: none; }
+#historyWrap li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .85rem; }
+.hdate { color: var(--mut); }
+#appError { background: var(--badbg); color: var(--bad); padding: 14px; border-radius: 10px; display: none; }
+.windrow { display: flex; gap: 8px; }
+.windrow input { flex: 1; min-width: 0; }
+footer { text-align: center; color: var(--mut); font-size: .75rem; padding: 0 16px 30px; }
+footer a { color: var(--acc); }
+@media (min-width: 640px) { nav button { font-size: .9rem; } }
+
+/* ---- delivery drone (page-load animation) ----
+   Starts at the bottom-left of the light area, flies up to its top edge,
+   moves over to the right side of the screen and halfway down, hovers,
+   drops a package with a little parachute; when the package lands at the
+   bottom the parachute folds away, and the drone flies the same way back
+   home and stays there. All positions are measured from the first result
+   card by the script. */
+#flyDrone { position: fixed; top: 0; left: 0; width: 58px; height: 24px;
+            z-index: 99; pointer-events: none; opacity: 0;
+            animation: droneFly 22s cubic-bezier(.4,.1,.4,1) forwards; }
+#flyDrone .bob { animation: droneBob .55s ease-in-out infinite alternate; }
+#flyDrone .rotor { animation: rotorSpin .13s linear infinite; transform-origin: center; }
+@keyframes droneFly {
+  0%   { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 0; }
+  4%   { opacity: 1; }
+  10%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
+  24%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
+  30%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
+  50%  { transform: translate(var(--rx, 85vw), var(--my, 45vh)); }
+  56%  { transform: translate(var(--rx, 85vw), var(--ty, 130px)); }
+  72%  { transform: translate(var(--sx, 30px), var(--ty, 130px)); }
+  100% { transform: translate(var(--sx, 30px), var(--sy, 85vh)); opacity: 1; }
+}
+@keyframes droneBob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+@keyframes rotorSpin { 0% { transform: scaleX(1); } 50% { transform: scaleX(.4); } 100% { transform: scaleX(1); } }
+
+#flyPkg { position: fixed; top: 0; left: 0; width: 44px; height: 64px;
+          z-index: 98; pointer-events: none; visibility: hidden; }
+#flyPkg .sway { animation: pkgSway 1.1s ease-in-out infinite alternate; }
+#flyPkg.drop { visibility: visible; animation: pkgFall 4s cubic-bezier(.3,.35,.55,1) forwards; }
+#flyPkg.landed .sway { animation: none; }
+#flyPkg .chute { transform-origin: 22px 40px; transition: transform 1.1s ease-in .3s, opacity 1.1s ease-in .3s; }
+#flyPkg.landed .chute { transform: scale(.04) scaleY(.5); opacity: 0; }
+@keyframes pkgFall {
+  0%   { transform: translate(var(--px, 40px), var(--pys, 40vh)) translateY(0) scale(.4); opacity: 0; }
+  6%   { opacity: 1; }
+  20%  { transform: translate(var(--px, 40px), var(--pys, 40vh)) translateY(24px) scale(1); }
+  100% { transform: translate(var(--px, 40px), var(--pys, 40vh)) translateY(var(--fall, 240px)) scale(1); }
+}
+@keyframes pkgSway { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { #flyDrone, #flyPkg { display: none; } }
+</style>
+</head>
+<body>
+<div id="flyDrone" aria-hidden="true">
+  <svg viewBox="0 0 58 24" width="58" height="24">
+    <g class="bob">
+      <!-- rotor arms (X) -->
+      <path d="M12 5 L46 19 M46 5 L12 19" stroke="#16232e" stroke-width="2.4" stroke-linecap="round"/>
+      <!-- body -->
+      <rect x="23" y="8" width="12" height="8" rx="3" fill="#16232e" stroke="#fff" stroke-width="1"/>
+      <!-- camera -->
+      <circle cx="29" cy="12" r="1.8" fill="#6ec6e8"/>
+      <!-- rotors -->
+      <g class="rotor"><ellipse cx="12" cy="5" rx="9" ry="1.7" fill="#0b6e8f" opacity=".85"/></g>
+      <g class="rotor"><ellipse cx="46" cy="5" rx="9" ry="1.7" fill="#0b6e8f" opacity=".85"/></g>
+      <g class="rotor"><ellipse cx="12" cy="19" rx="9" ry="1.7" fill="#0b6e8f" opacity=".85"/></g>
+      <g class="rotor"><ellipse cx="46" cy="19" rx="9" ry="1.7" fill="#0b6e8f" opacity=".85"/></g>
+    </g>
+  </svg>
+</div>
+<div id="flyPkg" aria-hidden="true">
+  <svg viewBox="0 0 44 64" width="44" height="64">
+    <g class="sway">
+      <g class="chute">
+        <!-- parachute canopy -->
+        <path d="M4 16 Q22 -2 40 16 Z" fill="#0b6e8f" stroke="#0b2740" stroke-width="1.2"/>
+        <path d="M9 6.5 Q13 11 15 15.5 M35 6.5 Q31 11 29 15.5" stroke="#9fd4e8" stroke-width="1" fill="none" opacity=".7"/>
+        <!-- shroud lines -->
+        <path d="M6 16 L22 40 M22 16 L22 40 M38 16 L22 40" stroke="#16232e" stroke-width="1.1"/>
+      </g>
+      <!-- package box (stays visible after landing) -->
+      <rect x="11" y="40" width="22" height="17" rx="2" fill="#d98a26" stroke="#fff" stroke-width="1.6"/>
+      <path d="M11 48.5 L33 48.5 M22 40 L22 57" stroke="#fff" stroke-width="1.6"/>
+    </g>
+  </svg>
+</div>
+<script>
+(function () {
+  var d = document.getElementById('flyDrone');
+  var p = document.getElementById('flyPkg');
+  if (!d) return;
+  var vh = window.innerHeight;
+  var vw = window.innerWidth;
+  var card = document.querySelector('main section[role=tabpanel] > div');
+  var sx = 24, sy = vh - 34, ty = 130, rx = Math.max(vw - 96, 260), my = vh * 0.45;
+  if (card) {
+    var r = card.getBoundingClientRect();
+    sx = Math.max(6, Math.round(r.left) - 64);
+    sy = Math.min(Math.round(r.bottom) - 30, vh - 30);
+    ty = Math.max(90, Math.round(r.top) - 28);
+    my = Math.max(ty + 60, Math.min(Math.round(r.top + (r.bottom - r.top) / 2), vh - 80));
+    rx = Math.max(Math.round(r.right) + 36, Math.min(vw - 96, vw * 0.85));
+  }
+  d.style.setProperty('--sx', sx + 'px');
+  d.style.setProperty('--sy', sy + 'px');
+  d.style.setProperty('--ty', ty + 'px');
+  d.style.setProperty('--rx', rx + 'px');
+  d.style.setProperty('--my', my + 'px');
+  if (p) {
+    var pys = my + 22;                                  /* just under the hovering drone */
+    var landY = vh - 6;                                  /* bottom edge of the screen, box fully visible */
+    p.style.setProperty('--px', (rx + 7) + 'px');
+    p.style.setProperty('--pys', pys + 'px');
+    p.style.setProperty('--fall', Math.max(40, landY - pys - 57) + 'px');  /* 57 = box bottom inside svg */
+  }
+  setTimeout(function () { if (p) p.classList.add('drop'); }, 7000);    /* drone stops at ~6.6 s */
+  setTimeout(function () { if (p) p.classList.add('landed'); }, 11000);  /* package has landed, chute folds */
+})();
+</script>
+<header>
+  <h1>UAS Guide</h1>
+  <p>Which category fits your drone operation? Open A1/A2/A3, STS/PDRA, SORA 2.5 - or military technical approval.</p>
+  <nav>
+    <button id="nav-open" class="active">Open check</button>
+    <button id="nav-match">Category match</button>
+    <button id="nav-sora">SORA 2.5</button>
+    <button id="nav-ftb">FTB</button>
+    <button id="nav-muasta">MUASTA</button>
+    <button id="nav-reset">New drone</button>
+    <button id="nav-about">About</button>
+  </nav>
+</header>
+<main>
+  <p id="appError" role="alert"></p>
+
+  <section id="tab-open" role="tabpanel">
+    <div>
+      <p class="intro">Check whether your flight fits the Open category (A1/A2/A3) under Regulation (EU) 2019/947. If it does not, the standard scenarios STS-01/STS-02 (or PDRA-S01/S02) in the Specific category are checked automatically.</p>
+      <div id="openForm">
+        <h4>Unmanned aircraft</h4>
+        <label class="field" for="oMass">Maximum take-off mass (grams)</label>
+        <input type="number" id="oMass" placeholder="e.g. 899" min="1" inputmode="numeric">
+        <label class="field" for="oSpeed">Maximum speed (m/s)</label>
+        <input type="number" id="oSpeed" placeholder="e.g. 16" min="0" step="any" inputmode="decimal">
+        <p class="small">Use the worst-case values of the intended UA and operation. Speed: the UA maximum speed - not the speed limit you plan to fly with (exception: a C5 UA with a selectable speed limit may enter the configured limit). Mass: include payload, batteries and any fixed equipment.</p>
+
+        <h4>How will you fly?</h4>
+        <label class="switch"><input type="checkbox" id="vlos" checked><span><span class="t">Operation is VLOS</span><br><span class="d">The remote pilot keeps the UA in unaided visual contact</span></span></label>
+        <label class="switch"><input type="checkbox" id="height" checked><span><span class="t">Operation stays at or below 120 m AGL</span><br><span class="d">400 ft above ground, the height limit of the Open category</span></span></label>
+        <label class="switch"><input type="checkbox" id="drop"><span><span class="t">Objects will be dropped or disseminated</span></span></label>
+
+        <h4>Proximity to people</h4>
+        <label class="switch"><input type="checkbox" id="assemblies"><span><span class="t">Flight goes over assemblies of people</span><br><span class="d">Sports events, gatherings, crowds - never allowed in Open</span></span></label>
+        <label class="switch"><input type="checkbox" id="d30"><span><span class="t">Can keep 30 m lateral distance from uninvolved persons</span><br><span class="d">Needed for subcategory A2 (5 m in low-speed mode)</span></span></label>
+        <label class="switch"><input type="checkbox" id="low"><span><span class="t">Can fly in low-speed mode (max 5 m/s)</span><br><span class="d">Reduces the A2 distance to 5 m</span></span></label>
+        <label class="switch"><input type="checkbox" id="d150"><span><span class="t">Can stay 150 m from assemblies and built-up areas</span><br><span class="d">Residential, commercial, industrial, recreational areas - needed for A3</span></span></label>
+
+        <h4>Visibility</h4>
+        <label class="switch"><input type="checkbox" id="bvlos"><span><span class="t">Operation requires BVLOS</span><br><span class="d">Beyond visual line of sight sends the operation to the Specific category</span></span></label>
+
+        <h4>Specific category - STS standard scenarios</h4>
+        <label class="switch"><input type="checkbox" id="c5"><span><span class="t">UA is C5 class-marked</span><br><span class="d">Class marking per Del. Reg. (EU) 2019/945 - required for STS-01</span></span></label>
+        <label class="switch"><input type="checkbox" id="c6"><span><span class="t">UA is C6 class-marked</span><br><span class="d">Required for STS-02</span></span></label>
+        <label class="switch"><input type="checkbox" id="controlled"><span><span class="t">Flight over a controlled ground area</span><br><span class="d">Only involved persons present; area cordoned and controlled - required for both STS</span></span></label>
+        <label class="switch"><input type="checkbox" id="sparse"><span><span class="t">Sparsely populated environment</span><br><span class="d">Required for STS-02</span></span></label>
+        <label class="switch"><input type="checkbox" id="within1km"><span><span class="t">UA stays within 1 km of the remote pilot</span><br><span class="d">2 km is allowed with airspace observers - STS-02</span></span></label>
+      </div>
+      <button class="primary" id="oRun">Check my flight</button>
+      <div id="openResult"></div>
+    </div>
+    <div id="historyWrap" style="display:none">
+      <h4>Previous assessments</h4>
+      <ul id="history"></ul>
+      <div class="actions"><button id="hClear">Clear history</button></div>
+    </div>
+  </section>
+
+  <section id="tab-match" role="tabpanel" style="display:none">
+    <div>
+      <p class="intro">Fill in what you have. The guide shows the category your UAS and operation fit best - Open A1/A2/A3, Specific (STS/PDRA or a SORA authorisation) - and what it would take to move to a lighter category. Anything you cannot confirm counts as not confirmed, and missing data is listed at the bottom.</p>
+      <h4>Your UAS</h4>
+      <label class="field" for="mMass">Maximum take-off mass (kg)</label>
+      <input type="text" id="mMass" placeholder="e.g. 2" inputmode="decimal">
+      <label class="field" for="mSpeed">Maximum speed (m/s)</label>
+      <input type="text" id="mSpeed" placeholder="e.g. 15" inputmode="decimal">
+      <label class="field" for="mDim">Maximum dimension (m) - for the SORA estimate</label>
+      <input type="text" id="mDim" placeholder="e.g. 0.9" inputmode="decimal">
+      <label class="field" for="mClass">Class marking</label>
+      <select id="mClass">
+        <option value="0">Unknown / not relevant</option>
+        <option value="1">C0</option><option value="2">C1</option><option value="3">C2</option>
+        <option value="4">C3</option><option value="5">C4</option>
+        <option value="6">C5</option><option value="7">C6</option>
+      </select>
+
+      <h4>Operational volume (optional - shown in the SORA estimate diagram)</h4>
+      <label class="field" for="mHfg">Height of the flight geography, H_FGmax (m)</label>
+      <input type="text" id="mHfg" placeholder="e.g. 100" inputmode="decimal">
+      <label class="field" for="mHcv">Height of the contingency volume, H_CVmax (m)</label>
+      <input type="text" id="mHcv" placeholder="e.g. 120" inputmode="decimal">
+      <label class="field" for="mScv">Width of the contingency volume, S_CVmax (m)</label>
+      <input type="text" id="mScv" placeholder="e.g. 30" inputmode="decimal">
+      <label class="field" for="mHav">Height of the adjacent volume, H_AV (m)</label>
+      <input type="text" id="mHav" placeholder="e.g. 150" inputmode="decimal">
+      <label class="field" for="mGrb">Ground risk buffer method (SORA Annex E, Criterion #1)</label>
+      <select id="mGrb">
+        <option value="1to1" selected>1:1 principle (default): S_GRBmax = H_CVmax</option>
+        <option value="custom">Custom width: enter S_GRBmax yourself</option>
+      </select>
+      <label class="field" for="mSgrb" id="mSgrbLabel" style="display:none">Custom S_GRBmax width (m)</label>
+      <input type="text" id="mSgrb" placeholder="e.g. 150" inputmode="decimal" style="display:none">
+
+      <h4>Your operation</h4>
+      <label class="field" for="mOpType">Type of operation</label>
+      <select id="mOpType">
+        <option value="0">VLOS</option>
+        <option value="1">EVLOS (observer)</option>
+        <option value="2">BVLOS</option>
+      </select>
+      <label class="switch"><input type="checkbox" id="mHeight" checked><span><span class="t">Maximum height 120 m or less</span><br><span class="d">The Open category and STS are limited to 120 m (400 ft)</span></span></label>
+      <label class="switch"><input type="checkbox" id="mAssemblies"><span><span class="t">Overflight of assemblies of people</span><br><span class="d">Tick only if you must fly over assemblies - this blocks the whole Open category</span></span></label>
+      <label class="switch"><input type="checkbox" id="mDrop"><span><span class="t">Dropping objects during flight</span><br><span class="d">Dropping or disseminating objects requires the Specific category</span></span></label>
+      <label class="switch"><input type="checkbox" id="m30"><span><span class="t">Can keep 30 m from uninvolved persons</span><br><span class="d">Lateral distance for A2 (a controlled ground area counts too)</span></span></label>
+      <label class="switch"><input type="checkbox" id="mLow"><span><span class="t">Can fly in low-speed mode (max 5 m/s)</span><br><span class="d">A2: reduces the distance to uninvolved persons to 5 m</span></span></label>
+      <label class="switch"><input type="checkbox" id="m150"><span><span class="t">Can stay 150 m from built-up areas</span><br><span class="d">A3: 150 m from residential, commercial, industrial and recreational areas</span></span></label>
+      <label class="switch"><input type="checkbox" id="mControlled"><span><span class="t">Controlled ground area</span><br><span class="d">Only involved persons present - required for STS-01/STS-02</span></span></label>
+      <label class="switch"><input type="checkbox" id="mSparse"><span><span class="t">Sparsely populated environment</span><br><span class="d">Required for STS-02</span></span></label>
+      <label class="switch"><input type="checkbox" id="m1km"><span><span class="t">Within 1 km of the remote pilot</span><br><span class="d">STS-02: max 1 km (2 km with airspace observers)</span></span></label>
+      <label class="switch"><input type="checkbox" id="mSwarm"><span><span class="t">Swarm: more than one UA at a time</span><br><span class="d">One pilot flying several UA together. Blocks Open, STS and PDRA; swarm operations need a Specific-category authorisation</span></span></label>
+
+      <h4>Ground area and airspace (SORA estimate)</h4>
+      <p class="small">Leave either as Unknown to get a SAIL range instead of an exact SAIL. Only needed for the Specific-category estimate.</p>
+      <label class="field" for="mGround">Operational area on the ground</label>
+      <select id="mGround">
+        <option value="0">Unknown / to be decided</option>
+        <option value="1">Controlled ground area</option>
+        <option value="2">&lt; 5 people/km2 (remote)</option>
+        <option value="3">&lt; 50 people/km2 (lightly populated)</option>
+        <option value="4">&lt; 500 people/km2 (sparsely populated)</option>
+        <option value="5">&lt; 5,000 people/km2 (suburban)</option>
+        <option value="6">&lt; 50,000 people/km2 (metropolitan)</option>
+        <option value="7">&gt; 50,000 people/km2 (assemblies)</option>
+      </select>
+      <label class="field" for="mAir">Airspace environment</label>
+      <select id="mAir"><option value="0">Unknown / to be decided</option></select>
+      <div id="matchResult"></div>
+    </div>
+  </section>
+
+  <section id="tab-sora" role="tabpanel" style="display:none">
+    <div>
+      <p class="intro">Specific Operations Risk Assessment per JARUS SORA 2.5. This wizard derives the Phase 1 requirements (iGRC, GRC, ARC, TMPR, SAIL, containment, OSOs) and produces an application summary that follows the Annex A template. The competent authority validates every result - this is an advisory tool, not a means of compliance.</p>
+      <details class="fig"><summary>Figure 1 - The SORA process</summary><img src="harbour-uasguide/qml/images/fig1-sora-process.png" alt="SORA process"></details>
+      <details class="fig"><summary>Figure 4 - The SORA process phases</summary><img src="harbour-uasguide/qml/images/fig4-sora-process-phases.png" alt="SORA process phases"></details>
+
+      <h4>Step 1 - UAS and operation (Annex A 0.x)</h4>
+      <label class="field" for="sOperator">UAS operator</label>
+      <input type="text" id="sOperator" placeholder="Operator identification">
+      <label class="field" for="sManufacturer">Manufacturer</label>
+      <input type="text" id="sManufacturer" placeholder="Manufacturer or TC holder">
+      <label class="field" for="sModel">Model name</label>
+      <input type="text" id="sModel" placeholder="UAS model">
+      <label class="field" for="sConfig">UAS configuration</label>
+      <select id="sConfig">
+        <option value="0">Conventional airplane</option>
+        <option value="1">Helicopter</option>
+        <option value="2" selected>Multirotor</option>
+        <option value="3">Hybrid/VTOL</option>
+        <option value="4">Lighter than air</option>
+        <option value="5">Other</option>
+      </select>
+      <label class="field" for="sPropulsion">Type of propulsion</label>
+      <select id="sPropulsion">
+        <option value="0">Electric</option>
+        <option value="1">Combustion</option>
+        <option value="2">Hybrid</option>
+        <option value="3">Other</option>
+      </select>
+      <label class="switch"><input type="checkbox" id="sTethered"><span><span class="t">UAS is tethered during the operation</span></span></label>
+      <label class="switch"><input type="checkbox" id="sDangerous"><span><span class="t">Transport of dangerous goods</span></span></label>
+      <label class="switch"><input type="checkbox" id="sMultiUa"><span><span class="t">The remote pilot controls more than one UA simultaneously</span></span></label>
+      <label class="field" for="sDim">Maximum characteristic dimension (m)</label>
+      <input type="text" id="sDim" placeholder="e.g. 0.9" inputmode="decimal">
+      <label class="field" for="sMass">Maximum take-off mass (kg)</label>
+      <input type="text" id="sMass" placeholder="e.g. 3.5" inputmode="decimal">
+      <label class="field" for="sSpeed">Maximum operational speed (m/s)</label>
+      <input type="text" id="sSpeed" placeholder="e.g. 15" inputmode="decimal">
+      <label class="field" for="sOpType">Type of operation</label>
+      <select id="sOpType">
+        <option value="0">VLOS</option>
+        <option value="1">EVLOS</option>
+        <option value="2">BVLOS</option>
+      </select>
+
+      <h4>Step 1 - Description of the proposed operation (Annex A 1.x)</h4>
+      <label class="field" for="sDesc">Short description</label>
+      <textarea id="sDesc" placeholder="What, where, when and how the operation will be conducted"></textarea>
+      <p class="small">Dimensions of the operational volume:</p>
+      <label class="field" for="sHFg">Height of the flight geography, H_FGmax (m)</label>
+      <input type="text" id="sHFg" inputmode="decimal">
+      <label class="field" for="sHCv">Height of the contingency volume, H_CVmax (m)</label>
+      <input type="text" id="sHCv" inputmode="decimal">
+      <label class="field" for="sSCv">Width of the contingency volume, S_CVmax (m)</label>
+      <input type="text" id="sSCv" inputmode="decimal">
+      <label class="field" for="sGrbMethod">Ground risk buffer method (SORA Annex E, Criterion #1)</label>
+      <select id="sGrbMethod">
+        <option value="1to1" selected>1:1 principle (default): S_GRBmax = H_CVmax</option>
+        <option value="custom">Custom width</option>
+      </select>
+      <label class="field" for="sSGrb">Width of the ground risk buffer, S_GRBmax (m)</label>
+      <input type="text" id="sSGrb" inputmode="decimal">
+      <label class="field" for="sHAv">Height of the adjacent volume, H_AV (m)</label>
+      <input type="text" id="sHAv" inputmode="decimal">
+      <label class="field" for="sSAv">Width of the adjacent volume, S_AV (m)</label>
+      <input type="text" id="sSAv" inputmode="decimal">
+      <div class="actions"><button id="sSugBtn" type="button">Suggest sizes per SORA 2.5</button></div>
+      <p class="small" id="sSugHint"></p>
+<div id="sVolWarn"></div>
+<div id="sVolDiagram"></div>
+
+      <h4>Step 2 - Ground risk (Table 2)</h4>
+      <p class="small">Select the highest population density within the iGRC footprint (operational volume + ground risk buffer). If it covers segments with different densities, use the highest.</p>
+      <details class="fig"><summary>Figure 5 - Intrinsic GRC footprint</summary><img src="harbour-uasguide/qml/images/fig5-grc-footprint.png" alt="iGRC footprint"></details>
+      <label class="field" for="sPop">Operational area on the ground</label>
+      <select id="sPop"></select>
+      <p class="small" id="sPopHint"></p>
+      <p class="note" id="sIgrc">Enter dimension, mass and speed to compute the iGRC.</p>
+
+      <h4>Step 3 - Ground risk mitigations (Annex B)</h4>
+      <p class="small">Optional step. Pick the robustness level you can substantiate per Annex B - the criteria for the level you select are shown under each box. All mitigations must be applied in numeric order (M1 before M2), and the final GRC can never be reduced below the controlled ground area value of your column.</p>
+      <details class="fig"><summary>Figure 7 - Lateral limits, adjacent area</summary><img src="harbour-uasguide/qml/images/fig7-adjacent-area.jpg" alt="Adjacent area"></details>
+      <label class="field" for="sm1a">M1(A) - Sheltering</label>
+      <select id="sm1a">
+        <option value="none">None</option>
+        <option value="low">Low (-1)</option>
+        <option value="medium">Medium (-2)</option>
+      </select>
+      <p class="small" id="sm1aDesc"></p>
+      <label class="field" for="sm1b">M1(B) - Operational restrictions</label>
+      <select id="sm1b">
+        <option value="none">None</option>
+        <option value="medium">Medium (-1)</option>
+        <option value="high">High (-2)</option>
+      </select>
+      <p class="small" id="sm1bDesc"></p>
+      <label class="field" for="sm1c">M1(C) - Ground observation</label>
+      <select id="sm1c">
+        <option value="none">None</option>
+        <option value="low">Low (-1)</option>
+      </select>
+      <p class="small" id="sm1cDesc"></p>
+      <label class="field" for="sm2">M2 - Impact dynamics reduced</label>
+      <select id="sm2">
+        <option value="none">None</option>
+        <option value="medium">Medium (-1)</option>
+        <option value="high">High (-2)</option>
+      </select>
+      <p class="small" id="sm2Desc"></p>
+      <p class="note" id="sGrc"></p>
+      <div id="sGrcNotes"></div>
+
+      <h4>Step 4 - Airspace (Figure 6)</h4>
+      <p class="small">Answer for the whole operational volume. If it spans several airspace environments, the highest ARC applies. Prefer official air collision risk maps if your authority provides them (e.g. Dronemap in CZ).</p>
+      <details class="fig"><summary>Figure 6 - ARC assignment process</summary><img src="harbour-uasguide/qml/images/fig6-arc-assignment.png" alt="ARC assignment"></details>
+      <label class="switch"><input type="checkbox" id="sAir_atypical"><span><span class="t">Atypical/segregated airspace</span><br><span class="d">E.g. reserved or restricted areas, or very low altitude where manned aircraft never operate - ARC a</span></span></label>
+      <label class="switch"><input type="checkbox" id="sAir_airportEnv"><span><span class="t">Airport/heliport environment</span><br><span class="d">Controlled (class B/C/D) gives ARC d, class E/F/G gives ARC c</span></span></label>
+      <label class="switch"><input type="checkbox" id="sAir_controlled"><span><span class="t">Controlled airspace</span></span></label>
+      <label class="switch"><input type="checkbox" id="sAir_tmz"><span><span class="t">Mode-S Veil or TMZ</span></span></label>
+      <label class="switch"><input type="checkbox" id="sAir_above150m"><span><span class="t">Operation above 150 m (500 ft) AGL</span></span></label>
+      <label class="switch"><input type="checkbox" id="sAir_aboveFL600"><span><span class="t">Operation above FL600</span></span></label>
+      <label class="switch"><input type="checkbox" id="sAir_urban" checked><span><span class="t">Airspace over an urban area</span></span></label>
+      <p class="note" id="sInitialArc"></p>
+
+      <h4>Step 5 - Strategic mitigations (Annex C)</h4>
+      <label class="switch"><input type="checkbox" id="sVlos"><span><span class="t">VLOS or observer alongside the pilot</span><br><span class="d">Reduces the ARC by one class - never to ARC a. In ARC d environments an additional agreement with ATC may be required</span></span></label>
+      <label class="switch"><input type="checkbox" id="sOther"><span><span class="t">Other strategic mitigation per Annex C</span><br><span class="d">Operational restrictions (boundaries, time of operation) accepted by the authority - reduces the ARC by one class</span></span></label>
+      <p class="note" id="sResidualArc"></p>
+      <p class="note" id="sArcNote"></p>
+
+      <h4>Step 6 - TMPR</h4>
+      <p class="small">Determined automatically from the residual ARC and operation type (Main Body Table 6) - there is nothing to choose here. VLOS/EVLOS: acceptable for all ARCs. BVLOS: ARC a -> No requirement, b -> Low, c -> Medium, d -> High. Only the residual ARC (Step 5) or the operation type can change it.</p>
+      <p class="note" id="sTmpr"></p>
+
+      <h4>Steps 7-10 - Result</h4>
+      <div id="sShelterRow" style="display:none">
+        <label class="switch"><input type="checkbox" id="sShelter"><span><span class="t">Sheltering applies in the adjacent area</span><br><span class="d">For a 3 m UA: structures in the adjacent area are expected to shelter people (Table 9 vs Table 10)</span></span></label>
+      </div>
+      <div id="sLimitRow">
+        <label class="field" for="sLimit">Operational limits (adjacent area)</label>
+        <select id="sLimit"></select>
+      </div>
+      <div id="soraResult"></div>
+    </div>
+  </section>
+
+  <section id="tab-ftb" role="tabpanel" style="display:none">
+    <div>
+      <p class="intro">Annex E section E.3: when design documentation is missing (e.g. a commercial UA, or an added function like a payload-release (drop) mechanism), reliability can be proven with a Functional Test-Based (FTB) approach instead: documented flight hours with no loss of control and no containment breach. FTB is only considered feasible up to and including SAIL IV.</p>
+      <h4>Flight hours required</h4>
+      <label class="field" for="fSail">SAIL you want to demonstrate</label>
+      <select id="fSail">
+        <option value="0">SAIL I</option>
+        <option value="1">SAIL II</option>
+        <option value="2" selected>SAIL III</option>
+        <option value="3">SAIL IV</option>
+      </select>
+      <p class="note" id="fHours"></p>
+      <p class="small" id="fHoursNote"></p>
+      <h4>Three ways to use FTB</h4>
+      <div id="fRoutes"></div>
+      <h4>Where FTB substitutes in the OSO tables</h4>
+      <p class="small">Tap an OSO to see what its FTB alternative criterion covers (all up to SAIL IV):</p>
+      <div id="fOsoList"></div>
+      <h4>Example: payload-release (drop) function at SAIL III</h4>
+      <div id="fExample"></div>
+      <p class="small">Advisory only. FTB evidence is always agreed with the competent authority case by case; Annex E leaves the modalities of test-based approaches to the authorities.</p>
+    </div>
+  </section>
+
+  <section id="tab-muasta" role="tabpanel" style="display:none">
+    <div>
+      <p class="intro">Prepare the data for MAA-NOR Form MUASTA (FMA-MAL-30441 ver 3.00), the Norwegian Military Airworthiness Authority's technical approval certificate for a military UAS. Fill in what you know, check which documentation applies, then generate the form data as one text to type into the editable PDF. The form must be submitted as an editable PDF, and a separate operational approval is always required to operate the UAS.</p>
+
+      <h4>1. Applicant organisation</h4>
+      <input type="text" id="muOrgReg" placeholder="Registration number (provided by MAA-NOR)">
+      <input type="text" id="muOrgName" placeholder="Organisation name" style="margin-top:8px">
+      <input type="text" id="muOrgOfficer" placeholder="Accountable officer/person" style="margin-top:8px">
+      <input type="text" id="muPocName" placeholder="Point of contact - name" style="margin-top:8px">
+      <input type="text" id="muPocTel" placeholder="Point of contact - telephone" style="margin-top:8px" inputmode="tel">
+      <input type="text" id="muPocEmail" placeholder="Point of contact - email" style="margin-top:8px" inputmode="email">
+
+      <h4>2. UAS data</h4>
+      <input type="text" id="muManufacturer" placeholder="Manufacturer">
+      <input type="text" id="muModel" placeholder="Model" style="margin-top:8px">
+      <label class="field" for="muType">Type of UAV</label>
+      <select id="muType">
+        <option value="0">Aeroplane (fixed-wing)</option>
+        <option value="1">Helicopter</option>
+        <option value="2" selected>Multirotor</option>
+        <option value="3">Hybrid VTOL</option>
+        <option value="4">Other</option>
+      </select>
+      <label class="field" for="muCat">UAV category (BLF Annex 6)</label>
+      <select id="muCat">
+        <option value="0">Open A1</option>
+        <option value="1">Open A2</option>
+        <option value="2">Open A3</option>
+        <option value="3">Specific S1</option>
+        <option value="4">Specific S2</option>
+      </select>
+      <input type="text" id="muSerials" placeholder="Serial number(s) / registration mark (S1 and S2 only)" style="margin-top:8px">
+
+      <h4>5. UAV characteristics</h4>
+      <p class="small">Physical characteristics</p>
+      <div class="unitrow"><input type="text" id="muDim" placeholder="5.1 Max characteristic dimension (m), e.g. 0.9" inputmode="decimal"><span class="unit">m</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muMtom" placeholder="5.2 Maximum take-off mass (kg)" inputmode="decimal"><span class="unit">kg</span></div>
+      <input type="text" id="muHw" placeholder="5.3 HW configuration (part number/version)" style="margin-top:8px">
+      <input type="text" id="muSw" placeholder="5.4 SW configuration (control SW version)" style="margin-top:8px">
+      <p class="small">Flight envelope / performance</p>
+      <div class="unitrow"><input type="text" id="muCruise" placeholder="5.5 Cruise airspeed (m/s)" inputmode="decimal"><span class="unit">m/s</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muVmax" placeholder="5.6 Maximum airspeed (m/s)" inputmode="decimal"><span class="unit">m/s</span></div>
+      <p class="note" id="muKe" style="display:none"></p>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muRange" placeholder="5.7 Maximum range (m)" inputmode="decimal"><span class="unit">m</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muAlt" placeholder="5.8 Maximum altitude (m)" inputmode="decimal"><span class="unit">m</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muEndurance" placeholder="5.9 Maximum endurance (hrs)" inputmode="decimal"><span class="unit">h</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muGlide" placeholder="5.10 Glide ratio (L/D), e.g. 7"><span class="unit">L/D</span></div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muCommRange" placeholder="5.12 Communication maximum range (m)" inputmode="decimal"><span class="unit">m</span></div>
+      <input type="text" id="muCommBand" placeholder="5.13 Communication frequency band, e.g. 2.4 GHz" style="margin-top:8px">
+      <p class="small">Limitations</p>
+      <input type="text" id="muEnv" placeholder="5.14 Operating environment (flight test / operational / other)">
+      <input type="text" id="muAirspace" placeholder="5.15 Airspace (danger area / civilian / other)" style="margin-top:8px">
+      <div class="windrow" style="margin-top:8px">
+        <div class="unitrow"><input type="text" id="muTMin" placeholder="5.16 Min. temp (C)" inputmode="decimal"><span class="unit">°C</span></div>
+        <div class="unitrow"><input type="text" id="muTMax" placeholder="5.16 Max. temp (C)" inputmode="decimal"><span class="unit">°C</span></div>
+      </div>
+      <div class="unitrow" style="margin-top:8px"><input type="text" id="muPrecip" placeholder="5.17 Max. precipitation (mm/hr)" inputmode="decimal"><span class="unit">mm/hr</span></div>
+      <p class="small">5.18 Wind limitations (m/s) - fill in all three scenarios for all three wind types</p>
+      <p class="note">Headwind</p>
+      <div class="windrow">
+        <div class="unitrow"><input type="text" id="muWhFlight" placeholder="Flight" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWhLaunch" placeholder="Launch" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWhRecovery" placeholder="Recovery" inputmode="decimal"><span class="unit">m/s</span></div>
+      </div>
+      <p class="note">Crosswind</p>
+      <div class="windrow">
+        <div class="unitrow"><input type="text" id="muWcFlight" placeholder="Flight" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWcLaunch" placeholder="Launch" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWcRecovery" placeholder="Recovery" inputmode="decimal"><span class="unit">m/s</span></div>
+      </div>
+      <p class="note">Gusts</p>
+      <div class="windrow">
+        <div class="unitrow"><input type="text" id="muWgFlight" placeholder="Flight" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWgLaunch" placeholder="Launch" inputmode="decimal"><span class="unit">m/s</span></div>
+        <div class="unitrow"><input type="text" id="muWgRecovery" placeholder="Recovery" inputmode="decimal"><span class="unit">m/s</span></div>
+      </div>
+
+      <h4>Documentation (5.19-5.25)</h4>
+      <div id="muDocList"></div>
+      <input type="text" id="muDocRefs" placeholder="Document references and revisions (5.19-5.22)">
+
+      <h4>6. Remarks and 7. Statement</h4>
+      <input type="text" id="muRemarks" placeholder="Applicant remarks (n/a if none)">
+      <input type="text" id="muDate" placeholder="Date of application" style="margin-top:8px">
+      <input type="text" id="muApplicant" placeholder="Name and position of the applicant" style="margin-top:8px">
+      <p class="small">7. Applicant statement (included in the generated text): the information is correct to the applicant's knowledge, and any referenced documentation can be presented on request from the MAA-NOR. The application is submitted via DocuLive - do not sign the form itself.</p>
+      <button class="primary" id="muGenerate">Generate form data</button>
+      <div id="muReport" class="report" style="display:none"></div>
+    </div>
+  </section>
+
+  <section id="tab-about" role="tabpanel" style="display:none">
+    <div>
+      <h4>What is this?</h4>
+      <p class="intro">UAS Guide checks which category an unmanned aircraft operation fits under Regulation (EU) 2019/947: the Open category (A1/A2/A3), the Specific category standard scenarios (STS-01/STS-02 and their PDRA equivalents), a SORA 2.5 operational authorisation (iGRC/GRC, ARC, TMPR, SAIL, containment, OSOs, Annex A application text), the FTB reliability route, or military technical approval (MAA-NOR Form MUASTA). The evaluation logic is the same code as the UAS Guide app for Sailfish OS, reused directly from the shared repository - so the website and the app always give the same answer.</p>
+      <h4>Features</h4>
+      <ul class="conds">
+        <li>Open category check with operating conditions, product requirements (C0-C4) and operator/pilot requirements, STS/PDRA fallback and report export</li>
+        <li>Category match: the full category ladder with reasons and what it would take to reach a lighter category, plus a SAIL estimate</li>
+        <li>Technical requirements checklist per category and per drone, with three answer statuses, evidence texts and export</li>
+        <li>SORA 2.5 wizard: Steps 1-10 with Annex A Phase 1 application text</li>
+        <li>FTB reliability route: flight hours calculator and OSO substitutions</li>
+        <li>Military UAS technical approval: MUASTA form data generator with documentation matrix</li>
+      </ul>
+      <h4>Sources</h4>
+      <ul class="conds">
+        <li>Regulation (EU) 2019/947 (UAS operations, Open/Specific/Certified categories)</li>
+        <li>Delegated Regulation (EU) 2019/945 and 2020/1058 (UAS class markings C0-C6)</li>
+        <li>JARUS SORA 2.5 (Specific Operations Risk Assessment)</li>
+        <li>EASA PDRA standard scenarios; EDA Categorization Paper (military mirroring); MAA-NOR Form MUASTA (FMA-MAL-30441 ver 3.00)</li>
+      </ul>
+      <h4>Disclaimer</h4>
+      <p class="small">This tool is advisory. It does not replace the regulations or an authorisation from your national aviation authority. Always verify the outcome against Regulation (EU) 2019/947, Delegated Regulation (EU) 2019/945, JARUS SORA 2.5 and applicable national rules before operating.</p>
+      <h4>Data and privacy</h4>
+      <p class="small">Everything you enter stays in your browser: no data is sent anywhere. Previous assessments, checklist answers, SORA wizard input and MUASTA form data are stored locally on your device only. Clearing your browser data removes them.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>UAS Guide web - open source, logic shared with the <a href="https://github.com/Kommaplus/UAS-Guide" target="_blank" rel="noopener">UAS Guide app repository</a>.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
