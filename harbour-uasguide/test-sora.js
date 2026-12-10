@@ -393,6 +393,54 @@ eq('FTB OSO ids', FTB_OSO.map(function (o) { return o.oso }).join(','), 'OSO #04
 eq('FTB OSO notes non-empty', FTB_OSO.every(function (o) { return o.note.length > 40 }), true)
 eq('FTB OSO 04 mentions 30,000 h', FTB_OSO[0].note.indexOf('30,000') !== -1, true)
 
+// --- Annex A A.5.2.3: S_CVmax estimate (v0.2.32) ---
+eq('SCV multirotor 10 m/s default reaction = Annex A example 22.1 m',
+   estimateScv('rotor', 10).value, 22.1)
+eq('SCV fixed-wing 30 m/s default reaction = Annex A example 195.9 m',
+   estimateScv('airplane', 30).value, 195.9)
+eq('SCV multirotor 20 m/s default 1 s = 47.4 m', estimateScv('rotor', 20).value, 47.4)
+eq('SCV multirotor 20 m/s geofence 0.2 s = 31.4 m', estimateScv('rotor', 20, 0.2).value, 31.4)
+eq('SCV note mentions the flight geography edge',
+   estimateScv('rotor', 10).note.indexOf('flight geography') !== -1, true)
+eq('SCV note warns below 1 s reaction',
+   estimateScv('rotor', 10, 0.2).note.indexOf('geofence') !== -1, true)
+eq('SCV missing speed gives 0', estimateScv('rotor', 0).value, 0)
+eq('SCV hybrid worst case >= rotor', estimateScv('hybrid', 10).value >= estimateScv('rotor', 10).value, true)
+
+// --- impliedReaction (inverted check) ---
+eq('Implied reaction for 31.7 m rotor 20 m/s ~ 0.22 s',
+   Math.abs(impliedReaction(31.7, 'rotor', 20) - 0.22) < 0.01, true)
+eq('Implied reaction for 47.4 m rotor 20 m/s = 1 s',
+   impliedReaction(47.4, 'rotor', 20), 1)
+eq('Implied reaction for 22.1 m rotor 10 m/s = 1 s',
+   impliedReaction(22.1, 'rotor', 10), 1)
+eq('Implied reaction impossible band is negative',
+   impliedReaction(20, 'rotor', 20) < 0, true)
+eq('Implied reaction missing input gives null', impliedReaction(0, 'rotor', 20), null)
+
+// --- Annex A A.5.2.4: GRB estimate, 1:1 and ballistic (v0.2.32) ---
+eq('GRB 1:1 equals H_CVmax', estimateGrb('1to1', 113.1, 10).value, 113.1)
+eq('GRB ballistic 1000 m / 20 m/s = 285.7 m',
+   Math.abs(estimateGrb('ballistic', 1000, 20).value - 285.7) < 0.1, true)
+eq('GRB ballistic 113.1 m / 10 m/s = 48.0 m',
+   Math.abs(estimateGrb('ballistic', 113.1, 10).value - 48.0) < 0.1, true)
+eq('GRB ballistic note mentions 0.5 x CD',
+   estimateGrb('ballistic', 1000, 20).note.indexOf('0.5 x CD') !== -1, true)
+eq('GRB ballistic without speed gives 0', estimateGrb('ballistic', 1000, 0).value, 0)
+eq('GRB without H_CVmax gives 0', estimateGrb('ballistic', 0, 20).value, 0)
+eq('GRB 1:1 note names the principle',
+   estimateGrb('1to1', 100, 20).note.indexOf('1:1') !== -1, true)
+
+// application text carries the ballistic method line (v0.2.32)
+var a5 = JSON.parse(JSON.stringify(a1))
+a5.grbMethod = 'ballistic'
+var app5 = buildApplication(a5, r1)
+eq('P5 app ballistic line present',
+   app5.indexOf('ballistic model (Annex A A.5.2.4') !== -1, true)
+var a6 = JSON.parse(JSON.stringify(a1)); a6.grbMethod = '1to1'
+var app6 = buildApplication(a6, r1)
+eq('P6 app 1:1 line present', app6.indexOf('Sized per the 1:1 principle') !== -1, true)
+
 console.log('')
 console.log(pass + ' passed, ' + fail + ' failed')
 process.exit(fail ? 1 : 0)
