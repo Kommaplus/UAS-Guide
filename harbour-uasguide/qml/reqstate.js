@@ -652,3 +652,110 @@ function exportPdf(entry) {
     out += 'startxref\n' + xrefPos + '\n%%EOF'
     return out
 }
+
+// PDF export of a plain-text report (A4, Helvetica): title in bold
+// 15 pt, body 10 pt, wrapped lines, page numbers in the footer. Same
+// object structure as exportPdf; escPdf keeps the file pure ASCII so
+// the xref table stays correct. Used by ReportPage for the text
+// exports (assessment, SORA application, FTB result).
+function exportTextPdf(title, text) {
+    var M = 40, W = 595, H = 842
+    var DARK = '0 0 0', GREY = '0.4 0.4 0.4'
+    var chars = Math.floor((W - 2 * M) / (10 * 0.52))   // ~99 chars pr. linje
+    var pages = [], cur = '', y = 0
+
+    function drawText(x, baseY, fs, font, col, s) {
+        cur += 'BT /' + font + ' ' + fs + ' Tf ' + col + ' rg ' +
+               '1 0 0 1 ' + x + ' ' + baseY + ' Tm (' + escPdf(s) + ') Tj ET\n'
+    }
+    function startPage() { cur = ''; y = H - M - 10 }
+    function endPage() { pages.push(cur) }
+    function flowLine(s, fs, font, col) {
+        if (y - 12 < M + 26) {
+            endPage()
+            startPage()
+        }
+        drawText(M, y - fs, fs, font, col, s)
+        y -= fs + 3.5
+    }
+
+    startPage()
+    drawText(M, y - 15, 15, 'F2', DARK, String(title === undefined || title === '' ? 'UAS GUIDE' : title))
+    y -= 26
+    var lines = String(text === undefined || text === null ? '' : text).split('\n')
+    for (var i = 0; i < lines.length; ++i) {
+        var wrapped = pdfWrap(lines[i], chars)
+        for (var j = 0; j < wrapped.length; ++j)
+            flowLine(wrapped[j], 10, 'F1', DARK)
+    }
+    endPage()
+
+    // ---- footer + assemble: same structure as exportPdf ----
+    var n = pages.length
+    for (var p = 0; p < n; ++p) {
+        var pn = 'Page ' + (p + 1) + ' of ' + n
+        pages[p] += 'BT /F1 7 Tf 0.45 0.45 0.45 rg 1 0 0 1 ' + M + ' 26 Tm ' +
+                    '(UAS Guide export - advisory guidance only) Tj ET\n'
+        pages[p] += 'BT /F1 7 Tf 0.45 0.45 0.45 rg 1 0 0 1 ' +
+                    (W - M - pn.length * 3.64) + ' 26 Tm (' + escPdf(pn) + ') Tj ET\n'
+    }
+    var out = '%PDF-1.4\n'
+    var offs = []
+    function addObj(id, body) {
+        offs[id] = out.length
+        out += id + ' 0 obj\n' + body + '\nendobj\n'
+    }
+    var kids = []
+    for (var k = 0; k < n; ++k)
+        kids.push((6 + 2 * k) + ' 0 R')
+    addObj(1, '<< /Type /Catalog /Pages 2 0 R >>')
+    addObj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>')
+    addObj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
+    addObj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
+    addObj(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>')
+    for (var q = 0; q < n; ++q) {
+        var pageId = 6 + 2 * q, contId = pageId + 1
+        addObj(pageId, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] ' +
+                       '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> ' +
+                       '/Contents ' + contId + ' 0 R >>')
+        addObj(contId, '<< /Length ' + (pages[q].length + 1) + ' >>\nstream\n' +
+                       pages[q] + '\nendstream')
+    }
+    var maxId = 5 + 2 * n
+    var xrefPos = out.length
+    out += 'xref\n0 ' + (maxId + 1) + '\n0000000000 65535 f \n'
+    for (var id = 1; id <= maxId; ++id) {
+        var o = String(offs[id])
+        while (o.length < 10)
+            o = '0' + o
+        out += o + ' 00000 n \n'
+    }
+    out += 'trailer\n<< /Size ' + (maxId + 1) + ' /Root 1 0 R >>\n'
+    out += 'startxref\n' + xrefPos + '\n%%EOF'
+    return out
+}
+
+// Standalone HTML export of a plain-text report: one styled page that
+// opens in any browser (PC, Nextcloud, phone), the title as heading
+// and one paragraph per line so the line structure is preserved.
+function exportHtml(title, text) {
+    function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    }
+    var t = String(title === undefined || title === '' ? 'UAS Guide' : title)
+    var lines = String(text === undefined || text === null ? '' : text).split('\n')
+    var body = ''
+    for (var i = 0; i < lines.length; ++i)
+        body += '  <p>' + (lines[i].length ? escHtml(lines[i]) : '&nbsp;') + '</p>\n'
+    return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
+           '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+           '<title>' + escHtml(t) + '</title>\n<style>\n' +
+           'body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1c1c1c; line-height: 1.5; }\n' +
+           'h1 { font-size: 1.2rem; }\n' +
+           'p { margin: 0 0 .55rem; white-space: pre-wrap; }\n' +
+           '</style>\n</head>\n<body>\n' +
+           '  <h1>' + escHtml(t) + '</h1>\n' + body +
+           '  <p style="color:#777; font-size:.8rem; margin-top:2rem">Generated by UAS Guide - advisory guidance only.</p>\n' +
+           '</body>\n</html>'
+}

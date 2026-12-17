@@ -5,7 +5,7 @@
 // PDRA equivalents), a SORA operational authorisation, or the
 // certified category - and what would it take to move to a lighter
 // one. Pure functions over the entered data, mirroring the rules in
-// logic.js (Reg. (EU) 2019/947, UAS.open.010-.040, UAS.STS-01/02);
+// logic.js (Reg. (EU) 2019/947, UAS.OPEN.010-.040, UAS.STS-01/02);
 // the SORA side comes from sora.js quickCheck on the page.
 //
 // Input d:
@@ -16,7 +16,7 @@
 //   overAssemblies: bool
 //   dropObjects: bool
 //   uninvolved30m: bool     (can keep 30 m lateral from uninvolved persons)
-//   lowSpeed5ms: bool       (can fly in low-speed mode, <= 5 m/s)
+//   lowSpeed5ms: bool       (can fly in the C2 low-speed mode, <= 3 m/s; field name is historical)
 //   nearAssemblies150m: bool (can keep 150 m from built-up areas)
 //   controlledArea: bool
 //   sparselyPopulated: bool
@@ -84,13 +84,13 @@ function classMassWarnings(d) {
 }
 
 // Low-speed mode switch vs the speed field: the switch confirms the
-// operator can limit the UA to 5 m/s (the A2 privilege). A higher speed
+// operator can limit the UA to 3 m/s (the C2 class low-speed mode). A higher speed
 // in the field contradicts that confirmation - the entered data says
 // the UA flies faster than the confirmed mode.
 function speedModeWarnings(d) {
     var w = []
-    if (d && d.lowSpeed5ms && d.speedMs !== null && d.speedMs > 5)
-        w.push('The low-speed mode confirmation (max 5 m/s) contradicts the maximum speed entered (' + d.speedMs + ' m/s) - the UA is faster than the confirmed mode')
+    if (d && d.lowSpeed5ms && d.speedMs !== null && d.speedMs > 3)
+        w.push('The low-speed mode confirmation (max 3 m/s) contradicts the maximum speed entered (' + d.speedMs + ' m/s) - the UA is faster than the confirmed mode')
     return w
 }
 
@@ -123,13 +123,13 @@ function rowStatus(id, d) {
     if (id === 'A1') {
         if (!gatesOk) return { status: 'no', reasons: gates }
         if (d.classIdx >= 3)
-            return { status: 'no', reasons: ['A1 only covers class C0/C1 UA or a privately built UA under 250 g (UAS.open.010) - the selected class marking cannot fly A1'] }
+            return { status: 'no', reasons: ['A1 only covers class C0/C1 UA or a privately built UA under 250 g (UAS.OPEN.020(5)(a)) - the selected class marking cannot fly A1'] }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass to check A1 (under 900 g)'] }
         if (d.massKg < 0.9) {
             if (d.speedMs !== null && d.speedMs > 19)
                 return { status: 'no',
-                         reasons: ['A1 UA are limited to 19 m/s (C0/C1 design limit; privately built under 250 g per UAS.open.010(1)(c)) - this UA is faster'] }
+                         reasons: ['A1 UA are limited to 19 m/s (C0/C1 design limit; privately built under 250 g per UAS.OPEN.020(5)(a)) - this UA is faster'] }
             return { status: 'yes',
                      reasons: [d.massKg < 0.25
                         ? 'Under 250 g (C0/C1 or privately built): may fly close to uninvolved persons, never over assemblies'
@@ -140,8 +140,8 @@ function rowStatus(id, d) {
 
     if (id === 'A2') {
         if (!gatesOk) return { status: 'no', reasons: gates }
-        if (d.classIdx !== 0 && d.classIdx !== 3)
-            return { status: 'no', reasons: ['A2 requires a class C2 marking (UAS.open.020) - the selected class marking cannot fly A2'] }
+        if (d.classIdx !== 3)
+            return { status: 'no', reasons: ['A2 requires a class C2 marking (UAS.OPEN.030(3)) - the selected class marking cannot fly A2'] }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass to check A2 (under 4 kg)'] }
         if (d.massKg > 4)
@@ -151,14 +151,14 @@ function rowStatus(id, d) {
         if (d.uninvolved30m)
             return { status: 'yes', reasons: ['C2 UA under 4 kg, 30 m lateral distance from uninvolved persons'] }
         if (d.lowSpeed5ms)
-            return { status: 'yes', reasons: ['Low-speed mode (max 5 m/s) allows 5 m from uninvolved persons'] }
+            return { status: 'yes', reasons: ['Low-speed mode (max 3 m/s) allows 5 m from uninvolved persons'] }
         return { status: 'no', reasons: ['A2 requires 30 m lateral distance from uninvolved persons (or 5 m in low-speed mode)'] }
     }
 
     if (id === 'A3') {
         if (!gatesOk) return { status: 'no', reasons: gates }
         if (d.classIdx === 6 || d.classIdx === 7)
-            return { status: 'no', reasons: ['Open A3 only covers class C0-C4 UA or a privately built UA (UAS.open.040) - C5/C6 markings belong to the Specific category'] }
+            return { status: 'no', reasons: ['Open A3 only covers class C0-C4 UA or a privately built UA (UAS.OPEN.040) - C5/C6 markings belong to the Specific category'] }
         if (d.massKg === null)
             return { status: 'unknown', reasons: ['Enter the UA mass to check A3 (under 25 kg)'] }
         if (d.massKg > 25)
@@ -240,10 +240,10 @@ function rowChanges(id, d) {
         if (d.massKg === null) c.push('Enter the UA mass - under 900 g fits A1')
         else if (d.massKg >= 0.9) c.push('Use a UA under 900 g (under 250 g: C0/C1, overflight of uninvolved persons allowed only under 250 g; 250-900 g: C1 marking)')
     } else if (id === 'A2') {
-        if (d.classIdx !== 0 && d.classIdx !== 3) c.push('Use a C2-marked UA for A2')
+        if (d.classIdx !== 3) c.push('Use a C2-marked UA for A2')
         if (d.speedMs !== null && d.speedMs > 19) c.push('Use a UA limited to 19 m/s with a C2 marking for A2')
         if (d.massKg !== null && d.massKg > 4) c.push('Use a UA under 4 kg with C2 class marking')
-        else if (!d.uninvolved30m && !d.lowSpeed5ms) c.push('Keep 30 m lateral distance from uninvolved persons (or fly in low-speed mode, max 5 m/s)')
+        else if (!d.uninvolved30m && !d.lowSpeed5ms) c.push('Keep 30 m lateral distance from uninvolved persons (or fly in low-speed mode, max 3 m/s)')
     } else if (id === 'A3') {
         if (d.classIdx === 6 || d.classIdx === 7) c.push('Use a C0-C4 class UA or a privately built UA for A3')
         if (d.speedMs !== null && d.speedMs > 19 && d.classIdx >= 1 && d.classIdx <= 3) c.push('Use a C3/C4 class UA (no speed limit in the marking) or a privately built UA for A3 at this speed')
@@ -348,14 +348,14 @@ var UA_REQ = [
           ] },
         { title: 'Manufacturer declaration',
           items: [
-            { req: 'EU Declaration of Conformity issued and marked with the UAS serial number', ref: 'Annex Part 11, Reg. (EU) 2019/945', mit: 'A privately built UA under 250 g may fly A1 without a DoC (UAS.open.010(1)(c)); for a class-marked UA the DoC must be obtained from the manufacturer or importer' },
+            { req: 'EU Declaration of Conformity issued and marked with the UAS serial number', ref: 'Annex Part 11, Reg. (EU) 2019/945', mit: 'A privately built UA under 250 g may fly A1 without a DoC (UAS.OPEN.020(5)(a)); for a class-marked UA the DoC must be obtained from the manufacturer or importer' },
             { req: 'Class label (C0 or C1) affixed to the UA', ref: 'Annex Parts 1-2', mit: 'The label is proof only: the underlying DoC must state the class - keep the documentation available during the operation' },
             { req: 'Conformity assessment done: C0 by self-declaration (Module A); C1 via a notified body (Modules B+C or H)', ref: 'Reg. (EU) 2019/945', mit: 'Without the notified-body assessment the UA is not C1: fly it as privately built under A3, or under 250 g in A1' },
             { req: 'Product requirements verified per EN 4709-001:2026', ref: 'Means of compliance, cited in the OJEU', mit: 'Means of compliance, not mandatory in itself: the DoC plus the class marking is the accepted proof' }
           ] }
       ] },
     { id: 'A2', label: 'Open A2',
-      intro: 'A2 requires a class C2 marking (Reg. (EU) 2019/947, UAS.open.020). Tick each requirement the manufacturer has documented.',
+      intro: 'A2 requires a class C2 marking (Reg. (EU) 2019/947, UAS.OPEN.030(3)). Tick each requirement the manufacturer has documented.',
       sections: [
         { title: 'Class C2 - physical limits (Part 3)',
           items: [
@@ -365,7 +365,7 @@ var UA_REQ = [
         { title: 'Low-speed mode',
           items: [
             { req: 'Selectable low-speed mode limiting speed to max 3 m/s (the class mode)', ref: 'Annex Part 3', mit: 'Without the class mode the 5 m low-speed benefit is unavailable: keep 30 m lateral distance from uninvolved persons instead' },
-            { req: 'Low-speed mode available for the A2 rule: 5 m from uninvolved persons at max 5 m/s', ref: 'UAS.open.020(2)(c)', mit: 'Without it: keep 30 m lateral distance from uninvolved persons throughout the flight' }
+            { req: 'Low-speed mode available for the A2 rule: 5 m from uninvolved persons at max 3 m/s (the C2 class mode)', ref: 'UAS.OPEN.030(1)(c); Part 3 point 9', mit: 'Without it: keep 30 m lateral distance from uninvolved persons throughout the flight' }
           ] },
         { title: 'Link, remote ID, geo and noise',
           items: [
@@ -405,8 +405,8 @@ var UA_REQ = [
           ] },
         { title: 'Privately built UA (no class label)',
           items: [
-            { req: 'Privately built UA allowed in A3 without class label', ref: 'UAS.open.040(1)(e)' },
-            { req: 'Privately built under 250 g and max 19 m/s may also fly A1 over uninvolved persons', ref: 'UAS.open.010(1)(c)' }
+            { req: 'Privately built UA allowed in A3 without class label', ref: 'UAS.OPEN.040(4)(a)' },
+            { req: 'Privately built under 250 g and max 19 m/s may also fly A1 over uninvolved persons', ref: 'UAS.OPEN.020(5)(a)' }
           ] },
         { title: 'Manufacturer declaration',
           items: [
@@ -432,7 +432,7 @@ var UA_REQ = [
           ] },
         { title: 'Speed and height limits',
           items: [
-            { req: 'Selectable speed limit - STS-01 ground speed max 5 m/s unless tethered', ref: 'UAS.STS-01.010', mit: 'Enforce 5 m/s operationally: briefed pilots plus logged flight data from the shakedown flights' },
+            { req: 'Selectable speed limit - STS-01 ground speed max 5 m/s unless tethered', ref: 'UAS.STS-01.020(1)(d)', mit: 'Enforce 5 m/s operationally: briefed pilots plus logged flight data from the shakedown flights' },
             { req: 'Selectable height limit', ref: 'Annex Part 16', mit: 'Enforce 120 m with altitude hold plus a briefed observer and log the height in the flight records' }
           ] },
         { title: 'C2 link',

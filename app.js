@@ -75,84 +75,84 @@ function clearHistory() { lsDel('uasguide_results'); renderHistory(); }
 function conditionsFor(category, sub) {
     if (category === 'A1')
         return sub === 'A1-250g'
-            ? [ 'Keep the UA within VLOS at all times (UAS.open.010)',
-                'Maximum height 120 m (400 ft) AGL (UAS.open.010)',
-                'Never overfly assemblies of people (UAS.open.010, UAS.open.020)',
-                'Below 250 g: may briefly overfly uninvolved persons, but never assemblies (UAS.open.020)',
-                'No dropping or disseminating of objects (UAS.open.010)',
+            ? [ 'Keep the UA within VLOS at all times (Art. 4(1)(d), UAS.OPEN.060(2)(b))',
+                'Maximum height 120 m (400 ft) AGL (Art. 4(1)(e), UAS.OPEN.010(2)-(3))',
+                'Never overfly assemblies of people (Art. 4(1)(c), UAS.OPEN.020(1))',
+                'Below 250 g: may briefly overfly uninvolved persons, but never assemblies (UAS.OPEN.020(5)(a), 020(2))',
+                'No dropping or disseminating of objects (Art. 4(1)(f))',
                 'Class C0 or privately built UA (Commission Delegated Regulation (EU) 2019/945)' ]
-            : [ 'Keep the UA within VLOS at all times (UAS.open.010)',
-                'Maximum height 120 m (400 ft) AGL (UAS.open.010)',
-                'Never overfly uninvolved persons - end the flight if they approach (UAS.open.020)',
-                'Never overfly assemblies of people (UAS.open.010, UAS.open.020)',
-                'No dropping or disseminating of objects (UAS.open.010)',
+            : [ 'Keep the UA within VLOS at all times (Art. 4(1)(d), UAS.OPEN.060(2)(b))',
+                'Maximum height 120 m (400 ft) AGL (Art. 4(1)(e), UAS.OPEN.010(2)-(3))',
+                'Never overfly uninvolved persons - end the flight if they approach (UAS.OPEN.020)',
+                'Never overfly assemblies of people (Art. 4(1)(c), UAS.OPEN.020(1))',
+                'No dropping or disseminating of objects (Art. 4(1)(f))',
                 'Class C1 (or C0) or privately built UA (Del. Reg. (EU) 2019/945)' ];
     if (category === 'A2')
-        return [ 'Keep the UA within VLOS at all times (UAS.open.010)',
-                'Maximum height 120 m (400 ft) AGL (UAS.open.010)',
-                'Keep at least 30 m lateral distance from uninvolved persons (UAS.open.030)',
-                '  - or 5 m when flying with low-speed mode selected, max 5 m/s (UAS.open.030)',
-                'Never overfly uninvolved persons or assemblies of people (UAS.open.010, UAS.open.030)',
-                'No dropping or disseminating of objects (UAS.open.010)',
-                'UA maximum 4 kg: class C2 marked or privately built (UAS.open.030)' ];
+        return [ 'Keep the UA within VLOS at all times (Art. 4(1)(d), UAS.OPEN.060(2)(b))',
+                'Maximum height 120 m (400 ft) AGL (Art. 4(1)(e), UAS.OPEN.010(2)-(3))',
+                'Keep at least 30 m lateral distance from uninvolved persons (UAS.OPEN.030(1))',
+                '  - or 5 m when flying with the C2 low-speed mode selected (max 3 m/s) (UAS.OPEN.030(1)(c))',
+                'Never overfly uninvolved persons or assemblies of people (UAS.OPEN.030(1), Art. 4(1)(c))',
+                'No dropping or disseminating of objects (Art. 4(1)(f))',
+                'UA maximum 4 kg: class C2 marked (UAS.OPEN.030(3))' ];
     if (category === 'A3')
-        return [ 'Keep the UA within VLOS at all times (UAS.open.010)',
-                'Maximum height 120 m (400 ft) AGL (UAS.open.010)',
-                'Fly at least 150 m horizontally from residential, commercial, industrial and recreational areas (UAS.open.040)',
-                'Fly at least 150 m horizontally from assemblies of people (UAS.open.010, UAS.open.040)',
-                'Operate only where no uninvolved persons are expected within the range of the UA (UAS.open.040)',
-                'No dropping or disseminating of objects (UAS.open.010)',
-                'UA maximum 25 kg: class C2/C3/C4 marked or privately built (UAS.open.040)' ];
+        return [ 'Keep the UA within VLOS at all times (Art. 4(1)(d), UAS.OPEN.060(2)(b))',
+                'Maximum height 120 m (400 ft) AGL (Art. 4(1)(e), UAS.OPEN.010(2)-(3))',
+                'Fly at least 150 m horizontally from residential, commercial, industrial and recreational areas (UAS.OPEN.040(2))',
+                'Never overfly assemblies of people - keep a safe lateral distance so the UA cannot drift over them (Art. 4(1)(c), UAS.OPEN.040(1))',
+                'Operate only where no uninvolved persons are expected within the range of the UA (UAS.OPEN.040(1))',
+                'No dropping or disseminating of objects (Art. 4(1)(f))',
+                'UA maximum 25 kg: class C2/C3/C4 marked or privately built (UAS.OPEN.040(4))' ];
     return [];
 }
 
 function classLabelFor(sub) {
     if (sub === 'A3-fallback') sub = 'A3';
     if (sub === 'A1-250g')
-        return [ 'C0: MTOM < 250 g (incl. payload), max speed 19 m/s, height max 120 m by design, electric power only, no sharp edges, safe control (Annex V)',
+        return [ 'C0: MTOM < 250 g (incl. payload), max speed 19 m/s, height max 120 m by design, electric power only, no sharp edges, safe control (Annex Part 1)',
                  'Reliability and link: predictable lost-link behaviour; no remote ID, geo-awareness or lighting required for C0',
                  'Documentation: CE marking, EU declaration of conformity, C0 class label affixed, user manual + EASA consumer information (Art. 5, 13, 16)',
                  'Means of compliance: harmonised standards EN 4709-001:2026 / -002:2023 / -003:2026 (test thresholds for mass, speed, height, edges, remote ID, geo-awareness) - cited for C0-C4',
-                 'Privately built max 250 g: no class requirements - exempt (Annex V)' ];
+                 'Privately built max 250 g: no class requirements - exempt (UAS.OPEN.020(5)(a))' ];
     if (sub === 'A1')
-        return [ 'C1: MTOM < 900 g (alternatively: < 80 J head-impact energy at terminal velocity), max speed 19 m/s (Annex VI)',
+        return [ 'C1: MTOM < 900 g (alternatively: < 80 J head-impact energy at terminal velocity), max speed 19 m/s (Annex Part 2)',
                  'Reliability and link: mechanical strength, predictable behaviour on loss of the C2 link, low-battery warning; direct remote ID, geo-awareness, green flashing light, sound power max 81 dB(A)',
-                 'C0 also satisfies A1; C2/C3 may be used in A1 (Annex I)',
+                 'C0 also satisfies A1; C2/C3 may be used in A1 (UAS.OPEN.020(5))',
                  'Documentation: CE marking, EU declaration of conformity, class label, manual + consumer info (Art. 13, 16)',
                  'Means of compliance: EN 4709-001:2026 (incl. 80 J impact-energy test protocol); C1-C3 conformity assessment needs a notified body',
                  'Privately built max 250 g: no class requirements' ];
     if (sub === 'A2')
-        return [ 'C2: MTOM < 4 kg, max speed 19 m/s, selectable low-speed mode (class mode max 3 m/s; the A2 operational rule uses max 5 m/s) (Annex VII)',
+        return [ 'C2: MTOM < 4 kg, max speed 19 m/s, selectable low-speed mode (class mode max 3 m/s) (Annex Part 3)',
                  'Reliability and link: C2 link protected against unauthorised access, mechanical strength (propeller/system resilience), direct remote ID, geo-awareness, noise limit',
                  'Documentation: CE marking, EU declaration of conformity, class label, manual + consumer info (Art. 13, 16)',
                  'Means of compliance: EN 4709-001:2026; C5/C6 (used for STS) are covered by Parts 16/17 and assessed via conformity assessment (Module A with standards, or a notified body)',
-                 'Privately built max 4 kg: no class label, but pilot then needs the A2 certificate of competency to fly in A2 (UAS.open.060(1)(b))' ];
+                 'Privately built UA cannot fly A2: A2 requires a class C2 marked UA (UAS.OPEN.030(3)) - a privately built UA flies A1 (under 250 g) or A3 instead' ];
     if (sub === 'A3')
-        return [ 'C3: MTOM < 25 kg, dimension < 3 m, no class speed cap, controllable in wind/modes (Annex VIII)',
+        return [ 'C3: MTOM < 25 kg, dimension < 3 m, no class speed cap, controllable in wind/modes (Annex Part 4)',
                  'Reliability and link: lost-link procedure, C2 link protected against unauthorised access (unless tethered), direct remote ID (unless tethered), geo-awareness, sound power level indicated',
-                 'C4: MTOM < 25 kg, no class speed cap, direct manual control only - no automatic control modes beyond stabilisation and lost-link assistance, no remote ID/geo-awareness needed (Annex IX)',
+                 'C4: MTOM < 25 kg, no class speed cap, direct manual control only - no automatic control modes beyond stabilisation and lost-link assistance, no remote ID/geo-awareness needed (Annex Part 5)',
                  'Documentation: CE marking, EU declaration of conformity, class label, manual + consumer info (Art. 13, 16)',
                  'Means of compliance: EN 4709-001:2026; C5/C6 (used for STS) are covered by Parts 16/17 and assessed via conformity assessment (Module A with standards, or a notified body)',
-                 'Privately built max 25 kg: no class requirements (UAS.open.060(2))' ];
+                 'Privately built max 25 kg: no class requirements (UAS.OPEN.040(4)(a))' ];
     return [];
 }
 
 function stsConditionsFor(scenario) {
     if (scenario === 'STS-01')
-        return [ 'VLOS at all times, max height 120 m, ground speed max 5 m/s for an untethered UA (UAS.sts.01.010)',
-                 'Flight over a controlled ground area: flight geography + contingency area (min 10 m) + ground risk buffer sized per the fixed table, 10-60 m (UAS.sts.01.020)',
-                 'No uninvolved persons in the operational volume - only involved persons inside the controlled area (UAS.sts.01.030)',
+        return [ 'VLOS at all times (UAS.STS-01.020(1)(a)), max height 120 m (UAS.STS-01.010), ground speed max 5 m/s for an untethered UA (UAS.STS-01.020(1)(d))',
+                 'Flight over a controlled ground area: flight geography + contingency area (min 10 m) + ground risk buffer sized per the fixed table, 10-60 m (UAS.STS-01.020(1)(c))',
+                 'No uninvolved persons in the operational volume - only involved persons inside the controlled area (UAS.STS-01.020(1)(c), Art. 2(21))',
                  'UA class C5 marked: MTOM max 25 kg, max dimension 3 m, flight termination system (reliable, predictable, independent of the autopilot), selectable speed/height limits, C2 link quality monitoring (Del. Reg. (EU) 2019/945, Part 16)',
-                 'Remote pilot: A1/A3 certificate + STS theoretical exam + STS-01 practical skill training (UAS.sts.01.040)',
+                 'Remote pilot: A1/A3 certificate + STS theoretical exam + STS-01 practical skill training (UAS.STS-01.020(1)(e), (2))',
                  'Operator: operations manual with emergency and contingency procedures, insurance, operational declaration to the competent authority (Art. 5)',
                  'Declaration goes to the NAA of the state of registration; a copy to the NAA of the state of operation - the operation may start once the confirmation of receipt and completeness is issued (Art. 5)',
                  'No C5 UA? The same operation may be run under PDRA-S01 (no class label required, but an operational authorisation instead of a declaration)' ];
     if (scenario === 'STS-02')
-        return [ 'BVLOS, but the UA is in the pilot\'s sight at launch and recovery; max 1 km from the remote pilot, 2 km with airspace observers (UAS.sts.02.010)',
-                 'Sparsely populated environment; controlled ground area with contingency area and ground risk buffer (UAS.sts.02.020)',
-                 'Max height 120 m; flight visibility above 5 km; pre-programmed contingency procedure when beyond 1 km (UAS.sts.02.030)',
+        return [ 'BVLOS, but the UA is in the pilot\'s sight at launch and recovery; max 1 km from the remote pilot, 2 km with airspace observers (UAS.STS-02.020(4)-(6))',
+                 'Sparsely populated environment; controlled ground area with contingency area and ground risk buffer (UAS.STS-02.020(2))',
+                 'Max height 120 m; flight visibility above 5 km; pre-programmed contingency procedure when beyond 1 km (UAS.STS-02.020(3), (5))',
                  'UA class C6 marked: MTOM max 25 kg, max ground speed 50 m/s, programmable operational volume containment, independent flight termination forcing descent, programmable trajectory, continuous C2 link monitoring with alerts for degradation and loss (Del. Reg. (EU) 2019/945, Part 17)',
-                 'Remote pilot: STS theoretical exam + STS-02 practical training; airspace observers trained and briefed (UAS.sts.02.040)',
+                 'Remote pilot: STS theoretical exam + STS-02 practical training; airspace observers trained and briefed (UAS.STS-02.020(7), (9))',
                  'Operator: operations manual with emergency and contingency procedures, insurance, operational declaration to the competent authority (Art. 5)',
                  'Declaration goes to the NAA of the state of registration; a copy to the NAA of the state of operation - the operation may start once the confirmation of receipt and completeness is issued (Art. 5)',
                  'No C6 UA? The same operation may be run under PDRA-S02 (no class label required, but an operational authorisation instead of a declaration)' ];
@@ -172,19 +172,19 @@ function operatorFor(category, sub) {
     if (category === 'none') return [];
     if (category === 'A2')
         return [ 'Register as UAS operator before flying (Art. 14)',
-                 'Remote pilot: A2 certificate of competency - theory exam + self-practical training (Art. 8, UAS.open.060(1)(b))',
+                 'Remote pilot: A2 certificate of competency - theory exam + self-practical training (Art. 8(1), UAS.OPEN.030(2))',
                  'Minimum age 16 unless the EASA Member State allows lower (Art. 9)',
-                 'Mark the UA with the operator registration number (Art. 14(5))' ];
+                 'Mark the UA with the operator registration number (Art. 14(8))' ];
     if (category === 'A1' || category === 'A3')
         return (sub === 'A1-250g')
             ? [ 'Register as UAS operator before flying (Art. 14)',
-                'Below 250 g / C0: read the user manual - no certificate of competency required (Art. 8(2))',
+                'Below 250 g / C0: read the user manual - no certificate of competency required (Art. 8(1), UAS.OPEN.020(4)(a))',
                 'Minimum age 16 unless the EASA Member State allows lower (Art. 9)',
-                'Mark the UA with the operator registration number (Art. 14(5))' ]
+                'Mark the UA with the operator registration number (Art. 14(8))' ]
             : [ 'Register as UAS operator before flying (Art. 14)',
-                'Remote pilot: A1/A3 certificate of competency (online training + exam) required to fly beyond 100 m / above 120 m (Art. 8(2))',
+                'Remote pilot: A1/A3 certificate of competency (online training + exam) - required for A1 with a class C1 UA (UAS.OPEN.020(4)(b)) and for all A3 flights (UAS.OPEN.040(3)) (Art. 8(1))',
                 'Minimum age 16 unless the EASA Member State allows lower (Art. 9)',
-                'Mark the UA with the operator registration number (Art. 14(5))' ];
+                'Mark the UA with the operator registration number (Art. 14(8))' ];
     return [];
 }
 
@@ -200,8 +200,8 @@ function inputSummary(a) {
              row('Overflies assemblies of people: ' + yn(a.overAssemblies), a.overAssemblies),
              row('Drops objects: ' + yn(a.dropObjects), a.dropObjects),
              row('30 m from uninvolved persons: ' + yn(a.uninvolved30m), a.uninvolved30m),
-             row('Low-speed mode (max 5 m/s): ' + yn(a.lowSpeed5ms), a.lowSpeed5ms),
-             row('150 m from assemblies/built-up areas: ' + yn(a.nearAssemblies150m), a.nearAssemblies150m),
+             row('Low-speed mode (max 3 m/s): ' + yn(a.lowSpeed5ms), a.lowSpeed5ms),
+             row('150 m from residential/commercial/industrial/recreational areas: ' + yn(a.nearAssemblies150m), a.nearAssemblies150m),
              row('BVLOS: ' + yn(a.bvlos), a.bvlos),
              row('C5 class marking: ' + yn(a.classC5), a.classC5),
              row('C6 class marking: ' + yn(a.classC6), a.classC6),
@@ -224,7 +224,7 @@ function buildReport(answers, result, stsResult) {
     L.push('=== RESULT ===');
     if (open) L.push('Fits Open subcategory ' + result.category + (result.sub ? ' (' + result.sub + ')' : ''));
     else if (scen) L.push('Fits ' + scen + ' (Specific category)');
-    else L.push('Does not fit the Open category or a standard scenario - a full SORA authorisation is required (Art. 4)');
+    else L.push('Does not fit the Open category or a standard scenario - a full SORA authorisation is required (Art. 5(1)-(2))');
     var rs = result ? result.reasons : [];
     for (var j = 0; j < rs.length; ++j) L.push('- ' + rs[j]);
     L.push('');
@@ -232,7 +232,7 @@ function buildReport(answers, result, stsResult) {
     var conds;
     if (open) conds = conditionsFor(result.category, result.sub);
     else if (scen) conds = stsConditionsFor(scen);
-    else conds = ['Full SORA operational authorisation needed (Art. 4) - contact the competent authority'];
+    else conds = ['Full SORA operational authorisation needed (Art. 5(1)-(2)) - contact the competent authority'];
     for (var k = 0; k < conds.length; ++k) L.push('- ' + conds[k]);
     L.push('');
     L.push('=== UA CLASS REQUIREMENTS ===');
@@ -258,7 +258,7 @@ function buildReport(answers, result, stsResult) {
     var ops;
     if (open) ops = operatorFor(result.category, result.sub);
     else if (scen) ops = stsConditionsFor(scen).slice(4, 7);
-    else ops = ['Operational authorisation application to the competent authority (Art. 4, 7)'];
+    else ops = ['Operational authorisation application to the competent authority (Art. 5, 12)'];
     for (var o = 0; o < ops.length; ++o) L.push('- ' + ops[o]);
     L.push('');
     if (scen && scen.indexOf('STS') === 0) {
@@ -396,13 +396,101 @@ function reportDoc(title, text) {
 
 /* Report container: readable HTML view + copy/plain-text + both downloads. */
 var reportSeq = 0;
+/* Minimal standalone PDF writer (A4, Helvetica): title 15 pt, body
+   10 pt, wrapped lines, page numbers. Pure ASCII via cp1252 octal
+   escapes so the byte length equals the string length and the xref
+   table stays correct - same approach as the app's reqstate.js. */
+function pdfEsc(t) {
+    var s = String(t === undefined || t === null ? '' : t), out = '';
+    for (var i = 0; i < s.length; ++i) {
+        var c = s.charCodeAt(i);
+        if (c === 40 || c === 41 || c === 92) out += '\\' + s.charAt(i);
+        else if (c >= 32 && c < 127) out += s.charAt(i);
+        else if (c === 9 || c === 10 || c === 13) out += ' ';
+        else if (c > 32 && c < 256) { var o = c.toString(8); while (o.length < 3) o = '0' + o; out += '\\' + o; }
+        else out += '?';
+    }
+    return out;
+}
+
+function reportPdf(title, text) {
+    var M = 40, W = 595, H = 842, chars = Math.floor((W - 2 * M) / 5.2);
+    var pages = [], cur = '', y = 0;
+    function draw(x, by, fs, f, s) {
+        cur += 'BT /' + f + ' ' + fs + ' Tf 0 0 0 rg 1 0 0 1 ' + x + ' ' + by +
+               ' Tm (' + pdfEsc(s) + ') Tj ET\n';
+    }
+    function start() { cur = ''; y = H - M - 10; }
+    function flow(s, fs) {
+        if (y - 12 < M + 26) { pages.push(cur); start(); }
+        draw(M, y - fs, fs, 'F1', s);
+        y -= fs + 3.5;
+    }
+    function wrap(t) {
+        var out = [], line = '';
+        String(t).split(' ').forEach(function (w) {
+            while (w.length > chars) {
+                if (line) { out.push(line); line = ''; }
+                out.push(w.slice(0, chars)); w = w.slice(chars);
+            }
+            if ((line + (line ? ' ' : '') + w).length > chars) { out.push(line); line = w; }
+            else line += (line ? ' ' : '') + w;
+        });
+        out.push(line);
+        return out;
+    }
+    start();
+    draw(M, y - 15, 15, 'F2', String(title || 'UAS Guide'));
+    y -= 26;
+    String(text || '').split('\n').forEach(function (l) {
+        wrap(l).forEach(function (wl) { flow(wl, 10); });
+    });
+    pages.push(cur);
+    var n = pages.length;
+    for (var p = 0; p < n; ++p) {
+        var pn = 'Page ' + (p + 1) + ' of ' + n;
+        pages[p] += 'BT /F1 7 Tf 0.45 0.45 0.45 rg 1 0 0 1 ' + M + ' 26 Tm ' +
+                    '(UAS Guide export - advisory guidance only) Tj ET\n';
+        pages[p] += 'BT /F1 7 Tf 0.45 0.45 0.45 rg 1 0 0 1 ' +
+                    (W - M - pn.length * 3.64) + ' 26 Tm (' + pdfEsc(pn) + ') Tj ET\n';
+    }
+    var out = '%PDF-1.4\n', offs = [];
+    function addObj(id, body) {
+        offs[id] = out.length;
+        out += id + ' 0 obj\n' + body + '\nendobj\n';
+    }
+    var kids = [];
+    for (var k = 0; k < n; ++k) kids.push((6 + 2 * k) + ' 0 R');
+    addObj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    addObj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>');
+    addObj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    addObj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    addObj(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>');
+    for (var q = 0; q < n; ++q) {
+        var pid = 6 + 2 * q;
+        addObj(pid, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] ' +
+                    '/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ' + (pid + 1) + ' 0 R >>');
+        addObj(pid + 1, '<< /Length ' + (pages[q].length + 1) + ' >>\nstream\n' + pages[q] + '\nendstream');
+    }
+    var maxId = 5 + 2 * n, xrefPos = out.length;
+    out += 'xref\n0 ' + (maxId + 1) + '\n0000000000 65535 f \n';
+    for (var id = 1; id <= maxId; ++id) {
+        var o = String(offs[id]);
+        while (o.length < 10) o = '0' + o;
+        out += o + ' 00000 n \n';
+    }
+    out += 'trailer\n<< /Size ' + (maxId + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+    return out;
+}
+
 function wireReport(container, text, title) {
     var ttl = title || 'UAS Guide report';
     var id = 'rp' + (++reportSeq);
     container.innerHTML = '<div class="reportView">' + reportToHtml(ttl, text) + '</div>' +
         '<div class="actions"><button class="copyBtn">Copy as text</button>' +
         '<button class="txtBtn">Download .txt</button>' +
-        '<button class="htmlBtn">Download .html</button></div>';
+        '<button class="htmlBtn">Download .html</button>' +
+        '<button class="pdfBtn">Download .pdf</button></div>';
     container.querySelector('.copyBtn').onclick = function () {
         if (navigator.clipboard) navigator.clipboard.writeText(text);
     };
@@ -416,6 +504,12 @@ function wireReport(container, text, title) {
         var a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([reportDoc(ttl, text)], { type: 'text/html' }));
         a.download = 'uas-guide-report.html';
+        a.click();
+    };
+    container.querySelector('.pdfBtn').onclick = function () {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([reportPdf(ttl, text)], { type: 'application/pdf' }));
+        a.download = 'uas-guide-report.pdf';
         a.click();
     };
 }
@@ -1142,6 +1236,47 @@ function recalcFtb() {
     el('fOsoList').innerHTML = h;
 }
 
+/* Collect the FTB result with the fold-out descriptions currently open
+   (mirrors SoraFtbPage.buildLines). DOM order matches FTB_ROUTES and
+   Sora.FTB_OSO, so the texts come from the data arrays. */
+function ftbCollect() {
+    var sails = ['I', 'II', 'III', 'IV'];
+    var s = sails[parseInt(el('fSail').value, 10)] || 'III';
+    var L = ['FTB reliability route (SORA 2.5 Annex E E.3) - demonstration of SAIL ' + s,
+             'Required: at least ' + Sora.ftbHours(s) + ' documented functional test flight hours (95% confidence, rule of three).'];
+    var routes = el('fRoutes').querySelectorAll('details');
+    var i, any = false;
+    for (i = 0; i < routes.length; ++i) if (routes[i].open) { any = true; break; }
+    if (any) {
+        L.push('');
+        L.push('Selected route descriptions:');
+        for (i = 0; i < routes.length; ++i)
+            if (routes[i].open && FTB_ROUTES[i]) { L.push(FTB_ROUTES[i][0]); L.push(FTB_ROUTES[i][1]); }
+    }
+    var osos = el('fOsoList').querySelectorAll('details');
+    var oany = false;
+    for (i = 0; i < osos.length; ++i) if (osos[i].open) { oany = true; break; }
+    if (oany) {
+        L.push('');
+        L.push('Selected FTB alternatives in the OSO tables:');
+        for (i = 0; i < osos.length; ++i)
+            if (osos[i].open && Sora.FTB_OSO[i]) { L.push(Sora.FTB_OSO[i].oso + ' - FTB alternative:'); L.push(Sora.FTB_OSO[i].note); }
+    }
+    var ex = el('fExample').querySelector('details');
+    if (ex && ex.open) {
+        any = true;
+        L.push('');
+        L.push('Example - payload-release (drop) function:');
+        var p = ex.querySelector('p');
+        if (p) L.push(p.textContent);
+    }
+    if (!any && !oany) {
+        L.push('');
+        L.push('(No fold-out descriptions were open when the result was saved.)');
+    }
+    return L;
+}
+
 /* ---------- MUASTA (MuastaPage mirror) ---------- */
 
 function muastaNum(id) { return parseFloat(String(el(id).value).replace(/,/g, '.')) || 0; }
@@ -1519,6 +1654,19 @@ function init() {
 
     /* FTB bindings */
     el('fSail').addEventListener('change', recalcFtb);
+    el('fSaveBtn').onclick = function () {
+        var sails = ['I', 'II', 'III', 'IV'];
+        var s = sails[parseInt(el('fSail').value, 10)] || 'III';
+        saveHistoryItem({ t: new Date().toISOString(),
+            verdict: 'SORA FTB - SAIL ' + s, answers: null });
+        el('fSaveBtn').textContent = 'Saved to history';
+        renderHistory();
+    };
+    el('fRepBtn').onclick = function () {
+        var box = el('fResultBox');
+        wireReport(box, ftbCollect().join('\n'), 'SORA 2.5 - FTB result');
+        box.style.display = '';
+    };
 
     /* MUASTA bindings */
     var muIds = ['muOrgReg', 'muOrgName', 'muOrgOfficer', 'muPocName', 'muPocTel', 'muPocEmail',

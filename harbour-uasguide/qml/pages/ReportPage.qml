@@ -13,6 +13,7 @@ Page {
     id: page
 
     property string reportText: ""
+    property string reportTitle: "UAS Guide - assessment report"
     property string savedPath: ""
     property var checkEntry: null
     property string pdfText: ""
@@ -213,6 +214,32 @@ Page {
                 }
             }
 
+            Button {
+                text: "Save PDF to Documents"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                visible: page.checkEntry === null
+                onClicked: {
+                    var pathPdf = fileio.documentsPath() + "/uas-assessment-" +
+                                  new Date().toISOString().replace(/[:.]/g, "-") + ".pdf"
+                    fileio.text = ReqState.exportTextPdf(page.reportTitle, page.reportText)
+                    page.savedPath = fileio.write(pathPdf) ? pathPdf : ""
+                }
+            }
+
+            Button {
+                text: "Save HTML to Documents"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                visible: page.checkEntry === null
+                onClicked: {
+                    var pathHtml = fileio.documentsPath() + "/uas-assessment-" +
+                                   new Date().toISOString().replace(/[:.]/g, "-") + ".html"
+                    fileio.text = ReqState.exportHtml(page.reportTitle, page.reportText)
+                    page.savedPath = fileio.write(pathHtml) ? pathHtml : ""
+                }
+            }
+
             Label {
                 x: Theme.paddingLarge
                 width: parent.width - 2 * Theme.paddingLarge
@@ -221,7 +248,9 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
                 text: "Saved: " + savedPath + (savedPath.indexOf('.pdf') !== -1
-                        ? " - a finished PDF table that opens everywhere: on the PC, in Nextcloud, on the phone and in any email."
+                        ? " - a finished PDF that opens everywhere: on the PC, in Nextcloud, on the phone and in any email."
+                        : savedPath.indexOf('.html') !== -1
+                        ? " - a finished HTML page that opens in any browser and in Nextcloud."
                         : " - attach it in any email app or copy it to your drive.")
             }
 

@@ -1,17 +1,75 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import "../sora.js" as Sora
+import "../storage.js" as Storage
 
 // FTB reliability route (v0.2.7, JARUS SORA 2.5 Annex E section E.3):
 // how an operator or a vendor proves that the UA - or a specific
 // function such as a payload-release (drop) mechanism - is reliable
 // without full design documentation, and how safe operations over time
 // can justify a higher SAIL. Advisory only; the authority decides.
+// v0.2.34: save the FTB result to the history, including the fold-out
+// descriptions open at the moment of saving, and export it as a report.
 Page {
     id: page
 
     property int sailIdx: 2   // default: SAIL III (0 = I ... 3 = IV)
     property var ftbSails: ['I', 'II', 'III', 'IV']
+    property bool saved: false          // v0.2.34: save button state
+    property var osoOpen: ({})          // v0.2.34: which OSO rows are unfolded
+
+    onSailIdxChanged: page.saved = false
+
+    // v0.2.34: summary lines for the history entry and the report
+    // export. Includes exactly the fold-out descriptions that are
+    // open when the user saves (routes r1/r2/r3, unfolded OSO
+    // alternatives, the drop example).
+    function buildLines() {
+        var sail = ftbSails[sailIdx]
+        var L = []
+        L.push('FTB reliability route (SORA 2.5 Annex E E.3) - demonstration of SAIL ' + sail)
+        L.push('Required: at least ' + Sora.ftbHours(sail) + ' documented functional test flight hours (95% confidence, rule of three).')
+        var any = false
+        if (r1.expanded || r2.expanded || r3.expanded) {
+            any = true
+            L.push('')
+            L.push('Selected route descriptions:')
+            if (r1.expanded) { L.push(r1Label.text); L.push(r1Body.text) }
+            if (r2.expanded) { L.push(r2Label.text); L.push(r2Body.text) }
+            if (r3.expanded) { L.push(r3Label.text); L.push(r3Body.text) }
+        }
+        var osos = []
+        for (var i = 0; i < Sora.FTB_OSO.length; ++i)
+            if (osoOpen[Sora.FTB_OSO[i].oso]) osos.push(Sora.FTB_OSO[i])
+        if (osos.length > 0) {
+            any = true
+            L.push('')
+            L.push('Selected FTB alternatives in the OSO tables:')
+            for (var j = 0; j < osos.length; ++j) {
+                L.push(osos[j].oso + ' - FTB alternative:')
+                L.push(osos[j].note)
+            }
+        }
+        if (exRow.expanded) {
+            any = true
+            L.push('')
+            L.push('Example - payload-release (drop) function:')
+            L.push(exBody.text)
+        }
+        if (!any) {
+            L.push('')
+            L.push('(No fold-out descriptions were open when the result was saved.)')
+        }
+        return L
+    }
+
+    // v0.2.34: same lines wrapped for ReportPage (email / save / copy).
+    function exportText() {
+        var head = [ 'UAS GUIDE - FTB RESULT',
+                     'Generated: ' + new Date().toISOString(),
+                     '' ]
+        return head.concat(buildLines()).join('\n')
+    }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -97,6 +155,7 @@ Page {
                     onClicked: r1.expanded = !r1.expanded
                 }
                 Label {
+                    id: r1Body
                     visible: r1.expanded
                     height: visible ? implicitHeight : 0
                     x: Theme.paddingLarge
@@ -130,6 +189,7 @@ Page {
                     onClicked: r2.expanded = !r2.expanded
                 }
                 Label {
+                    id: r2Body
                     visible: r2.expanded
                     height: visible ? implicitHeight : 0
                     x: Theme.paddingLarge
@@ -163,6 +223,7 @@ Page {
                     onClicked: r3.expanded = !r3.expanded
                 }
                 Label {
+                    id: r3Body
                     visible: r3.expanded
                     height: visible ? implicitHeight : 0
                     x: Theme.paddingLarge
@@ -208,7 +269,10 @@ Page {
                             color: ftbRow.expanded ? Theme.highlightColor : (ftbHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor)
                             text: modelData.oso + " - FTB alternative"
                         }
-                        onClicked: ftbRow.expanded = !ftbRow.expanded
+                        onClicked: {
+                            ftbRow.expanded = !ftbRow.expanded
+                            page.osoOpen[modelData.oso] = ftbRow.expanded
+                        }
                     }
                     Label {
                         visible: ftbRow.expanded
@@ -249,6 +313,7 @@ Page {
                     onClicked: exRow.expanded = !exRow.expanded
                 }
                 Label {
+                    id: exBody
                     visible: exRow.expanded
                     height: visible ? implicitHeight : 0
                     x: Theme.paddingLarge
@@ -267,6 +332,37 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
                 text: "Advisory only. FTB evidence is always agreed with the competent authority case by case; Annex E leaves the modalities of test-based approaches to the authorities."
+            }
+
+            // ------------------------------------------------ v0.2.34: save + export
+
+            Button {
+                text: page.saved ? "Saved to history" : "Save result to history"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: {
+                    Storage.save("SORA FTB - SAIL " + page.ftbSails[page.sailIdx], page.buildLines())
+                    page.saved = true
+                }
+            }
+
+            Button {
+                text: "Export as report"
+                anchors.horizontalCenter: parent.horizontalCenter
+                preferredWidth: Theme.buttonWidthLarge
+                onClicked: pageStack.push("ReportPage.qml",
+                    { reportText: page.exportText(), reportTitle: "UAS GUIDE - FTB RESULT" })
+            }
+
+            Label {
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                visible: page.saved
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Saved with the fold-out descriptions currently open. Find it under 'Previous assessments' on the start page."
             }
         }
     }

@@ -1,6 +1,6 @@
 // Open category classification logic.
 // Mirrors civil Open A1/A2/A3 (Regulation (EU) 2019/947, Annex Part A:
-// UAS.open.020 / UAS.open.030 / UAS.open.040) and the corresponding
+// UAS.OPEN.020 / UAS.OPEN.030 / UAS.OPEN.040) and the corresponding
 // MIL-UAS-OPEN category (EDA Categorization Paper Part B Art. 4).
 // Pure functions only - no Qt imports - so this file can be reused/tested easily.
 
@@ -20,7 +20,7 @@ function massClass(massGrams) {
 //   massGrams: int, maxSpeedMs: number, vlos: bool, maxHeightOk: bool,
 //   overAssemblies: bool, nearAssemblies150m: bool, // can you stay 150m away?
 //   uninvolved30m: bool,   // can you keep 30m lateral from uninvolved persons?
-//   lowSpeed5ms: bool,     // can you fly in low-speed mode (<= 5 m/s)?
+//   lowSpeed5ms: bool,     // can you fly in the C2 low-speed mode (<= 3 m/s)?
 //   dropObjects: bool,     // dropping/disseminating any objects?
 //   bvlos: bool
 // }
@@ -52,7 +52,8 @@ function classify(answers) {
 
     // Determine best-fit subcategory. A2-failure falls through to A3,
     // because A3 permits UA up to 25 kg and has no 30 m person rule
-    // (only the 150 m distance to areas and assemblies, UAS.open.040).
+    // (only the 150 m distance to residential/commercial/industrial/recreational
+    // areas, UAS.OPEN.040(2); assemblies are banned separately by Art. 4(1)(c)).
     if (sub === 'A1-250g')
         return { category: 'A1', sub: sub,
                  reasons: ['May fly close to uninvolved persons, but never over assemblies of people']
@@ -68,26 +69,26 @@ function classify(answers) {
                              .concat(reasons) }
         if (answers.lowSpeed5ms)
             return { category: 'A2', sub: sub,
-                     reasons: ['Low-speed mode (<= 5 m/s) allows 5 m from uninvolved persons']
+                     reasons: ['Low-speed mode (<= 3 m/s) allows 5 m from uninvolved persons']
                              .concat(reasons) }
         // A2 distance cannot be met - try A3 conditions instead.
         if (answers.nearAssemblies150m)
             return { category: 'A3', sub: 'A3-fallback',
                      reasons: ['A2 is not possible, because you have not confirmed you can keep 30 m (or 5 m in low-speed mode) from uninvolved persons',
-                               'A3 conditions apply: fly at least 150 m from residential, commercial, industrial and recreational areas and assemblies, where no uninvolved persons are expected within range']
+                               'A3 conditions apply: fly at least 150 m from residential, commercial, industrial and recreational areas, where no uninvolved persons are expected within range - and never overfly assemblies of people (Art. 4(1)(c))']
                              .concat(reasons) }
         return { category: 'none', sub: sub,
                  reasons: ['You have not confirmed you can keep 30 m (or 5 m in low-speed mode) from uninvolved persons, so A2 is not possible',
-                           'A3 is not possible either, because you have not confirmed you can stay 150 m from assemblies and built-up areas']
+                           'A3 is not possible either, because you have not confirmed you can stay 150 m from residential, commercial, industrial and recreational areas']
                          .concat(reasons) }
     }
     if (sub === 'A3') {
         if (answers.nearAssemblies150m)
             return { category: 'A3', sub: sub,
-                     reasons: ['Fly at least 150 m from residential, commercial, industrial and recreational areas and assemblies, where no uninvolved persons are expected within range']
+                     reasons: ['Fly at least 150 m from residential, commercial, industrial and recreational areas, where no uninvolved persons are expected within range']
                              .concat(reasons) }
         return { category: 'none', sub: sub,
-                 reasons: ['You have not confirmed you can stay 150 m from assemblies and built-up areas, as required by A3']
+                 reasons: ['You have not confirmed you can stay 150 m from residential, commercial, industrial and recreational areas, as required by A3']
                          .concat(reasons) }
     }
     return { category: 'none', sub: sub, reasons: reasons }
