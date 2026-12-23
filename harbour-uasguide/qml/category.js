@@ -500,14 +500,15 @@ var UA_REQ = [
       sections: [
         { title: 'Design-related OSOs per SAIL (Annex E)',
           items: [
-            { req: 'OSO #02: UAS manufactured by a competent and/or proven entity', ref: 'Annex E', mit: 'Show competence with builder logs and training records; a documented maintenance programme can stand in for proven entities' },
-            { req: 'OSO #03: UAS maintained by a competent and/or proven entity', ref: 'Annex E', mit: 'Use a documented maintenance and inspection log for every UA before each test flight' },
-            { req: 'OSO #04: components essential to safe operations designed to an airworthiness design standard - required from SAIL IV (examples: EASA SC Light-UAS, STANAG 4671/4703, JARUS LURS/LUAS)', ref: 'Annex E', mit: 'Below SAIL IV not required; at SAIL IV or above show equivalence via a design review or compensate with the FTB route and operational limits' },
-            { req: 'OSO #05: designed considering system safety and reliability (safety objectives per JARUS AMC RPAS.1309)', ref: 'Annex E', mit: 'Use the FTB route (Annex E.3) or a simplified failure-mode analysis in the test plan' },
-            { req: 'OSO #06: C3 link characteristics appropriate for the operation', ref: 'Annex E', mit: 'Demonstrate the link performance in the intended environment with recorded shakedown flights' },
-            { req: 'OSO #07: conformity check of the UAS configuration', ref: 'Annex E', mit: 'Do the check yourself: configuration record, calibrated sensors and documented modifications' },
-            { req: 'OSO #18: automatic protection of the flight envelope', ref: 'Annex E', mit: 'Restrict the envelope operationally (speed, height, wind limits) and monitor it during the flight test' },
-            { req: 'OSO #23/#24: environmental conditions defined and UA qualified for them (e.g. DO-160)', ref: 'Annex E', mit: 'Set a conservative wind and temperature limit from the shakedown flights and stop outside it' }
+            { req: 'OSO #02: UAS manufactured by a competent and/or proven entity (from SAIL III)', ref: 'Annex E', oso: 2, mit: 'Show competence with builder logs and training records; a documented maintenance programme can stand in for proven entities' },
+            { req: 'OSO #03: UAS maintained by a competent and/or proven entity (all SAIL, level rises with SAIL)', ref: 'Annex E', oso: 3, mit: 'Use a documented maintenance and inspection log for every UA before each test flight' },
+            { req: 'OSO #04: components essential to safe operations designed to an airworthiness design standard - required from SAIL IV (examples: EASA SC Light-UAS, STANAG 4671/4703, JARUS LURS/LUAS)', ref: 'Annex E', oso: 4, mit: 'Below SAIL IV not required; at SAIL IV or above show equivalence via a design review or compensate with the FTB route and operational limits' },
+            { req: 'OSO #05: designed considering system safety and reliability - from SAIL III; novel or complex designs must be assessed already at SAIL II (Table 14 footnote c)', ref: 'Annex E', oso: 5, mit: 'Use the FTB route (Annex E.3) or a simplified failure-mode analysis in the test plan' },
+            { req: 'OSO #06: C3 link characteristics appropriate for the operation (from SAIL II)', ref: 'Annex E', oso: 6, mit: 'Demonstrate the link performance in the intended environment with recorded shakedown flights' },
+            { req: 'OSO #07: conformity check of the UAS configuration (all SAIL, level rises with SAIL)', ref: 'Annex E', oso: 7, mit: 'Do the check yourself: configuration record, calibrated sensors and documented modifications' },
+            { req: 'OSO #18: automatic protection of the flight envelope (from SAIL III)', ref: 'Annex E', oso: 18, mit: 'Restrict the envelope operationally (speed, height, wind limits) and monitor it during the flight test' },
+            { req: 'OSO #23: environmental conditions for safe operations defined, measurable and adhered to (all SAIL)', ref: 'Annex E', oso: 23, mit: 'Set a conservative wind and temperature limit from the shakedown flights and stop outside it' },
+            { req: 'OSO #24: UA designed and qualified for adverse environmental conditions, e.g. DO-160 (from SAIL III)', ref: 'Annex E', oso: 24, mit: 'Qualification test data, or conservative operational limits plus FTB hours agreed with the authority' }
           ] },
         { title: 'Containment and documentation',
           items: [
@@ -600,6 +601,8 @@ function reqSections(entry, d) {
             var o = { req: sec.items[i].req, ref: sec.items[i].ref, s: s, i: i }
             if (sec.items[i].mit)
                 o.mit = sec.items[i].mit
+            if (sec.items[i].oso !== undefined)
+                o.oso = sec.items[i].oso
             items.push(o)
         }
         out.push({ title: sec.title, items: items })

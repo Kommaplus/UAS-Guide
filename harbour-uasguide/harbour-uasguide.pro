@@ -19,6 +19,7 @@ SOURCES += src/harbour-uasguide.cpp \
 HEADERS += src/fileio.h
 
 DISTFILES += qml/cover/CoverPage.qml \
+    qml/aureq.js \
     qml/pages/MainPage.qml \
     qml/pages/MatchPage.qml \
     qml/pages/MatchReqPage.qml \
@@ -35,6 +36,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/SoraSailPage.qml \
     qml/pages/SoraFtbPage.qml \
     qml/pages/MuastaPage.qml \
+    qml/pages/UaReqPage.qml \
     qml/pages/FigureItem.qml \
     qml/pages/FigurePage.qml \
     qml/pages/FoldNote.qml \
@@ -51,8 +53,9 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/muasta.js \
     qml/reqstate.js \
     qml/storage.js \
+    qml/uareq.js \
     rpm/harbour-uasguide.yaml \
-    harbour-uasguide.desktop
+    harbour-uasguide.desktop \
 
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 

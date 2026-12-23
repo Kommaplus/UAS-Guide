@@ -534,6 +534,45 @@ var OSO_DESC = {
     24: 'Covers the UAS design and qualification for adverse environmental conditions: wind, precipitation, temperature extremes. Evidence: design data, qualification test results.'
 }
 
+// SAIL applicability of an OSO as text, grouped by consecutive equal
+// levels, e.g. OSO #05 -> NR (SAIL I-II), Low (SAIL III), Medium (SAIL IV), High (SAIL V-VI). NR = not required.
+var OSO_LEVEL_LABEL = { NR: 'NR', L: 'Low', M: 'Medium', H: 'High' };
+function osoLevelsText(id) {
+    for (var i = 0; i < OSOS.length; i++) {
+        if (OSOS[i].id !== id) continue;
+        var lv = OSOS[i].levels, out = [], s = 0;
+        for (var k = 1; k <= lv.length; k++) {
+            if (k === lv.length || lv[k] !== lv[s]) {
+                var range = (s === k - 1) ? ('SAIL ' + SAIL_ORDER[s]) : ('SAIL ' + SAIL_ORDER[s] + '-' + SAIL_ORDER[k - 1]);
+                out.push((OSO_LEVEL_LABEL[lv[s]] || lv[s]) + ' (' + range + ')');
+                s = k;
+            }
+        }
+        return out.join(', ');
+    }
+    return '';
+}
+
+/* Robustness level code of an OSO at a SAIL index (0-5); '' if unknown. */
+function osoLevelAt(id, sailIdx) {
+    for (var i = 0; i < OSOS.length; i++) {
+        if (OSOS[i].id === id)
+            return (sailIdx >= 0 && sailIdx < OSOS[i].levels.length) ? OSOS[i].levels[sailIdx] : '';
+    }
+    return '';
+}
+
+/* Relevance of an OSO at a given SAIL (string 'I'..'VI'), for the
+   checklist: 'Not required at SAIL II (NR)' / 'At SAIL III: Low robustness'. */
+function osoRelevanceText(id, sail) {
+    var idx = SAIL_ORDER.indexOf(sail);
+    if (idx < 0) return '';
+    var lv = osoLevelAt(id, idx);
+    if (lv === '') return '';
+    if (lv === 'NR') return 'Not required at SAIL ' + sail + ' (NR)';
+    return 'At SAIL ' + sail + ': ' + (OSO_LEVEL_LABEL[lv] || lv) + ' robustness';
+}
+
 // Full pipeline. a = all wizard answers (see SoraOpPage/SoraGroundPage/
 // SoraAirPage). Returns everything the result page and the application
 // builder need.

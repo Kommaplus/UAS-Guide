@@ -3,6 +3,8 @@ import Sailfish.Silica 1.0
 import "../category.js" as Category
 import "../reqstate.js" as ReqState
 import "../storage.js" as Storage
+import "../sora.js" as Sora
+import "../droneprofile.js" as DroneProfile
 
 // Technical UA requirements per found category (v0.2.14): what the
 // manufacturer must document, with precise references. Only the
@@ -32,6 +34,9 @@ Page {
     property string mirDrone: ''
     property int stateRev: 0
     property bool newDroneOpen: false
+    // Target SAIL for the OSO relevance lines (v0.2.35): shared via the
+    // drone profile, so the choice follows the drone across pages.
+    property string targetSail: ''
 
     SilicaFlickable {
         anchors.fill: parent
@@ -104,6 +109,46 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
                 text: "Keep this checklist per drone: pick one from your fleet, or add a new one. Each drone keeps its own answers and evidence on this phone, and its export says which drone it is for. 'No specific drone' is the shared checklist."
+            }
+
+            ComboBox {
+                id: sailBox
+                visible: page.verdictId === 'SORA'
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                label: "Aiming at SAIL (OSO relevance):"
+                menu: ContextMenu {
+                    MenuItem {
+                        text: "Unknown / decide later"
+                        onClicked: { page.targetSail = ''; DroneProfile.unset('targetSail') }
+                    }
+                    Repeater {
+                        model: ['SAIL I', 'SAIL II', 'SAIL III', 'SAIL IV', 'SAIL V', 'SAIL VI']
+                        MenuItem {
+                            text: modelData
+                            onClicked: {
+                                page.targetSail = modelData.charAt(5)
+                                DroneProfile.set('targetSail', page.targetSail)
+                            }
+                        }
+                    }
+                }
+                Component.onCompleted: {
+                    if (DroneProfile.has('targetSail'))
+                        page.targetSail = DroneProfile.get('targetSail')
+                    var idx = ['I', 'II', 'III', 'IV', 'V', 'VI'].indexOf(page.targetSail)
+                    if (idx >= 0) sailBox.currentIndex = idx + 1
+                }
+            }
+
+            Label {
+                visible: page.verdictId === 'SORA'
+                x: Theme.paddingLarge
+                width: parent.width - 2 * Theme.paddingLarge
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "Pick the SAIL you are aiming at: each design-related OSO then shows whether it is required at that SAIL and at which robustness level. The full applicability is shown under every OSO row."
             }
 
             Column {
@@ -216,6 +261,35 @@ Page {
                                 font.pixelSize: Theme.fontSizeExtraSmall
                                 color: Theme.secondaryColor
                                 text: modelData.ref
+                            }
+                            // SAIL applicability for OSO rows, from the OSOS
+                            // table in sora.js (single source of truth)
+                            Label {
+                                visible: typeof modelData.oso !== "undefined"
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                wrapMode: Text.Wrap
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                color: Theme.secondaryColor
+                                text: typeof modelData.oso !== "undefined"
+                                      ? "SAIL applicability: " + Sora.osoLevelsText(modelData.oso)
+                                      : ""
+                            }
+                            // Relevance at the target SAIL: required rows are
+                            // highlighted, not-required rows dimmed
+                            Label {
+                                visible: page.targetSail !== '' && typeof modelData.oso !== "undefined"
+                                x: Theme.paddingLarge
+                                width: parent.width - 2 * Theme.paddingLarge
+                                wrapMode: Text.Wrap
+                                font.pixelSize: Theme.fontSizeExtraSmall
+                                font.bold: true
+                                color: Sora.osoLevelAt(modelData.oso,
+                                            ['I', 'II', 'III', 'IV', 'V', 'VI'].indexOf(page.targetSail)) === 'NR'
+                                        ? Theme.secondaryColor : Theme.highlightColor
+                                text: page.targetSail !== '' && typeof modelData.oso !== "undefined"
+                                      ? Sora.osoRelevanceText(modelData.oso, page.targetSail)
+                                      : ""
                             }
                             Label {
                                 x: Theme.paddingLarge

@@ -147,6 +147,12 @@ Page {
             }
 
             Button {
+                text: "Technical requirements for the UA"
+                width: parent.width
+                onClicked: pageStack.push("UaReqPage.qml")
+            }
+
+            Button {
                 text: "About"
                 width: parent.width
                 onClicked: pageStack.push("AboutPage.qml")

@@ -7,7 +7,7 @@
 'use strict';
 
 var QML_BASE = 'harbour-uasguide/qml/';
-var Logic = null, Cat = null, Sora = null, Muasta = null, ReqState = null;
+var Logic = null, Cat = null, Sora = null, Muasta = null, ReqState = null, UaReq = null;
 
 /* ---------- shared-logic loader (single source of truth) ---------- */
 
@@ -30,12 +30,13 @@ function initModules() {
                      'ARC_LABELS', 'OSOS', 'OSO_DESC', 'FTB_OSO', 'ftbHours', 'containmentTable',
                      'limitLabel', 'computeIgrc', 'finalGrc', 'mitigationWarnings', 'initialArc',
                      'residualArc', 'residualArcNote', 'tmpr', 'adjacentAreaKm', 'mitigationLine',
-                     'opVolumeDims', 'opVolumeWarnings']],
+                     'opVolumeDims', 'opVolumeWarnings', 'osoLevelsText', 'osoLevelAt', 'osoRelevanceText']],
         ['muasta.js', ['MUASTA_UAV_TYPES', 'MUASTA_CATEGORIES', 'MUASTA_DOC', 'docApplies',
                        'kineticEnergyJ', 'round1', 'muastaText']],
         ['reqstate.js', ['statusOf', 'setStatus', 'cycleStatus', 'setEvidence', 'getEvidence',
                          'setDrone', 'droneName', 'loadDrone', 'forgetDrone', 'droneJson',
-                         'countChecked', 'countOk', 'countTotal', 'exportText', 'cur']]
+                         'countChecked', 'countOk', 'countTotal', 'exportText', 'cur']],
+        ['uareq.js', ['UA_REQ', 'reqLines']]
     ];
     return Promise.all(files.map(function (f) {
         return fetch(QML_BASE + f[0]).then(function (r) {
@@ -45,7 +46,7 @@ function initModules() {
             return loadModule(t, f[1]);
         });
     })).then(function (mods) {
-        Logic = mods[0]; Cat = mods[1]; Sora = mods[2]; Muasta = mods[3]; ReqState = mods[4];
+        Logic = mods[0]; Cat = mods[1]; Sora = mods[2]; Muasta = mods[3]; ReqState = mods[4]; UaReq = mods[5];
     });
 }
 
@@ -597,6 +598,22 @@ function renderHistory() {
     }).join('');
 }
 
+/* ---------- Technical requirements for the UA (static reference tab) ---------- */
+
+function renderUaReq() {
+    var box = el('uaReqBox');
+    if (!UaReq) return;
+    box.innerHTML = UaReq.UA_REQ.map(function (s) {
+        return '<h4>' + esc(s.title) + '</h4>' +
+            '<p class="intro">' + esc(s.intro) + '</p>' +
+            '<ul class="conds">' + s.items.map(function (it) {
+                return '<li><b>' + esc(it.ref) + '</b>: ' + esc(it.text) +
+                    (it.oso ? '<br><span class="small"><i>SAIL applicability: ' +
+                        esc(Sora.osoLevelsText(it.oso)) + '</i></span>' : '') + '</li>';
+            }).join('') + '</ul>';
+    }).join('');
+}
+
 /* ---------- Operational volume diagram (SORA Main Body Figure 2) ---------- */
 
 /* Schematic top view + side view of the operational volume, ground risk
@@ -906,6 +923,17 @@ function renderReqPanel(verdictId, matchData) {
          '<button id="reqDelDrone">Remove current</button></div>' +
          '<p class="small">Keep this checklist per drone: each drone keeps its own answers and evidence in this browser, and the export says which drone it is for. \'No specific drone\' is the shared checklist.</p>';
 
+    if (verdictId === 'SORA') {
+        var ts = lsJson('uasguide_req_sail', null) || '';
+        var sailOpts = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+        h += '<label class="field" for="reqSailSel">Aiming at SAIL (OSO relevance):</label>' +
+             '<select id="reqSailSel">' + sailOpts.map(function (s) {
+                 return '<option value="' + s + '"' + (s === ts ? ' selected' : '') + '>' +
+                     (s === '' ? 'Unknown / decide later' : 'SAIL ' + s) + '</option>';
+             }).join('') + '</select>' +
+             '<p class="small">Pick the SAIL you are aiming at: each design-related OSO then shows whether it is required at that SAIL and at which robustness level. The full applicability is shown under every OSO row.</p>';
+    }
+
     if (notes.length) h += '<p class="note">' + notes.map(esc).join('<br>') + '</p>';
 
     h += '<p class="reqcount" id="reqCount"></p>' +
@@ -918,6 +946,13 @@ function renderReqPanel(verdictId, matchData) {
     renderReqItems(entry, secs, matchData);
 
     el('reqDroneSel').onchange = function () { selectDrone(el('reqDroneSel').value, verdictId, matchData); };
+    if (verdictId === 'SORA') {
+        el('reqSailSel').onchange = function () {
+            var s = el('reqSailSel').value;
+            if (s) lsSet('uasguide_req_sail', JSON.stringify(s)); else lsDel('uasguide_req_sail');
+            renderReqItems(entry, secs, matchData);
+        };
+    }
     el('reqAddDrone').onclick = function () {
         var nm = el('reqNewDrone').value.trim();
         if (!nm) return;
@@ -959,6 +994,7 @@ function selectDrone(name, verdictId, matchData) {
 
 function renderReqItems(entry, secs, matchData) {
     var h = '';
+    var sailSel = el('reqSailSel') ? el('reqSailSel').value : '';
     secs.forEach(function (sec) {
         h += '<h5>' + esc(sec.title) + '</h5>';
         sec.items.forEach(function (it) {
@@ -968,6 +1004,15 @@ function renderReqItems(entry, secs, matchData) {
                  '<div class="reqtext"><strong>' + esc(it.req) + '</strong> <em>' + esc(it.ref) + '</em>' +
                  (st === 'missing' && it.mit !== undefined ? '<br><span class="small">If not complied: ' + esc(it.mit) + '</span>' : '') +
                  (st === 'ok' ? '<br><span class="small">Still needed: documentation proving this - a measurement, test record or appendix.</span>' : '') +
+                 (it.oso !== undefined
+                     ? '<br><span class="small">SAIL applicability: ' + esc(Sora.osoLevelsText(it.oso)) + '</span>' +
+                       (Sora.osoRelevanceText(it.oso, sailSel)
+                           ? '<br><span class="small"' +
+                             (Sora.osoRelevanceText(it.oso, sailSel).indexOf('Not required') === 0
+                                 ? ' style="color:var(--mut)"' : '') +
+                             '><b>' + esc(Sora.osoRelevanceText(it.oso, sailSel)) + '</b></span>'
+                           : '')
+                     : '') +
                  '</div>' +
                  '<div class="status st-' + st + '">' +
                  (st === 'doc' ? 'DOCUMENTED' : st === 'ok' ? 'COMPLIED - met in practice, documentation still missing' : 'NOT COMPLIED') +
@@ -1510,6 +1555,7 @@ function resetAllTabs() {
     lsDel('uasguide_sora_input');
     lsDel('uasguide_muasta_input');
     lsDel('uasguide_muasta_docs');
+    lsDel('uasguide_req_sail');
     resetOpenAnswers();
     resetSoraAnswers();
     el('openResult').innerHTML = '';
@@ -1527,7 +1573,7 @@ function resetAllTabs() {
 
 
 
-var TABS = ['open', 'match', 'sora', 'ftb', 'muasta', 'about'];
+var TABS = ['open', 'match', 'sora', 'ftb', 'muasta', 'uareq', 'about'];
 
 function showTab(name) {
     TABS.forEach(function (t) {
@@ -1549,6 +1595,7 @@ function init() {
             if (t === 'sora') recalcSora();
             if (t === 'ftb') recalcFtb();
             if (t === 'muasta') recalcMuasta();
+            if (t === 'uareq') renderUaReq();
         };
     });
     el('oRun').onclick = runOpenCheck;
@@ -1718,6 +1765,7 @@ function init() {
     }).join('');
     el('fExample').innerHTML = '<details class="ladder"><summary>A UA that releases its payload mid-flight</summary><p class="small">The operator cannot get a safety analysis of the release mechanism from the vendor. FTB route: the vendor flies 3,000 documented hours with the release mechanism operating across the full intended envelope - including the drop itself - with no loss of control and no containment breach, and issues an FTB design appraisal. The operator flies under the same procedures, trains the crew accordingly, maintains per the designer\'s instructions and confirms the unit matches the tested configuration. With hours proportionate to SAIL III, the assurance criteria of OSO #08, #16, #20 and #24 are met at the level corresponding to SAIL III, and the OSO #04 design-standard requirement does not apply (it starts at SAIL IV). The authority decides the final acceptance.</p></details>';
 
+    renderUaReq();
     renderHistory();
     recalcMatch();
     recalcSora();
