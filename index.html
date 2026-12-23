@@ -108,63 +108,74 @@ footer a { color: var(--acc); }
    v0.2.35: the page-load fly-across delivery animation was replaced by a
    more realistic quadcopter that stays in the corner; only the props
    spin and the drone bobs gently. */
-#flyDrone { position: fixed; top: 14px; right: 16px; width: 112px; height: 76px;
+#flyDrone { position: fixed; top: 14px; right: 16px; width: 112px; height: 78px;
             z-index: 99; pointer-events: none; opacity: .95;
             filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
 #flyDrone .bob { animation: droneBob 2.4s ease-in-out infinite alternate; }
 #flyDrone .rotor { animation: rotorSpin .13s linear infinite; transform-origin: center; }
 @keyframes droneBob { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @keyframes rotorSpin { 0% { transform: scaleX(1); } 50% { transform: scaleX(.4); } 100% { transform: scaleX(1); } }
-@media (max-width: 560px) { #flyDrone { width: 84px; height: 57px; top: 10px; right: 10px; } }
+@media (max-width: 560px) { #flyDrone { width: 84px; height: 59px; top: 10px; right: 10px; } }
 @media (prefers-reduced-motion: reduce) { #flyDrone .bob, #flyDrone .rotor { animation: none; } }
 </style>
 </head>
 <body>
 <div id="flyDrone" aria-hidden="true">
-  <svg viewBox="0 0 120 80" width="100%" height="100%">
+  <svg viewBox="0 0 120 84" width="100%" height="100%">
     <defs>
       <linearGradient id="dBody" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#43566a"/>
-        <stop offset=".4" stop-color="#1c2a38"/>
-        <stop offset="1" stop-color="#0a121a"/>
+        <stop offset="0" stop-color="#39434e"/>
+        <stop offset=".35" stop-color="#14181d"/>
+        <stop offset="1" stop-color="#05080b"/>
       </linearGradient>
       <linearGradient id="dProp" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stop-color="#085a75" stop-opacity="0"/>
         <stop offset=".5" stop-color="#0f8db8" stop-opacity=".75"/>
         <stop offset="1" stop-color="#085a75" stop-opacity="0"/>
       </linearGradient>
+      <linearGradient id="dPay" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2a2f36"/>
+        <stop offset="1" stop-color="#0c0f13"/>
+      </linearGradient>
     </defs>
     <!-- ground shadow -->
-    <ellipse cx="60" cy="73" rx="34" ry="4.5" fill="rgba(0,0,0,.3)"/>
+    <ellipse cx="60" cy="77" rx="34" ry="4.5" fill="rgba(0,0,0,.3)"/>
     <g class="bob">
       <!-- arms -->
-      <path d="M60 31 L24 17 M60 31 L96 17" stroke="#101b26" stroke-width="6" stroke-linecap="round"/>
-      <path d="M60 29.5 L24 15.5 M60 29.5 L96 15.5" stroke="#3a5065" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M60 31 L24 17 M60 31 L96 17" stroke="#0a0e12" stroke-width="6" stroke-linecap="round"/>
+      <path d="M60 29.5 L24 15.5 M60 29.5 L96 15.5" stroke="#39434e" stroke-width="1.6" stroke-linecap="round"/>
       <!-- motor pods (left and right, in profile) -->
-      <rect x="17" y="10" width="14" height="13" rx="4" fill="url(#dBody)" stroke="#4a688a" stroke-width="1.3"/>
-      <rect x="89" y="10" width="14" height="13" rx="4" fill="url(#dBody)" stroke="#4a688a" stroke-width="1.3"/>
-      <path d="M19 12.5 h10 M91 12.5 h10" stroke="#5d7fa3" stroke-width="1.2" opacity=".9"/>
+      <rect x="17" y="10" width="14" height="13" rx="4" fill="url(#dBody)" stroke="#4a5766" stroke-width="1.3"/>
+      <rect x="89" y="10" width="14" height="13" rx="4" fill="url(#dBody)" stroke="#4a5766" stroke-width="1.3"/>
+      <path d="M19 12.5 h10 M91 12.5 h10" stroke="#5d6b7a" stroke-width="1.2" opacity=".9"/>
       <!-- spinning props, edge-on with motion blur -->
       <g class="rotor"><ellipse cx="24" cy="8.5" rx="18" ry="2.6" fill="url(#dProp)"/></g>
       <g class="rotor"><ellipse cx="96" cy="8.5" rx="18" ry="2.6" fill="url(#dProp)"/></g>
-      <!-- fuselage in profile -->
+      <!-- black fuselage in profile -->
       <path d="M38 31 Q38 21 50 20 L72 20 Q84 21 84 31 Q84 43 72 43.5 L50 43.5 Q38 43 38 31 Z"
-            fill="url(#dBody)" stroke="#4a688a" stroke-width="1.5"/>
+            fill="url(#dBody)" stroke="#4a5766" stroke-width="1.5"/>
       <!-- battery ridge on top -->
-      <path d="M50 20 Q50 14 58 13.5 L64 13.5 Q72 14 72 20 Z" fill="#141f2a" stroke="#3a5065" stroke-width="1.2"/>
+      <path d="M50 20 Q50 14 58 13.5 L64 13.5 Q72 14 72 20 Z" fill="#0a0e12" stroke="#39434e" stroke-width="1.2"/>
       <!-- cooling vents -->
-      <path d="M68 26 h9 M68 30 h9 M68 34 h9" stroke="#0a121a" stroke-width="1.8" stroke-linecap="round"/>
-      <!-- rear status light -->
-      <circle cx="41" cy="31" r="1.8" fill="#ff5a4e"/>
+      <path d="M68 26 h9 M68 30 h9 M68 34 h9" stroke="#05080b" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- red status light, rear -->
+      <circle cx="41" cy="31" r="1.8" fill="#ff3b2f"/>
+      <circle cx="41" cy="31" r="3.2" fill="#ff3b2f" opacity=".25"/>
       <!-- gimbal arm + camera at the nose (facing right) -->
-      <path d="M74 43 L74 47" stroke="#2e4152" stroke-width="3.4" stroke-linecap="round"/>
-      <rect x="68" y="46" width="17" height="13" rx="3.5" fill="#0d1826" stroke="#4a688a" stroke-width="1.3"/>
-      <circle cx="83" cy="52.5" r="4" fill="#050b10" stroke="#58d7ff" stroke-width="1.5"/>
-      <circle cx="84.2" cy="51.3" r="1.1" fill="#9fd4e8" opacity=".85"/>
+      <path d="M76 43 L76 47" stroke="#2a333c" stroke-width="3.4" stroke-linecap="round"/>
+      <rect x="70" y="46" width="17" height="13" rx="3.5" fill="#0a0e12" stroke="#4a5766" stroke-width="1.3"/>
+      <circle cx="85" cy="52.5" r="4" fill="#050b10" stroke="#58d7ff" stroke-width="1.5"/>
+      <circle cx="86.2" cy="51.3" r="1.1" fill="#9fd4e8" opacity=".85"/>
+      <!-- payload mounted under the body -->
+      <path d="M50 43.5 L50 47 M70 43.5 L70 47" stroke="#2a333c" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="46" y="47" width="28" height="16" rx="2.5" fill="url(#dPay)" stroke="#4a5766" stroke-width="1.4"/>
+      <path d="M46 52.5 h28" stroke="#4a5766" stroke-width="1.2" opacity=".8"/>
+      <rect x="52" y="55" width="16" height="6" rx="1.5" fill="#05080b" stroke="#2a333c" stroke-width="1"/>
+      <circle cx="60" cy="58" r="1.3" fill="#58d7ff" opacity=".9"/>
       <!-- landing skids -->
-      <path d="M47 43.5 L42 63 M75 43.5 L80 63" stroke="#101b26" stroke-width="2.8" stroke-linecap="round"/>
-      <path d="M29 63 L57 63 M65 63 L93 63" stroke="#1c2a38" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M29 61.6 L57 61.6 M65 61.6 L93 61.6" stroke="#3a5065" stroke-width="1" stroke-linecap="round" opacity=".8"/>
+      <path d="M44 43.5 L38 67 M78 43.5 L84 67" stroke="#0a0e12" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M26 67 L54 67 M68 67 L96 67" stroke="#141a20" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M26 65.6 L54 65.6 M68 65.6 L96 65.6" stroke="#39434e" stroke-width="1" stroke-linecap="round" opacity=".8"/>
     </g>
   </svg>
 </div>
