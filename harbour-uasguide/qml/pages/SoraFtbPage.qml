@@ -23,6 +23,14 @@ Page {
     // v0.2.34: summary lines for the history entry and the report
     // export. Includes exactly the fold-out descriptions that are
     // open when the user saves (routes r1/r2/r3, unfolded OSO
+    // v0.2.35: original OSO heading (Main Body Table 14) for the FTB rows
+    function osoTitle(name) {
+        var id = parseInt(name.replace('OSO #', ''), 10)
+        for (var i = 0; i < Sora.OSOS.length; ++i)
+            if (Sora.OSOS[i].id === id) return Sora.OSOS[i].text
+        return ''
+    }
+
     // alternatives, the drop example).
     function buildLines() {
         var sail = ftbSails[sailIdx]
@@ -46,7 +54,7 @@ Page {
             L.push('')
             L.push('Selected FTB alternatives in the OSO tables:')
             for (var j = 0; j < osos.length; ++j) {
-                L.push(osos[j].oso + ' - FTB alternative:')
+                L.push(osos[j].oso + ' - ' + osoTitle(osos[j].oso) + ':')
                 L.push(osos[j].note)
             }
         }
@@ -245,15 +253,30 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
-                text: "Tap an OSO to see what its FTB alternative criterion covers (all up to SAIL IV):"
+                text: "Tap an OSO to see how the FTB route applies to it (all up to SAIL IV):"
             }
-
             Repeater {
                 model: Sora.FTB_OSO
                 Column {
                     id: ftbRow
                     width: parent.width
                     property bool expanded: false
+                    Label {
+                        // Route group subtitle, shown on the first OSO of each group
+                        visible: index === 0 || Sora.FTB_OSO[index - 1].route !== modelData.route
+                        height: visible ? implicitHeight : 0
+                        x: Theme.paddingLarge
+                        width: parent.width - 2 * Theme.paddingLarge
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        font.bold: true
+                        color: Theme.highlightColor
+                        text: ({
+                            criterion: "1. Explicit FTB alternative criteria (Annex E 2.5 OSO tables): FTB flight hours proportionate to the SAIL replace the criterion (30/300/3,000/30,000 h at 95% confidence, up to SAIL IV).",
+                            induced: "2. Induced failure tests (Annex E E.3(c)(iii)): no alternative criterion in the OSO table itself - induced failure tests can help demonstrate compliance, accepted case-by-case by the authority.",
+                            none: "3. No FTB route in Annex E 2.5: FTB flight hours cannot replace these objectives - the note states the evidence that applies instead."
+                        })[modelData.route] || ''
+                    }
 
                     BackgroundItem {
                         id: ftbHeader
@@ -267,7 +290,7 @@ Page {
                             wrapMode: Text.Wrap
                             font.pixelSize: Theme.fontSizeSmall
                             color: ftbRow.expanded ? Theme.highlightColor : (ftbHeader.pressed ? Theme.secondaryHighlightColor : Theme.primaryColor)
-                            text: modelData.oso + " - FTB alternative"
+                            text: modelData.oso + " - " + osoTitle(modelData.oso)
                         }
                         onClicked: {
                             ftbRow.expanded = !ftbRow.expanded

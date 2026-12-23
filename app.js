@@ -1269,15 +1269,31 @@ var FTB_ROUTES = [
      'Start with a lower-SAIL approval, then use demonstrated reliability to expand it - e.g. SAIL II over up to 500 people/km2, and after 3,000 hours with no loss of control the authority may allow SAIL III over up to 5,000 people/km2 under otherwise identical conditions. Conditions: representative operating conditions (no new strategic or tactical mitigations), the next band introduces no new or unique hazards (or they are mitigated by test/analysis), the reliability is demonstrated at the higher SAIL, and the configuration is unchanged. Hours may be accumulated between operators if configuration, procedures and training are equivalent. Expanded operating conditions beyond that still need designer testing.']
 ];
 
+/* v0.2.35: original OSO heading (Main Body Table 14) for the FTB rows */
+function osoTitle(name) {
+    var id = parseInt(name.replace('OSO #', ''), 10);
+    for (var i = 0; i < Sora.OSOS.length; ++i)
+        if (Sora.OSOS[i].id === id) return Sora.OSOS[i].text;
+    return '';
+}
+
 function recalcFtb() {
     var sails = ['I', 'II', 'III', 'IV'];
     var s = sails[parseInt(el('fSail').value, 10)];
     el('fHours').textContent = 'At least ' + Sora.ftbHours(s) + ' functional test flight hours for SAIL ' + s + '.';
     el('fHoursNote').textContent = 'The hours must be flown with no failure of the UAS or of any external system supporting the operation (95% confidence, rule of three). Any loss of control during the campaign requires a root cause analysis - and may restart the test from zero if the design has to change.';
-    var h = Sora.FTB_OSO.map(function (o) {
-        return '<details class="ladder"><summary>' + esc(o.oso + ' - FTB alternative') + '</summary>' +
-               '<p class="small">' + esc(o.note) + '</p></details>';
-    }).join('');
+    var routeHeads = {
+        criterion: '<p class="small"><b>1. Explicit FTB alternative criteria (Annex E 2.5 OSO tables):</b> FTB flight hours proportionate to the SAIL replace the criterion (30/300/3,000/30,000 h at 95% confidence, up to SAIL IV).</p>',
+        induced: '<p class="small"><b>2. Induced failure tests (Annex E E.3(c)(iii)):</b> no alternative criterion in the OSO table itself - induced failure tests can help demonstrate compliance, accepted case-by-case by the authority.</p>',
+        none: '<p class="small"><b>3. No FTB route in Annex E 2.5:</b> FTB flight hours cannot replace these objectives - the note states the evidence that applies instead.</p>'
+    };
+    var h = '';
+    Sora.FTB_OSO.forEach(function (o, i) {
+        if (i === 0 || Sora.FTB_OSO[i - 1].route !== o.route)
+            h += routeHeads[o.route] || '';
+        h += '<details class="ladder"><summary>' + esc(o.oso + ' - ' + osoTitle(o.oso)) + '</summary>' +
+             '<p class="small">' + esc(o.note) + '</p></details>';
+    });
     el('fOsoList').innerHTML = h;
 }
 
@@ -1305,7 +1321,7 @@ function ftbCollect() {
         L.push('');
         L.push('Selected FTB alternatives in the OSO tables:');
         for (i = 0; i < osos.length; ++i)
-            if (osos[i].open && Sora.FTB_OSO[i]) { L.push(Sora.FTB_OSO[i].oso + ' - FTB alternative:'); L.push(Sora.FTB_OSO[i].note); }
+            if (osos[i].open && Sora.FTB_OSO[i]) { L.push(Sora.FTB_OSO[i].oso + ' - ' + osoTitle(Sora.FTB_OSO[i].oso) + ':'); L.push(Sora.FTB_OSO[i].note); }
     }
     var ex = el('fExample').querySelector('details');
     if (ex && ex.open) {

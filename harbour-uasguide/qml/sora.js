@@ -1046,18 +1046,44 @@ function ftbHours(sail) {
     return FTB_HOURS[sail] === undefined ? null : FTB_HOURS[sail]
 }
 
-// OSOs whose Annex E criteria have an FTB alternative (all valid up to
-// SAIL IV included). note = what the FTB evidence replaces.
+// OSOs and the FTB (functional test-based) route per Annex E 2.5 (verified
+// 22.12.2026). route: 'criterion' = explicit alternative criterion in the OSO
+// table; 'induced' = induced failure tests per E.3(c)(iii), case-by-case;
+// 'none' = no FTB route in Annex E 2.5, note says what applies instead.
 var FTB_OSO = [
-    { oso: 'OSO #04',
+    { oso: 'OSO #04', route: 'criterion',
       note: 'SAIL IV only: 30,000 FTB flight hours per E.3(c) or E.3(d) can replace the Airworthiness Design Standard (ADS) criterion for components essential to safe operations.' },
-    { oso: 'OSO #08',
+    { oso: 'OSO #08', route: 'criterion',
       note: 'Operational procedures: FTB hours proportionate to the SAIL demonstrate that the procedures are adequate at the assurance level corresponding to the SAIL being demonstrated.' },
-    { oso: 'OSO #16',
+    { oso: 'OSO #16', route: 'criterion',
       note: 'Multi-crew coordination: FTB hours proportionate to the SAIL fulfil Criterion #1 (procedures) at the corresponding assurance level (e.g. 3,000 h gives Medium for a SAIL III operation).' },
-    { oso: 'OSO #20',
+    { oso: 'OSO #20', route: 'criterion',
       note: 'Human-Machine Interface: FTB hours proportionate to the SAIL demonstrate the HMI evaluation at the corresponding assurance level.' },
-    { oso: 'OSO #24',
-      note: 'Adverse-environment qualification: FTB hours proportionate to the SAIL demonstrate the environmental qualification at the corresponding assurance level.' }
+    { oso: 'OSO #24', route: 'criterion',
+      note: 'Adverse-environment qualification: FTB hours proportionate to the SAIL demonstrate the environmental qualification at the corresponding assurance level.' },
+    { oso: 'OSO #05', route: 'induced',
+      note: 'System safety and reliability + E.4 containment: induced failure tests (E.3(c)(iii), case-by-case) with no loss of control and no containment breach as pass/fail criteria can help demonstrate compliance - not an alternative criterion in the OSO table itself; the authority decides the acceptance.' },
+    { oso: 'OSO #06', route: 'induced',
+      note: 'C3 link performance: induced failure tests (E.3(c)(iii), case-by-case), e.g. demonstrating the maximum allowable range from the C2 transmitter/receiver in the most likely worst-case conditions.' },
+    { oso: 'OSO #18', route: 'induced',
+      note: 'Automatic protection of the flight envelope from human errors: induced failure tests (E.3(c)(iii), case-by-case); test modalities are still being defined by the authorities.' },
+    { oso: 'OSO #01', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: operator competence/proven track record - safety management system per ICAO Annex 19 principles, trained personnel, occurrence reporting and organisational evidence at the integrity level for the SAIL. FTB flight hours cannot replace this.' },
+    { oso: 'OSO #02', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: the manufacturer is shown competent/proven via manufacturing procedures and quality evidence (e.g. documented manufacturing procedures, certificates, organisational history). Flight hours of the operator do not demonstrate manufacturing competence.' },
+    { oso: 'OSO #03', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: maintenance evidence - maintenance instructions and requirements defined (covering the designer instructions), executed maintenance and records, qualified maintenance personnel. E.3(c)(ii) presupposes exactly this evidence; FTB hours cannot replace it.' },
+    { oso: 'OSO #07', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: a conformity check showing that the UAS configuration used for the operation conforms to the UAS design data considered under the SORA process - documented check and records (pre/post flight inspection is separate, under OSO #08).' },
+    { oso: 'OSO #09', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: theoretical and practical training of the remote crew appropriate to the operation, including proficiency checks and currency records at the integrity level for the SAIL. Operational experience does not substitute the training records.' },
+    { oso: 'OSO #13', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: assurance for external services critical to safety (e.g. Communication or Navigation Service Providers) - service agreements, reliability/availability data and contractual guarantees from the provider. The operator\'s own flight hours are irrelevant here.' },
+    { oso: 'OSO #17', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: a policy defining criteria and means for the remote crew to declare themselves fit before starting their duty (fitness-to-operate scheme). Flight hours cannot demonstrate crew fitness.' },
+    { oso: 'OSO #19', route: 'none',
+      note: 'No FTB route in Annex E 2.5. Instead: prevention, detection and timely recovery from human errors demonstrated via operational procedures, mitigations and training (e.g. payload securing, antenna deployment). Annex E gives no hour-based alternative for this.' },
+    { oso: 'OSO #23', route: 'none',
+      note: 'No FTB route in Annex E 2.5 for the definition of environmental limits. Instead: environmental conditions for safe operations are defined, measurable and adhered to via procedures and limits (wind, rain, icing, HIRF etc.). Note: the UA design qualification for those conditions is OSO #24, which does have an FTB route above.' }
 ]
 
