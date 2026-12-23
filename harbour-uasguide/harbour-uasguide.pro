@@ -37,6 +37,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/pages/SoraFtbPage.qml \
     qml/pages/MuastaPage.qml \
     qml/pages/UaReqPage.qml \
+    qml/pages/TestPlanPage.qml \
     qml/pages/FigureItem.qml \
     qml/pages/FigurePage.qml \
     qml/pages/FoldNote.qml \
@@ -54,6 +55,7 @@ DISTFILES += qml/cover/CoverPage.qml \
     qml/reqstate.js \
     qml/storage.js \
     qml/uareq.js \
+    qml/testplan.js \
     rpm/harbour-uasguide.yaml \
     harbour-uasguide.desktop \
 

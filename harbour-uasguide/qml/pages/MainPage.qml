@@ -119,6 +119,12 @@ Page {
             }
 
             Button {
+                text: "Test plan (SORA + classes)"
+                width: parent.width
+                onClicked: pageStack.push("TestPlanPage.qml")
+            }
+
+            Button {
                 text: "Military UAS technical approval (MAA-NOR)"
                 width: parent.width
                 onClicked: pageStack.push("MuastaPage.qml")

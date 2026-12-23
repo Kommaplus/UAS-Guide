@@ -203,6 +203,7 @@ footer a { color: var(--acc); }
     <button id="nav-ftb">FTB</button>
     <button id="nav-muasta">MUASTA</button>
     <button id="nav-uareq">UA requirements</button>
+    <button id="nav-testplan">Test plan</button>
     <button id="nav-reset">New drone</button>
     <button id="nav-about">About</button>
   </nav>
@@ -593,6 +594,42 @@ footer a { color: var(--acc); }
   <section id="tab-uareq" role="tabpanel" style="display:none">
     <div>
       <div id="uaReqBox"></div>
+    </div>
+  </section>
+
+  <section id="tab-testplan" role="tabpanel" style="display:none">
+    <div>
+      <p class="intro">The two test workbooks as a live page: the SORA 2.5 Annex E master test matrix (17 OSOs, 4 containment criteria, 3 FTB cards) and the C0-C6 + STS product requirements matrix (Delegated Regulation (EU) 2019/945, EN 4709 series). Pick the SAIL you are aiming at and your class marking - OSO rows not required at that SAIL are dimmed. Tap a row for its full test card.</p>
+      <p class="small">Download the adaptable workbooks: <a href="uas-testmatrix-sora-2-5.xlsx">SORA 2.5 testmatrix + testkort (.xlsx)</a> &nbsp;|&nbsp; <a href="uas-testmatrix-c0-c6-sts.xlsx">UAS testmatrix C0-C6 + STS (.xlsx)</a></p>
+      <p>
+        <label>SAIL:
+          <select id="tpSail">
+            <option value="">Unknown / decide later</option>
+            <option value="I">SAIL I</option>
+            <option value="II">SAIL II</option>
+            <option value="III">SAIL III</option>
+            <option value="IV">SAIL IV</option>
+            <option value="V">SAIL V</option>
+            <option value="VI">SAIL VI</option>
+          </select>
+        </label>
+        &nbsp;
+        <label>Class:
+          <select id="tpClass">
+            <option value="">No class</option>
+            <option value="0">C0</option>
+            <option value="1">C1</option>
+            <option value="2">C2</option>
+            <option value="3">C3</option>
+            <option value="4">C4</option>
+            <option value="5">C5</option>
+            <option value="6">C6</option>
+          </select>
+        </label>
+        &nbsp;
+        <label><input type="checkbox" id="tpSts"> STS</label>
+      </p>
+      <div id="tpBox"></div>
     </div>
   </section>
 

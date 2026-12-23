@@ -7,7 +7,7 @@
 'use strict';
 
 var QML_BASE = 'harbour-uasguide/qml/';
-var Logic = null, Cat = null, Sora = null, Muasta = null, ReqState = null, UaReq = null;
+var Logic = null, Cat = null, Sora = null, Muasta = null, ReqState = null, UaReq = null, TestPlan = null;
 
 /* ---------- shared-logic loader (single source of truth) ---------- */
 
@@ -36,7 +36,8 @@ function initModules() {
         ['reqstate.js', ['statusOf', 'setStatus', 'cycleStatus', 'setEvidence', 'getEvidence',
                          'setDrone', 'droneName', 'loadDrone', 'forgetDrone', 'droneJson',
                          'countChecked', 'countOk', 'countTotal', 'exportText', 'cur']],
-        ['uareq.js', ['UA_REQ', 'reqLines']]
+        ['uareq.js', ['UA_REQ', 'reqLines']],
+        ['testplan.js', ['SORA_TEST', 'CLASS_TEST', 'CARDS', 'card', 'classRowsFor', 'requiredCount']]
     ];
     return Promise.all(files.map(function (f) {
         return fetch(QML_BASE + f[0]).then(function (r) {
@@ -46,7 +47,7 @@ function initModules() {
             return loadModule(t, f[1]);
         });
     })).then(function (mods) {
-        Logic = mods[0]; Cat = mods[1]; Sora = mods[2]; Muasta = mods[3]; ReqState = mods[4]; UaReq = mods[5];
+        Logic = mods[0]; Cat = mods[1]; Sora = mods[2]; Muasta = mods[3]; ReqState = mods[4]; UaReq = mods[5]; TestPlan = mods[6];
     });
 }
 
@@ -1572,6 +1573,9 @@ function resetAllTabs() {
     lsDel('uasguide_muasta_input');
     lsDel('uasguide_muasta_docs');
     lsDel('uasguide_req_sail');
+    lsDel('uasguide_tp_sail');
+    lsDel('uasguide_tp_class');
+    lsDel('uasguide_tp_sts');
     resetOpenAnswers();
     resetSoraAnswers();
     el('openResult').innerHTML = '';
@@ -1589,7 +1593,7 @@ function resetAllTabs() {
 
 
 
-var TABS = ['open', 'match', 'sora', 'ftb', 'muasta', 'uareq', 'about'];
+var TABS = ['open', 'match', 'sora', 'ftb', 'muasta', 'uareq', 'testplan', 'about'];
 
 function showTab(name) {
     TABS.forEach(function (t) {
@@ -1598,6 +1602,108 @@ function showTab(name) {
         b.className = t === name ? 'active' : '';
     });
     window.scrollTo(0, 0);
+}
+
+/* ---------- test plan (SORA + class matrices, v0.2.36) ---------- */
+
+/* Compose a test card (or the matrix fallback) as HTML. */
+function tpCardHtml(row) {
+    var c = TestPlan.card(row.id);
+    var h = '';
+    if (c === null) {
+        h += '<br><b>Kernekrav:</b> ' + esc(row.core) +
+             '<br><b>Konservativ metode:</b> ' + esc(row.method) +
+             '<br><b>Referencer:</b> ' + esc(row.ref) +
+             '<br><i>(Dokumentationstype: ingen separat testkort-skabelon - bevisfoeres via ovenstaaende metode.)</i>';
+        return h;
+    }
+    if (c.applies) h += '<br><b>Gælder:</b> ' + esc(c.applies);
+    if (c.refs) h += '<br><b>Referencer:</b> ' + esc(c.refs);
+    if (c.prereq) h += '<br><b>Forudsætninger / udstyr:</b> ' + esc(c.prereq);
+    if (c.pass) h += '<br><b>Pass-kriterier:</b> ' + esc(c.pass);
+    if (c.steps.length) {
+        h += '<br><b>Fremgangsmåde:</b><ol>' + c.steps.map(function (s) {
+            return '<li>' + esc(s) + '</li>';
+        }).join('') + '</ol>';
+    }
+    if (c.measures.length) {
+        h += '<b>Målepunkter:</b><ul>' + c.measures.map(function (m) {
+            return '<li>' + esc(m[0]) + (m[1] ? ' [' + esc(m[1]) + ']' : '') + '</li>';
+        }).join('') + '</ul>';
+    }
+    if (c.reg.length) {
+        h += '<b>Registrering:</b><ul>' + c.reg.map(function (r) {
+            return '<li>' + esc(r) + ':</li>';
+        }).join('') + '</ul>';
+    }
+    return h;
+}
+
+function renderTestPlan() {
+    if (!TestPlan || !el('tpBox')) return;
+    /* one-time: restore the last selection and wire the controls */
+    if (!el('tpSail').dataset.bound) {
+        var sv = lsJson('uasguide_tp_sail', null);
+        if (sv !== null) el('tpSail').value = sv;
+        var cv = lsJson('uasguide_tp_class', null);
+        if (cv !== null) el('tpClass').value = cv;
+        var tv = lsJson('uasguide_tp_sts', null);
+        if (tv !== null) el('tpSts').checked = tv;
+        ['tpSail', 'tpClass'].forEach(function (id) {
+            el(id).onchange = function () {
+                var v = el(id).value;
+                if (v === '') lsDel(id === 'tpSail' ? 'uasguide_tp_sail' : 'uasguide_tp_class');
+                else lsSet(id === 'tpSail' ? 'uasguide_tp_sail' : 'uasguide_tp_class', JSON.stringify(v));
+                renderTestPlan();
+            };
+        });
+        el('tpSts').onchange = function () {
+            lsSet('uasguide_tp_sts', JSON.stringify(el('tpSts').checked));
+            renderTestPlan();
+        };
+        el('tpSail').dataset.bound = '1';
+    }
+    var sail = el('tpSail').value;
+    var cls = el('tpClass').value;
+    var sts = el('tpSts').checked;
+    var sailIdx = ['I', 'II', 'III', 'IV', 'V', 'VI'].indexOf(sail);
+    var classNames = ['C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+    var h = '';
+    /* risk track */
+    var reqCount = 0, nrCount = 0;
+    h += '<h4>Risk track - SORA 2.5 Annex E (' + TestPlan.SORA_TEST.length + ' rows)</h4>';
+    h += '<p class="small">OSO robustness per SAIL follows the Annex E table; dimmed rows are not required at the selected SAIL (document the exclusion as NR). Tap a row for its test card.</p><ul class="ladder">';
+    TestPlan.SORA_TEST.forEach(function (r) {
+        var nr = r.oso && sailIdx >= 0 && Sora.osoLevelAt(r.oso, sailIdx) === 'NR';
+        if (nr) nrCount++; else reqCount++;
+        var rel = (r.oso && sailIdx >= 0)
+            ? '<br><span class="small"><b>' + esc(Sora.osoRelevanceText(r.oso, sail)) + '</b></span>' : '';
+        h += '<details class="ladder"' + (nr ? ' style="opacity:0.45"' : '') + '><summary>' +
+             esc(r.id + ' - ' + r.req + ' [' + r.type + ']') + rel + '</summary><p class="small">' +
+             '<b>Robusthed:</b> ' + esc(r.levels) + tpCardHtml(r) + '</p></details>';
+    });
+    h += '</ul>';
+    if (sailIdx >= 0) {
+        h += '<p class="small">' + reqCount + ' of ' + TestPlan.SORA_TEST.length +
+             ' risk-track rows are required at SAIL ' + esc(sail) + ' (excluded ' + nrCount + ').</p>';
+    }
+    /* class track */
+    if (cls !== '') {
+        var ci = parseInt(cls, 10);
+        var rows = TestPlan.classRowsFor(ci, sts);
+        h += '<h4>Class track - ' + classNames[ci] + (sts ? ' + STS' : '') + ' (' + rows.length + ' rows)</h4>';
+        h += '<p class="small">Product requirements per Delegated Regulation (EU) 2019/945 and the EN 4709 series.</p><ul class="ladder">';
+        rows.forEach(function (r) {
+            h += '<details class="ladder"><summary>' + esc(r.id + ' - ' + r.req + ' [' + r.type + ']') + '</summary><p class="small">' +
+                 '<b>Klasser:</b> ' + esc(r.classes) +
+                 (r.limit ? '<br><b>Grænse / pass-kriterium:</b> ' + esc(r.limit) : '') +
+                 '<br><b>Metode:</b> ' + esc(r.method) + tpCardHtml(r) + '</p></details>';
+        });
+        h += '</ul>';
+    } else {
+        h += '<h4>Class track</h4><p class="small">Pick a class marking above to see the product requirements that must be verified for it.</p>';
+    }
+    el('tpBox').innerHTML = h;
 }
 
 /* ---------- init ---------- */
@@ -1612,6 +1718,7 @@ function init() {
             if (t === 'ftb') recalcFtb();
             if (t === 'muasta') recalcMuasta();
             if (t === 'uareq') renderUaReq();
+            if (t === 'testplan') renderTestPlan();
         };
     });
     el('oRun').onclick = runOpenCheck;
