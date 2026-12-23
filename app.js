@@ -1614,7 +1614,7 @@ function tpCardHtml(row) {
         h += '<br><b>Kernekrav:</b> ' + esc(row.core) +
              '<br><b>Konservativ metode:</b> ' + esc(row.method) +
              '<br><b>Referencer:</b> ' + esc(row.ref) +
-             '<br><i>(Dokumentationstype: ingen separat testkort-skabelon - bevisfoeres via ovenstaaende metode.)</i>';
+             '<br><i>(Dokumentationstype: ingen separat testkort-skabelon - bevisføres via ovenstående metode.)</i>';
         return h;
     }
     if (c.applies) h += '<br><b>Gælder:</b> ' + esc(c.applies);

@@ -54,7 +54,7 @@ Page {
             L.push('Kernekrav: ' + row.core)
             L.push('Konservativ metode: ' + row.method)
             L.push('Referencer: ' + row.ref)
-            L.push('(Dokumentationstype: ingen separat testkort-skabelon - bevisføres via ovenstaaende metode.)')
+            L.push('(Dokumentationstype: ingen separat testkort-skabelon - bevisføres via ovenstående metode.)')
             return L.join('\n')
         }
         if (c.applies !== '') L.push('Gælder: ' + c.applies)
