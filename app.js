@@ -1000,7 +1000,7 @@ function renderReqItems(entry, secs, matchData) {
         sec.items.forEach(function (it) {
             var st = ReqState.statusOf(reqVerdictId, it.s, it.i);
             var ev = ReqState.getEvidence(reqVerdictId, it.s, it.i) || '';
-            h += '<div class="reqitem2" data-s="' + it.s + '" data-i="' + it.i + '">' +
+            h += '<div class="reqitem2"' + (it.oso !== undefined && Sora.osoRelevanceText(it.oso, sailSel).indexOf('Not required') === 0 ? ' style="opacity:0.45"' : '') + ' data-s="' + it.s + '" data-i="' + it.i + '">' +
                  '<div class="reqtext"><strong>' + esc(it.req) + '</strong> <em>' + esc(it.ref) + '</em>' +
                  (st === 'missing' && it.mit !== undefined ? '<br><span class="small">If not complied: ' + esc(it.mit) + '</span>' : '') +
                  (st === 'ok' ? '<br><span class="small">Still needed: documentation proving this - a measurement, test record or appendix.</span>' : '') +
